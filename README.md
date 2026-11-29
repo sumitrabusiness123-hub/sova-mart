@@ -1,3 +1,55 @@
-# sova-mart
-# Sova Mart
-Online gift and toys store based in Dhupguri, West Bengal.
+# Shobha Mart 5.0.0
+
+Business Management Software for **Shobha Mart**, an online gift and toy store based in Dhupguri, West Bengal.
+
+- **Khata (digital credit ledger)**: customers and suppliers, "You gave / You got" entries, running balance, WhatsApp payment reminders
+- **Billing**: GST-inclusive bills with CGST/SGST split, barcode/SKU search, discounts, cash/UPI/card/credit, printable tax invoices (Print → Save as PDF). Unpaid amounts go to the customer's khata automatically.
+- **Items & stock**: stock levels, low-stock alerts, stock adjustments; selling a bill reduces stock, and deleting a bill returns it
+- **Reports** (owner only): sales, GST collected, gross profit, daily sales chart, top items, payment modes, stock value
+- **Users**: owner and staff roles
+
+## Security
+
+| Layer | What it does |
+|---|---|
+| Passwords & PINs | Hashed with scrypt and a random salt. Passwords need 8+ characters with letters and digits; easy PINs (1234, 1111) are refused. |
+| App lock (PIN) | The app locks after inactivity (1–15 min, set per device) or with the **Lock** button. Locking is enforced by the server: every data request returns `423` until the PIN is entered. 5 wrong PINs sign the device out. |
+| Login protection | The account locks for 15 minutes after 5 wrong passwords; logins are rate-limited per IP; username checks take the same time whether or not the user exists. |
+| Sessions | Random 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` in production); only its SHA-256 hash is stored. Sessions expire after 30 min idle or 12 h total. You can see signed-in devices and log out all others; changing a password logs out other devices. |
+| CSRF & cross-site | A per-session CSRF token is required on every write, and requests from other origins are rejected. |
+| Browser hardening | Strict Content-Security-Policy (no inline scripts), `X-Frame-Options: DENY`, `nosniff`, `no-referrer`, HSTS over HTTPS. All user text is HTML-escaped. |
+| Permissions | Staff can bill and manage items and khata. Only owners can delete, view reports, change settings, manage users and make backups. |
+| Audit log | Logins, failed attempts, bills, khata entries, deletions, stock changes and settings changes are recorded with user and IP. |
+| Encrypted backups | Owners can download an AES-256-GCM encrypted backup protected by a passphrase, and restore from it. |
+
+## Run it
+
+Requires **Node.js 22.13 or newer**. It uses Node's built-in SQLite, so nothing native needs compiling.
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+Open http://localhost:3000. The first visit asks you to create the owner account and PIN.
+
+Settings (environment variables):
+
+- `PORT`: default `3000`
+- `DB_FILE`: default `data/shobha-mart.db`. Back this file up, or use the encrypted backup in Settings.
+- `NODE_ENV=production`: always send cookies as `Secure` (use HTTPS)
+- `TRUST_PROXY`: number of reverse-proxy hops to trust, when hosted behind one
+
+Run the tests:
+
+```bash
+npm test
+```
+
+## Logo & theme
+
+- Put the shop logo at **`assets/logo.png`** (square, at least 256×256). Until it exists, an "SM" monogram is shown.
+- Colors are CSS variables at the top of `public/styles.css` (`--brand` is the primary red). Fonts are Noto Sans and Noto Sans Bengali from Google Fonts. There's a light/dark theme switch in Settings.
