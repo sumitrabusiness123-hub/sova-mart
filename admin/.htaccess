@@ -1,0 +1,7 @@
+# Admin panel: never indexed by search engines, never framed by other sites.
+Options -Indexes
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Cache-Control "no-cache"
+</IfModule>
