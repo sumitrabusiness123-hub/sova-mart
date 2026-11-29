@@ -305,6 +305,7 @@
       };
       $("#home").innerHTML = (h.sections || []).filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
       startSlider();
+      heroShader();
     },
 
     shop() {
@@ -618,6 +619,7 @@
   function slider(list) {
     return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => `
       <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
+        ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
       ${list.length > 1 ? `<div class="dots">${list.map((_, i) => `<button class="${i === 0 ? "on" : ""}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>` : ""}</section>`;
   }
@@ -628,6 +630,14 @@
     const go = (n) => { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
     dots.forEach((d) => d.addEventListener("click", () => { go(Number(d.dataset.slide)); clearInterval(t); }));
     const t = setInterval(() => go(i + 1), 5000);
+  }
+
+  /* Animated shader background behind the hero slider (assets/js/hero-shader.js). */
+  function heroShader() {
+    const host = $(".slider");
+    if (!host || !window.SovaHeroShader || params.get("shader") === "0") return;
+    const d = S.design;
+    window.SovaHeroShader.mount(host, { brand: d.brand_color, accent: d.accent_color, ink: d.ink_color, gold: "#f2b33d" });
   }
 
   /* ---------- per-product SEO ---------- */
