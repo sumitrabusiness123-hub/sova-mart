@@ -283,7 +283,10 @@
       const topCats = CATEGORIES.filter((c) => !c.parent);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
-        hero: () => (heroBanners.length || h.brand_hero !== false) ? slider(h.brand_hero !== false ? [{ brand: true }, ...heroBanners] : heroBanners) : `<section class="hero"><div class="container"><div>
+        hero: () => (heroBanners.length || h.brand_hero !== false || h.hero_video) ? slider([
+            ...(h.brand_hero !== false ? [{ brand: true }] : []),
+            ...(h.hero_video ? [{ image: h.hero_video, poster: h.hero_video_poster, title: "", button_text: "" }] : []),
+            ...heroBanners]) : `<section class="hero"><div class="container"><div>
             <h1>${esc(h.hero_title)} <span>${esc(h.hero_highlight)}</span></h1><p>${esc(h.hero_text)}</p>
             <div class="hero-actions"><a href="shop.html" class="btn">Shop now</a><a href="shop.html?cat=gifts" class="btn btn-ghost">Find a gift</a></div></div>
             <div class="hero-art" aria-hidden="true">${(h.hero_emojis || "").split(/\s+/).filter(Boolean).slice(0, 6).map((e) => `<span>${esc(e)}</span>`).join("")}</div></div></section>`,
@@ -624,7 +627,7 @@
 
   /* ---------- hero slider ---------- */
   function slider(list) {
-    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.brand ? brandSlide(i === 0) : `
+    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
       <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
         ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
@@ -652,13 +655,39 @@
         <span class="sr-only">${esc(S.general.store_name)}</span>
       </div>`;
   }
+  /* Video slides: an uploaded MP4/WebM (from a banner, or the homepage hero video setting). */
+  const isVideo = (p) => /\.(mp4|webm)(\?|$)/i.test(p || "");
+  function videoSlide(b, on) {
+    const poster = b.poster || "";
+    return `
+      <div class="slide video-slide ${on ? "on" : ""}">
+        <video class="slide-video" src="${esc(asset(b.image))}" ${poster ? `poster="${esc(asset(poster))}"` : ""} muted playsinline preload="${on ? "auto" : "metadata"}" aria-label="${esc(b.title || S.general.store_name + " video")}"></video>
+        ${b.title || b.button_text ? `<div class="container slide-inner video-inner">${b.title ? `<h1>${esc(b.title)}</h1>` : ""}${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div>` : ""}
+      </div>`;
+  }
   function startSlider() {
     const slides = $$(".slide"), dots = $$("[data-slide]");
-    if (slides.length < 2) return;
-    let i = 0;
-    const go = (n) => { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
-    dots.forEach((d) => d.addEventListener("click", () => { go(Number(d.dataset.slide)); clearInterval(t); }));
-    const t = setInterval(() => go(i + 1), 5000);
+    const calm = (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) || (navigator.connection && navigator.connection.saveData);
+    let i = 0, timer = 0;
+    // A video plays while its slide shows; the slider waits for it to finish (max 30 s) before moving on.
+    const play = (s) => {
+      const v = s && s.querySelector("video");
+      $$(".slide video").forEach((x) => { if (x !== v) { x.pause(); } });
+      if (!v || calm) return 0;
+      try { v.currentTime = 0; } catch (e) { /* not loaded yet */ }
+      const p = v.play(); if (p && p.catch) p.catch(() => {});
+      return Math.min(30000, ((v.duration && isFinite(v.duration) ? v.duration : 14) * 1000) + 300);
+    };
+    const go = (n) => {
+      if (!slides.length) return;
+      i = (n + slides.length) % slides.length;
+      slides.forEach((s, k) => s.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      const wait = play(slides[i]) || 5000;
+      clearTimeout(timer);
+      if (slides.length > 1) timer = setTimeout(() => go(i + 1), wait);
+    };
+    dots.forEach((d) => d.addEventListener("click", () => go(Number(d.dataset.slide))));
+    go(0);
   }
 
   /* Animated shader background behind the hero slider (assets/js/hero-shader.js). */

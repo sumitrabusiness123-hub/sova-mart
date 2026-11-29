@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=720" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #120a1c;
+        --plum: #2a1530;
+        --ink: #fff7ea;
+        --gold: #f2c14e;
+        --gold-2: #ffe29a;
+        --pink: #e8456b;
+        --magenta: #c427b7;
+        --font-display: "Poppins", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 720px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 720px; overflow: hidden; font-family: var(--font-display); color: var(--ink);
+        background: radial-gradient(ellipse at 70% 45%, #4a2a52 0%, var(--plum) 45%, var(--ground) 100%); }
+      .clip { position: absolute; inset: 0; }
+      .stage { perspective: 1400px; }
+      /* shared ambient layer */
+      #glow { background: radial-gradient(ellipse at 30% 80%, rgba(232,69,107,.35), transparent 50%), radial-gradient(ellipse at 85% 10%, rgba(242,193,78,.22), transparent 45%); }
+      .dust { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-2); box-shadow: 0 0 12px 3px rgba(255,226,154,.8); }
+      .spark { position: absolute; width: 30px; height: 30px; }
+      .spark::before, .spark::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 4px; margin: -2px 0 0 -15px; border-radius: 4px; background: linear-gradient(90deg, transparent, #fff, transparent); }
+      .spark::after { transform: rotate(90deg); }
+      /* scene 1 */
+      #s1 { display: flex; align-items: center; justify-content: center; gap: 40px; transform-style: preserve-3d; }
+      #owl { height: 520px; filter: drop-shadow(0 30px 30px rgba(0,0,0,.55)); transform-origin: 50% 85%; }
+      #wordWrap { position: relative; height: 470px; aspect-ratio: 618 / 381; filter: drop-shadow(0 18px 24px rgba(0,0,0,.5)); }
+      #word { width: 100%; height: 100%; display: block; }
+      #shine { position: absolute; inset: 0; -webkit-mask: url("assets/wordmark.png") center / 100% 100% no-repeat; mask: url("assets/wordmark.png") center / 100% 100% no-repeat;
+        background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%); background-size: 300% 100%; background-position: 150% 0; mix-blend-mode: screen; }
+      /* scene 2 */
+      #s2 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; }
+      #s2 h2 { font-size: 64px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 6px 30px rgba(0,0,0,.5); }
+      #s2 h2 span { color: var(--gold); }
+      #wall { display: grid; grid-template-columns: repeat(9, 150px); gap: 22px; transform-style: preserve-3d; transform: rotateX(16deg); }
+      .tile { position: relative; width: 150px; height: 150px; border-radius: 22px; background: #fff; padding: 6px; transform-style: preserve-3d;
+        box-shadow: 0 0 0 3px var(--gold), 0 0 26px 6px rgba(242,193,78,.65), 0 0 60px 10px rgba(232,69,107,.45); }
+      .tile img { width: 100%; height: 100%; border-radius: 16px; display: block; object-fit: cover; }
+      .tile.alt { box-shadow: 0 0 0 3px var(--pink), 0 0 26px 6px rgba(232,69,107,.7), 0 0 60px 10px rgba(196,39,183,.45); }
+      /* scene 3 */
+      #s3 { display: flex; align-items: center; justify-content: center; gap: 70px; transform-style: preserve-3d; }
+      .cube { width: 210px; height: 210px; border-radius: 40px; display: grid; place-items: center; font-size: 120px;
+        background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(255,236,242,.9)); box-shadow: 0 30px 60px rgba(0,0,0,.5), 0 0 40px rgba(242,193,78,.45), inset 0 -10px 0 rgba(0,0,0,.08); }
+      #endcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+      #endcard .big { font-size: 92px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+      #endcard .big span { background: linear-gradient(180deg, #fff3c4, var(--gold) 60%, #c8891c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      #endcard .sub { font-size: 34px; color: #f1e6f4; }
+      #endcard .url { margin-top: 8px; font-size: 40px; font-weight: 700; padding: 16px 44px; border-radius: 999px; color: #fff;
+        background: linear-gradient(135deg, var(--pink), var(--magenta)); box-shadow: 0 14px 40px rgba(232,69,107,.55); }
+      #vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="13.5" data-width="1920" data-height="720">
+      <div id="glow" class="clip" data-start="0" data-duration="13.5" data-track-index="0"></div>
+      <div id="dustLayer" class="clip" data-start="0" data-duration="13.5" data-track-index="1"></div>
+
+      <div id="s1" class="clip stage" data-start="0" data-duration="4.2" data-track-index="2">
+        <img id="owl" src="assets/owl.png" alt="Sova Mart owl" />
+        <div id="wordWrap"><img id="word" src="assets/wordmark.png" alt="SOVA MART" /><div id="shine"></div></div>
+      </div>
+
+      <div id="s2" class="clip stage" data-start="4" data-duration="4.7" data-track-index="3">
+        <h2>Your favourite <span>characters</span>, all in one place</h2>
+        <div id="wall"></div>
+      </div>
+
+      <div id="s3" class="clip stage" data-start="8.5" data-duration="1.9" data-track-index="4">
+        <div class="cube">🧸</div><div class="cube">🎁</div><div class="cube">🏎️</div><div class="cube">🎈</div>
+      </div>
+
+      <div id="endcard" class="clip" data-start="10.2" data-duration="3.3" data-track-index="5">
+        <div class="big">Gifts &amp; toys that make <span>every day special</span></div>
+        <div class="sub">Dhupguri · Cash on Delivery &amp; UPI · Free delivery above ₹499</div>
+        <div class="url">www.sovamart.in</div>
+      </div>
+
+      <div id="vignette" class="clip" data-start="0" data-duration="13.5" data-track-index="6"></div>
+    </div>
+    <script>
+      // Deterministic layout: fixed seed, no Math.random().
+      let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+      const dustLayer = document.getElementById("dustLayer");
+      for (let i = 0; i < 46; i++) {
+        const d = document.createElement("div"); d.className = "dust";
+        d.style.left = (rnd() * 1920).toFixed(0) + "px"; d.style.top = (rnd() * 720).toFixed(0) + "px";
+        d.style.transform = `scale(${(0.4 + rnd() * 1.1).toFixed(2)})`; d.style.opacity = (0.25 + rnd() * 0.6).toFixed(2);
+        dustLayer.appendChild(d);
+      }
+      for (let i = 0; i < 9; i++) {
+        const s = document.createElement("div"); s.className = "spark";
+        s.style.left = (200 + rnd() * 1520).toFixed(0) + "px"; s.style.top = (40 + rnd() * 640).toFixed(0) + "px";
+        dustLayer.appendChild(s);
+      }
+      const names = ["barbie","frozen","disney-princess","peppa-pig","harry-potter","avengers","spider-man","batman","transformers","masha-and-the-bear","jurassic-park","star-wars","cars","chhota-bheem","mickey-mouse","minnie-mouse","disney","minecraft"];
+      const wall = document.getElementById("wall");
+      names.forEach((n, i) => {
+        const t = document.createElement("div"); t.className = "tile" + (i % 2 ? " alt" : "");
+        const img = document.createElement("img"); img.src = "assets/characters/" + n + ".jpg"; img.alt = n.replace(/-/g, " ");
+        t.appendChild(img); wall.appendChild(t);
+      });
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // ambient: dust drifts and twinkles for the whole film
+      tl.to(".dust", { y: -60, duration: 13.5, ease: "none", stagger: { each: 0.05, from: "random" } }, 0);
+      tl.fromTo(".spark", { scale: 0, opacity: 0, rotate: 0 }, { scale: 1.2, opacity: 1, rotate: 90, duration: 0.6, yoyo: true, repeat: 9, ease: "sine.inOut", stagger: 0.35 }, 0);
+
+      // scene 1 — owl flies in with a 3D turn, wordmark reveal + gold shine
+      tl.fromTo("#owl", { x: -520, y: 160, rotateY: -70, rotate: -18, scale: 0.55, opacity: 0 }, { x: 0, y: 0, rotateY: 0, rotate: 0, scale: 1, opacity: 1, duration: 1.1, ease: "back.out(1.6)" }, 0.2);
+      tl.to("#owl", { y: -18, rotate: -3, duration: 0.9, yoyo: true, repeat: 2, ease: "sine.inOut" }, 1.3);
+      tl.fromTo("#word", { clipPath: "inset(0 100% 0 0)", x: -30, rotateY: 35, opacity: 0.2 }, { clipPath: "inset(0 0% 0 0)", x: 0, rotateY: 0, opacity: 1, duration: 1.2, ease: "power3.out" }, 0.7);
+      tl.fromTo("#shine", { backgroundPosition: "150% 0" }, { backgroundPosition: "-50% 0", duration: 1.1, ease: "power2.inOut" }, 1.9);
+      tl.fromTo("#shine", { backgroundPosition: "150% 0" }, { backgroundPosition: "-50% 0", duration: 1.1, ease: "power2.inOut", immediateRender: false }, 3.0);
+      tl.to("#s1", { opacity: 0, scale: 1.08, filter: "blur(6px)", duration: 0.45, ease: "power2.in" }, 3.75);
+
+      // scene 2 — glowing character wall flies in, gentle 3D sway
+      tl.fromTo("#s2 h2", { y: 40, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.6, ease: "power3.out" }, 4.1);
+      tl.fromTo(".tile", { z: -600, y: 80, rotateY: 60, opacity: 0 }, { z: 0, y: 0, rotateY: 0, opacity: 1, duration: 0.8, ease: "back.out(1.4)", stagger: { each: 0.05, from: "center" } }, 4.2);
+      tl.fromTo("#wall", { rotateX: 16, rotateY: -8 }, { rotateX: 8, rotateY: 8, duration: 4.2, ease: "sine.inOut" }, 4.2);
+      tl.to(".tile", { scale: 1.06, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut", stagger: { each: 0.04, from: "edges" } }, 5.6);
+      tl.to("#s2", { opacity: 0, y: -40, filter: "blur(6px)", duration: 0.4, ease: "power2.in" }, 8.25);
+
+      // scene 3 — 3D spinning gift/toy blocks
+      tl.fromTo(".cube", { rotateY: -180, rotateX: 25, y: 120, opacity: 0, scale: 0.6 }, { rotateY: 0, rotateX: 0, y: 0, opacity: 1, scale: 1, duration: 0.8, ease: "back.out(1.5)", stagger: 0.12 }, 8.55);
+      tl.to(".cube", { y: -16, duration: 0.45, yoyo: true, repeat: 1, ease: "sine.inOut", stagger: 0.08 }, 9.4);
+      tl.to("#s3", { opacity: 0, scale: 0.9, duration: 0.3, ease: "power2.in" }, 10.1);
+
+      // end card, then fade towards the opening look so the loop is seamless
+      tl.fromTo("#endcard > *", { y: 50, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.55, ease: "power3.out", stagger: 0.15 }, 10.25);
+      tl.to("#endcard", { opacity: 0, duration: 0.4, ease: "power1.in" }, 13.05);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

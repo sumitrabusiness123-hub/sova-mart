@@ -285,6 +285,7 @@ function settings_defaults(): array
             ],
             'products_per_section' => 8,
             'brand_hero' => true,
+            'hero_video' => 'assets/video/sova-promo.mp4', 'hero_video_poster' => 'assets/video/sova-promo.jpg',
         ],
         'shipping' => ['free_above' => 499, 'fee' => 49, 'cod_fee' => 0],
         'payment' => [

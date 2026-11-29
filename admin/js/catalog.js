@@ -167,7 +167,7 @@
           <label class="f">Placement<select name="placement">${groups.map(([k, t]) => html`<option value="${k}" ${b.placement === k ? raw("selected") : ""}>${t}</option>`)}</select></label>
           <label class="f">Title *<input name="title" required maxlength="200" value="${b.title}"></label>
           <label class="f full">Subtitle<input name="subtitle" maxlength="300" value="${b.subtitle || ""}"></label>
-          <label class="f full">Image<div class="row"><input name="image" value="${b.image || ""}" placeholder="Optional — wide image works best (1600×600)"><button type="button" class="btn ghost sm" data-pick>Choose</button><button type="button" class="btn ghost sm" data-up>Upload</button></div></label>
+          <label class="f full">Image or video<div class="row"><input name="image" value="${b.image || ""}" placeholder="Wide image (1600×600) or MP4/WebM video"><button type="button" class="btn ghost sm" data-pick>Choose</button><button type="button" class="btn ghost sm" data-up>Upload</button></div></label>
           <label class="f">Button text<input name="button_text" maxlength="60" value="${b.button_text || ""}"></label>
           <label class="f">Button link<input name="link_url" maxlength="255" value="${b.link_url || ""}" placeholder="shop.html?cat=toys"></label>
           <label class="f">Background colour (when no image)<input type="color" name="bg_color" value="${/^#/.test(b.bg_color || "") ? b.bg_color : "#1f4fd1"}"></label>
@@ -187,7 +187,7 @@
           $("[data-f]", r).addEventListener("input", prev); prev();
           const setImg = (path) => { $("[name=image]", r).value = path; prev(); };
           $("[data-pick]", r).onclick = async () => { const m = await pickMedia({ folder: "banners" }); if (m) setImg(m[0].path); };
-          $("[data-up]", r).onclick = async () => { const [f] = await pickFiles({ multiple: false }); if (!f) return; try { const [m] = await upload("/admin/media", [f], { folder: placement === "hero" ? "sliders" : "banners" }); setImg(m.path); } catch (e) { fail(e); } };
+          $("[data-up]", r).onclick = async () => { const [f] = await pickFiles({ multiple: false, accept: "image/*,video/mp4,video/webm" }); if (!f) return; if (f.type.startsWith("video/")) toast("Uploading video…", "info"); try { const [m] = await upload("/admin/media", [f], { folder: placement === "hero" ? "sliders" : "banners" }); setImg(m.path); if (m.mime.startsWith("video/")) toast("Video ready — it plays as a slide on the website"); } catch (e) { fail(e); } };
         } });
       if (ok) window.dispatchEvent(new HashChangeEvent("hashchange"));
     }
