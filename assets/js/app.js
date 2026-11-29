@@ -282,7 +282,7 @@
       const topCats = CATEGORIES.filter((c) => !c.parent);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
-        hero: () => heroBanners.length ? slider(heroBanners) : `<section class="hero"><div class="container"><div>
+        hero: () => (heroBanners.length || h.brand_hero !== false) ? slider(h.brand_hero !== false ? [{ brand: true }, ...heroBanners] : heroBanners) : `<section class="hero"><div class="container"><div>
             <h1>${esc(h.hero_title)} <span>${esc(h.hero_highlight)}</span></h1><p>${esc(h.hero_text)}</p>
             <div class="hero-actions"><a href="shop.html" class="btn">Shop now</a><a href="shop.html?cat=gifts" class="btn btn-ghost">Find a gift</a></div></div>
             <div class="hero-art" aria-hidden="true">${(h.hero_emojis || "").split(/\s+/).filter(Boolean).slice(0, 6).map((e) => `<span>${esc(e)}</span>`).join("")}</div></div></section>`,
@@ -623,11 +623,33 @@
 
   /* ---------- hero slider ---------- */
   function slider(list) {
-    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => `
+    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.brand ? brandSlide(i === 0) : `
       <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
         ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
       ${list.length > 1 ? `<div class="dots">${list.map((_, i) => `<button class="${i === 0 ? "on" : ""}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>` : ""}</section>`;
+  }
+  /* Animated logo slide: owl + SOVA MART wordmark with shine and sparkles (pure CSS animation). */
+  function brandSlide(on) {
+    const h = S.home;
+    const stars = [[6, 18, 1.1, 0], [16, 78, .8, 1.2], [44, 8, .9, .6], [58, 86, 1.2, 2.1], [86, 22, .7, 1.6], [93, 70, 1, .3], [30, 92, .6, 2.6]]
+      .map(([x, y, sc, d]) => `<i class="spark" style="left:${x}%;top:${y}%;--s:${sc};animation-delay:${d}s"></i>`).join("");
+    return `
+      <div class="slide brand-slide ${on ? "on" : ""}">
+        <div class="container slide-inner brand-inner">
+          <div class="brand-copy">
+            <h1>${esc(h.hero_title)} <span>${esc(h.hero_highlight)}</span></h1>
+            <p>${esc(h.hero_text)}</p>
+            <a href="shop.html" class="btn">Shop now</a>
+          </div>
+          <div class="brand-art" aria-hidden="true">
+            <div class="brand-glow"></div>${stars}
+            <img class="brand-owl" src="assets/img/brand/owl.png" alt="" width="218" height="381">
+            <div class="brand-word"><img src="assets/img/brand/wordmark.png" alt="" width="618" height="381"><span class="brand-shine"></span></div>
+          </div>
+        </div>
+        <span class="sr-only">${esc(S.general.store_name)}</span>
+      </div>`;
   }
   function startSlider() {
     const slides = $$(".slide"), dots = $$("[data-slide]");

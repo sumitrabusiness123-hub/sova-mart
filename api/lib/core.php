@@ -284,6 +284,7 @@ function settings_defaults(): array
                 ['key' => 'new', 'label' => 'New arrivals', 'enabled' => true],
             ],
             'products_per_section' => 8,
+            'brand_hero' => true,
         ],
         'shipping' => ['free_above' => 499, 'fee' => 49, 'cod_fee' => 0],
         'payment' => [
