@@ -120,7 +120,12 @@ function save_product(?int $id, array $raw, string $reason = 'Edited in admin'):
             audit('product.create', 'product', $id, "Created {$after['name']} ({$after['sku']})", null, $after);
         }
         cache_bust();
-        return admin_product($after);
+        $result = admin_product($after);
+        if ($result['is_live'] && function_exists('indexnow_submit')) register_shutdown_function(function () use ($after) {
+            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+            try { indexnow_submit([site_base() . 'product.html?id=' . rawurlencode($after['slug'])], 4); } catch (Throwable $e) { /* best effort */ }
+        });
+        return $result;
     });
 }
 

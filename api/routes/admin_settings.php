@@ -11,9 +11,9 @@ function sanitize_section(string $section, array $in): array
         if (!array_key_exists($k, $in)) continue;
         $v = $in[$k];
         if (is_bool($def)) $out[$k] = filter_var($v, FILTER_VALIDATE_BOOLEAN);
-        elseif (is_int($def) || is_float($def)) { if (!is_numeric($v) || $v < 0) throw new HttpError(422, "“$k” must be a positive number."); $out[$k] = $v + 0; }
+        elseif (is_int($def) || is_float($def)) { if (!is_numeric($v) || $v < 0) throw new HttpError(422, "“{$k}” must be a positive number."); $out[$k] = $v + 0; }
         elseif (is_array($def)) {
-            if (!is_array($v)) throw new HttpError(422, "Invalid value for “$k”.");
+            if (!is_array($v)) throw new HttpError(422, "Invalid value for “{$k}”.");
             $clean = [];
             foreach (array_slice($v, 0, 30) as $item) {
                 if (!is_array($item)) continue;
@@ -22,7 +22,7 @@ function sanitize_section(string $section, array $in): array
             $out[$k] = $clean;
         } else {
             $s = trim((string) $v);
-            if (mb_strlen($s) > 2000) throw new HttpError(422, "“$k” is too long.");
+            if (mb_strlen($s) > 2000) throw new HttpError(422, "“{$k}” is too long.");
             if (str_ends_with($k, '_color') && $s !== '' && !preg_match('/^#[0-9a-f]{3,8}$/i', $s)) throw new HttpError(422, 'Colours must be hex values like #1f4fd1.');
             if (in_array($k, ['ga4_id'], true) && $s !== '' && !preg_match('/^G-[A-Z0-9]{4,20}$/', $s)) throw new HttpError(422, 'Google Analytics ID looks like G-XXXXXXXXXX.');
             if ($k === 'meta_pixel_id' && $s !== '' && !preg_match('/^\d{6,20}$/', $s)) throw new HttpError(422, 'Meta Pixel ID is a number.');
@@ -92,4 +92,14 @@ route('POST', '/admin/settings/discard', function () {
     }
     if ($done) audit('settings.discard', 'settings', implode(',', $done), 'Discarded draft changes: ' . implode(', ', $done));
     return ['discarded' => $done];
+});
+
+/* Tell search engines (IndexNow: Bing, Yahoo, DuckDuckGo, Yandex…) about every public page right now. */
+route('POST', '/admin/seo/indexnow', function () {
+    require_perm('seo.manage');
+    $urls = public_urls();
+    $code = indexnow_submit($urls, 15);
+    audit('seo.indexnow', 'seo', null, 'Submitted ' . count($urls) . " URLs to IndexNow (HTTP $code)");
+    if ($code !== 200 && $code !== 202) throw new HttpError(502, "Search engines did not accept the submission (HTTP $code). Try again in a few minutes.");
+    return ['submitted' => count($urls), 'status' => $code];
 });

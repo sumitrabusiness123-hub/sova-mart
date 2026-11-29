@@ -6,6 +6,8 @@ $root = dirname(__DIR__);
 if (preg_match('#^/(storage|api/(lib|routes|migrations)|api/config\.php|dev)(/|$)#', $path)) { http_response_code(403); exit('Forbidden'); }
 if (preg_match('#^/uploads/.*\.php#i', $path)) { http_response_code(403); exit('Forbidden'); }
 if ($path === '/sitemap.xml' || $path === '/robots.txt') { $_GET['__path'] = ltrim($path, '/'); require $root . '/api/index.php'; return true; }
+if (preg_match('#^/([a-f0-9]{32})\.txt$#', $path, $m)) { $_GET['__path'] = 'indexnow-key/' . $m[1]; require $root . '/api/index.php'; return true; }
+if (preg_match('#^/(index|shop|product)\.html$#', $path, $m) || $path === '/') { $_GET['page'] = $m[1] ?? 'index'; require $root . '/api/render.php'; return true; }
 if (str_starts_with($path, '/api/') && $path !== '/api/install.php') { $_GET['__path'] = substr($path, 5); require $root . '/api/index.php'; return true; }
 if ($path === '/admin' ) { header('Location: /admin/'); return true; }
 return false;

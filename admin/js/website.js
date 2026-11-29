@@ -114,7 +114,7 @@
   route("#/seo", async (params, el) => {
     let tab = params.tab || "site";
     el.innerHTML = html`<div class="page-head"><div><h1>SEO & marketing</h1><p>How Sova Mart appears on Google and social media, plus analytics tracking.</p></div>
-      <div class="row"><a class="btn ghost" href="../sitemap.xml" target="_blank" rel="noopener">sitemap.xml ↗</a><a class="btn ghost" href="../robots.txt" target="_blank" rel="noopener">robots.txt ↗</a></div></div>
+      <div class="row"><button class="btn gold" id="indexNow" title="Tells Bing, Yahoo, DuckDuckGo and other IndexNow search engines about every page">🚀 Notify search engines now</button><a class="btn ghost" href="../sitemap.xml" target="_blank" rel="noopener">sitemap.xml ↗</a><a class="btn ghost" href="../robots.txt" target="_blank" rel="noopener">robots.txt ↗</a></div></div>
       <div class="card"><div class="tabs"><button data-t="site">Website SEO & tracking</button>${can("products.edit") ? html`<button data-t="products">Product SEO</button>` : ""}<button data-t="announce">Announcements</button></div><div id="sbody"></div></div>`.s;
     const setTab = async (t) => {
       tab = t; $$("[data-t]").forEach((x) => x.classList.toggle("on", x.dataset.t === t));
@@ -129,6 +129,7 @@
       } catch (e) { fail(e); }
     };
     $$("[data-t]").forEach((b) => (b.onclick = () => setTab(b.dataset.t)));
+    $("#indexNow").onclick = async (e) => { e.target.disabled = true; try { const r = await api("POST", "/admin/seo/indexnow"); toast(`${r.submitted} pages sent to search engines`); } catch (err) { fail(err); } finally { e.target.disabled = false; } };
     setTab(tab);
 
     async function productSeo(body) {

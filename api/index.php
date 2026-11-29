@@ -9,6 +9,7 @@ require __DIR__ . '/lib/auth.php';
 require __DIR__ . '/lib/store.php';
 require __DIR__ . '/lib/media.php';
 require __DIR__ . '/lib/backup.php';
+require __DIR__ . '/lib/indexnow.php';
 
 $ROUTES = [];
 function route(string $method, string $pattern, callable $handler): void

@@ -14,6 +14,11 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 # Sitemap and robots are generated live from the admin SEO settings.
 RewriteRule ^sitemap\.xml$ api/index.php?__path=sitemap.xml [L,QSA]
 RewriteRule ^robots\.txt$ api/index.php?__path=robots.txt [L,QSA]
+RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
+
+# Home, shop and product pages are served with their real content and SEO data already in the HTML.
+RewriteRule ^$ api/render.php?page=index [L,QSA]
+RewriteRule ^(index|shop|product)\.html$ api/render.php?page=$1 [L,QSA]
 
 ErrorDocument 404 /404.html
 

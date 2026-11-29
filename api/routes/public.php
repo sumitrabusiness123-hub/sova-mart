@@ -103,12 +103,19 @@ route('GET', '/sitemap.xml', function () {
     $seo = setting('seo');
     $urls = [[$base, '1.0', 'daily', null], [$base . 'shop.html', '0.9', 'daily', null]];
     if ($seo['sitemap_categories']) foreach (all('SELECT slug, updated_at FROM categories WHERE is_active = 1') as $c) $urls[] = [$base . 'shop.html?cat=' . $c['slug'], '0.8', 'weekly', $c['updated_at']];
-    if ($seo['sitemap_products']) foreach (all("SELECT slug, updated_at FROM products WHERE status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())") as $p) $urls[] = [$base . 'product.html?id=' . $p['slug'], '0.7', 'weekly', $p['updated_at']];
+    if ($seo['sitemap_products']) foreach (all("SELECT slug, updated_at FROM products WHERE status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())") as $p) $urls[] = [$base . 'product.html?id=' . rawurlencode($p['slug']), '0.7', 'weekly', $p['updated_at']];
     foreach (['about.html' => '0.5', 'contact.html' => '0.5', 'policies.html' => '0.3'] as $u => $pr) $urls[] = [$base . $u, $pr, 'monthly', null];
+    // Product photos are listed too, so they can appear in Google Images.
+    $imgs = [];
+    foreach (all("SELECT p.slug, p.name, i.path FROM product_images i JOIN products p ON p.id = i.product_id WHERE p.status = 'published' ORDER BY i.is_primary DESC, i.sort_order") as $r) {
+        $imgs[$base . 'product.html?id=' . $r['slug']][] = [$base . $r['path'], $r['name']];
+    }
     header('Content-Type: application/xml; charset=utf-8');
-    echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+    echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n";
     foreach ($urls as [$loc, $pr, $cf, $mod]) {
-        echo '  <url><loc>' . htmlspecialchars($loc, ENT_XML1) . '</loc><lastmod>' . date('Y-m-d', $mod ? strtotime($mod) : time()) . "</lastmod><changefreq>$cf</changefreq><priority>$pr</priority></url>\n";
+        $im = '';
+        foreach (array_slice($imgs[$loc] ?? [], 0, 10) as [$src, $title]) $im .= '<image:image><image:loc>' . htmlspecialchars($src, ENT_XML1) . '</image:loc><image:title>' . htmlspecialchars($title, ENT_XML1) . '</image:title></image:image>';
+        echo '  <url><loc>' . htmlspecialchars($loc, ENT_XML1) . '</loc><lastmod>' . date('Y-m-d', $mod ? strtotime($mod) : time()) . "</lastmod><changefreq>$cf</changefreq><priority>$pr</priority>$im</url>\n";
     }
     echo "</urlset>\n";
     return null;
@@ -126,3 +133,11 @@ route('GET', '/robots.txt', function () {
 });
 
 route('GET', '/health', fn() => ['ok' => true, 'time' => now(), 'version' => APP_VERSION]);
+
+/* IndexNow key file (served at /<key>.txt). */
+route('GET', '/indexnow-key/{key}', function ($p) {
+    if (!hash_equals(indexnow_key(), (string) $p['key'])) throw new HttpError(404, 'Not found.');
+    header('Content-Type: text/plain; charset=utf-8');
+    echo indexnow_key();
+    return null;
+});
