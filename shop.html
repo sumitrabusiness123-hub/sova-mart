@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — Sova Mart</title>
+  <meta name="description" content="Browse all toys, gifts, games, decor and party supplies at Sova Mart.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="shop">
+  <div id="siteHeader"></div>
+  <main>
+<div class="page-head"><div class="container"><h1 id="shopTitle">All Products</h1></div></div>
+    <div class="container shop-layout">
+      <aside class="filters" aria-label="Filters">
+        <label>Category<select id="catFilter"></select></label>
+        <label>Sort by
+          <select id="sort">
+            <option value="popular">Popularity</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+            <option value="discount">Biggest discount</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+        <label>Max price: <span id="maxPriceLabel"></span><input type="range" id="maxPrice" min="0" step="50"></label>
+        <label class="check"><input type="checkbox" id="inStock"> In stock only</label>
+      </aside>
+      <div>
+        <div class="results-bar"><span id="resultCount"></span></div>
+        <div id="shopGrid"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/products.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

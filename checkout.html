@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — Sova Mart</title>
+  <meta name="description" content="Place your order at Sova Mart.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="checkout">
+  <div id="siteHeader"></div>
+  <main>
+<div class="page-head"><div class="container"><h1>Checkout</h1></div></div>
+    <div class="container" id="checkout">
+      <div class="checkout-layout">
+        <form id="checkoutForm" novalidate>
+          <div class="form-card">
+            <h3>Delivery details</h3>
+            <div class="form-grid">
+              <label>Full name *<input name="name" required autocomplete="name"></label>
+              <label>Mobile number *<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile" autocomplete="tel-national" title="Enter a valid 10-digit Indian mobile number"></label>
+              <label class="full">Email (optional)<input name="email" type="email" autocomplete="email"></label>
+              <label class="full">House no., street, area *<textarea name="address" rows="2" required autocomplete="street-address"></textarea></label>
+              <label>Landmark<input name="landmark"></label>
+              <label>Pincode *<input name="pincode" required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" autocomplete="postal-code" title="Enter a 6-digit pincode"></label>
+              <label>City / Town *<input name="city" required value="Dhupguri" autocomplete="address-level2"></label>
+              <label>State *<input name="state" required value="West Bengal" autocomplete="address-level1"></label>
+            </div>
+          </div>
+          <div class="form-card stack">
+            <h3>Payment</h3>
+            <label class="pay-option"><input type="radio" name="payment" value="Cash on Delivery" checked> 💵 Cash on Delivery</label>
+            <label class="pay-option"><input type="radio" name="payment" value="UPI"> 📱 UPI (Google Pay, PhonePe, Paytm)</label>
+            <div class="upi-box" id="upiBox" hidden>After placing the order, pay to UPI ID <b id="upiId"></b> and send the payment screenshot on WhatsApp. We confirm and dispatch once payment is received.</div>
+            <label class="pay-option"><input type="checkbox" name="giftwrap" value="yes"> 🎀 Gift wrap my order (free)</label>
+            <label>Order notes<textarea name="notes" rows="2" placeholder="Name for personalisation, delivery time, gift message…"></textarea></label>
+          </div>
+          <button type="submit" class="btn btn-block">Place order on WhatsApp</button>
+          <p class="note">Your order is sent to us on WhatsApp. We'll confirm availability and delivery time there.</p>
+        </form>
+        <div id="orderSummary"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/products.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
