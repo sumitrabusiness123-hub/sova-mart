@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /data-private/
+
+Sitemap: https://sumitrabusiness123-hub.github.io/sova-mart/sitemap.xml
