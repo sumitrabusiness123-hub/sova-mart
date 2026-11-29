@@ -25,7 +25,9 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 
 ## Updating the code later
 
-- Upload changed files over the old ones. **Never delete or overwrite** `api/config.php`, `uploads/` or `storage/`: they hold your settings, product photos and backups.
+> ⚠️ **Do not use Hostinger's “deploy archive” or a fresh Git deployment on the live site.** Those replace the *whole* `public_html` folder, which would delete `api/config.php`, every uploaded product photo in `uploads/` and the backups in `storage/`.
+
+- Upload only the changed files over the old ones (File Manager, FTP/SFTP, or the file-upload API). **Never delete or overwrite** `api/config.php`, `uploads/` or `storage/`: they hold your settings, product photos and backups.
 - If the update includes new files in `api/migrations/`, run `php api/install.php --migrate` (or POST to the installer with the token again). Migrations are tracked, so running it twice is safe.
 - Take a backup first (*System & backups → Back up now*).
 - After updating, *System & backups → Clear website cache*.
