@@ -274,6 +274,7 @@
       }
       const cat = catById(p.category);
       document.title = `${p.name} — ${S.name}`;
+      setSeo(p, cat);
       el.innerHTML = `
         <nav class="crumbs"><a href="index.html">Home</a> › <a href="shop.html?cat=${cat.id}">${cat.name}</a> › <span>${esc(p.name)}</span></nav>
         <div class="product-layout">
@@ -436,6 +437,45 @@
       });
     }
   };
+
+  // Search-engine details for a product page: description, canonical URL and
+  // Product structured data so Google can show price and stock.
+  function setSeo(p, cat) {
+    const site = "https://www.sovamart.in/";
+    const url = `${site}product.html?id=${encodeURIComponent(p.id)}`;
+    const meta = (attr, key, val) => {
+      let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) { el = document.createElement("meta"); el.setAttribute(attr, key); document.head.appendChild(el); }
+      el.setAttribute("content", val);
+    };
+    const desc = `${p.name} for ${money(p.price)} at ${S.name}, ${S.city}. ${p.description}`.slice(0, 300);
+    meta("name", "description", desc);
+    meta("property", "og:title", `${p.name} — ${S.name}`);
+    meta("property", "og:description", desc);
+    meta("property", "og:url", url);
+    const canon = document.createElement("link");
+    canon.rel = "canonical"; canon.href = url; document.head.appendChild(canon);
+    const ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: p.name,
+      description: p.description,
+      category: cat.name,
+      image: p.image ? site + p.image : site + "assets/img/og-image.png",
+      brand: { "@type": "Brand", name: S.name },
+      offers: {
+        "@type": "Offer",
+        url,
+        priceCurrency: "INR",
+        price: p.price,
+        availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        seller: { "@type": "Organization", name: S.name }
+      }
+    });
+    document.head.appendChild(ld);
+  }
 
   // UPI payment block for the confirmation page: QR, UPI ID, and a button that
   // opens the customer's UPI app with the amount filled in (works on phones).

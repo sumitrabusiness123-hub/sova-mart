@@ -1,0 +1,15 @@
+# Send sovamart.in to www.sovamart.in so search engines see one address.
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^sovamart\.in$ [NC]
+RewriteRule ^(.*)$ https://www.sovamart.in/$1 [R=301,L]
+
+ErrorDocument 404 /404.html
+
+# Cache images, styles and scripts in visitors' browsers for a week.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/x-icon "access plus 7 days"
+  ExpiresByType text/css "access plus 1 day"
+  ExpiresByType application/javascript "access plus 1 day"
+</IfModule>
