@@ -34,7 +34,13 @@
             <h3>Payment</h3>
             <label class="pay-option"><input type="radio" name="payment" value="Cash on Delivery" checked> 💵 Cash on Delivery</label>
             <label class="pay-option"><input type="radio" name="payment" value="UPI"> 📱 UPI (Google Pay, PhonePe, Paytm)</label>
-            <div class="upi-box" id="upiBox" hidden>After placing the order, pay to UPI ID <b id="upiId"></b> and send the payment screenshot on WhatsApp. We confirm and dispatch once payment is received.</div>
+            <div class="upi-box" id="upiBox" hidden>
+              <img id="upiQr" alt="UPI QR code for SOVA GIFT &amp; TOYS" width="160" height="160">
+              <div>
+                <p><b id="upiName"></b><br>UPI ID: <b id="upiId"></b></p>
+                <p>After placing the order, scan this QR or pay to the UPI ID from any UPI app (Google Pay, PhonePe, Paytm), then send the payment screenshot on WhatsApp. We dispatch once payment is received.</p>
+              </div>
+            </div>
             <label class="pay-option"><input type="checkbox" name="giftwrap" value="yes"> 🎀 Gift wrap my order (free)</label>
             <label>Order notes<textarea name="notes" rows="2" placeholder="Name for personalisation, delivery time, gift message…"></textarea></label>
           </div>

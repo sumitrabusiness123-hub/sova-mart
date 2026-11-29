@@ -13,8 +13,10 @@ window.STORE = {
   whatsapp: "919332500230",
   phone: "+91 93325 00230",
   email: "hello@sovamart.in",
-  // UPI ID shown at checkout when the customer chooses UPI.
-  upiId: "sovamart@upi",
+  // UPI details shown at checkout and on the order confirmation page.
+  upiId: "9332500230@okbizaxis",
+  upiName: "SOVA GIFT & TOYS",
+  upiQr: "assets/img/upi-qr.png",
 
   currency: "₹",
   freeShippingAbove: 499,

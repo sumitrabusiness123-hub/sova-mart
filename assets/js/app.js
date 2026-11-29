@@ -372,6 +372,8 @@
       const t = Cart.totals();
       $("#orderSummary").innerHTML = summary(t, "", items);
       $("#upiId").textContent = S.upiId;
+      $("#upiName").textContent = S.upiName;
+      $("#upiQr").src = S.upiQr;
 
       const form = $("#checkoutForm");
       const upiBox = $("#upiBox");
@@ -417,7 +419,7 @@
       $("#orderInfo").innerHTML = `
         <p>Order ID: <b>${esc(o.orderId)}</b></p>
         <p>Total: <b>${money(o.total)}</b> · Payment: <b>${esc(o.payment)}</b></p>
-        ${o.payment === "UPI" ? `<p>Please pay to UPI ID <b>${esc(S.upiId)}</b> and share the screenshot on WhatsApp.</p>` : ""}
+        ${o.payment === "UPI" ? upiPay(o) : ""}
         <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">💬 Send order on WhatsApp</a></p>
         <p class="note">Didn't see WhatsApp open? Tap the button above. Your order reaches us only after you press Send.</p>`;
     },
@@ -434,6 +436,22 @@
       });
     }
   };
+
+  // UPI payment block for the confirmation page: QR, UPI ID, and a button that
+  // opens the customer's UPI app with the amount filled in (works on phones).
+  function upiPay(o) {
+    const link = "upi://pay?" + new URLSearchParams({
+      pa: S.upiId, pn: S.upiName, am: Number(o.total).toFixed(2), cu: "INR", tn: `Sova Mart order ${o.orderId}`
+    }).toString().replace(/\+/g, "%20").replace(/%40/g, "@");
+    return `
+      <div class="upi-pay">
+        <h3>Pay ${money(o.total)} by UPI</h3>
+        <img src="${esc(S.upiQr)}" alt="UPI QR code for ${esc(S.upiName)}" width="200" height="200">
+        <p><b>${esc(S.upiName)}</b><br>UPI ID: <b>${esc(S.upiId)}</b></p>
+        <p><a class="btn btn-alt" href="${esc(link)}">📱 Pay ${money(o.total)} in UPI app</a></p>
+        <p class="note">Scan the QR from another phone, or tap the button on your phone. Enter <b>${money(o.total)}</b> if asked, then send the payment screenshot on WhatsApp.</p>
+      </div>`;
+  }
 
   function summary(t, actions, items) {
     return `
