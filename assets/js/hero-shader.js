@@ -47,9 +47,10 @@ void main(){
   /* ---------- WebGPU upgrade (shaders library MeshGradient) ---------- */
   function premiumOk() {
     if (!("gpu" in navigator) || /[?&]shader=webgl\b/.test(location.search)) return false;
+    if (/[?&]shader=gpu\b/.test(location.search)) return true;   // preview / testing
     const mq = (q) => window.matchMedia && matchMedia(q).matches;
     if (mq("(prefers-reduced-motion: reduce)") || !mq("(hover: hover) and (pointer: fine)") || !mq("(min-width: 900px)")) return false;
-    if ((navigator.connection && navigator.connection.saveData) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) < 4) return false;
+    if ((navigator.connection && navigator.connection.saveData) || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) < 4) return false;
     return true;
   }
   function upgradeGpu(host, cols, onLive) {
