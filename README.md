@@ -49,6 +49,25 @@ Run the tests:
 npm test
 ```
 
+## Windows desktop app (.exe)
+
+`ShobhaMart-5.0.0-win-x64.exe` is a single file that contains everything. Nothing else needs installing.
+
+1. Double-click the .exe. A console window opens and the app opens in your browser at http://localhost:3000.
+2. Keep the console window open while you work. Closing it stops the app.
+3. Data is saved in `%LOCALAPPDATA%\ShobhaMart\shobha-mart.db` and stays when you replace the .exe with a newer version.
+4. Custom logo: put `logo.png` inside an `assets` folder next to the .exe.
+
+The .exe only accepts connections from the same computer. Windows SmartScreen may warn because the file isn't code-signed: click **More info → Run anyway**.
+
+Build it (Linux/macOS, Node 22.13+):
+
+```bash
+./scripts/build-exe.sh
+```
+
+The output goes to `dist/`.
+
 ## Logo & theme
 
 - Put the shop logo at **`assets/logo.png`** (square, at least 256×256). Until it exists, an "SM" monogram is shown.

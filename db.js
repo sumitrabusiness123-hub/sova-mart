@@ -4,7 +4,14 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { DatabaseSync } = require('node:sqlite');
 
-const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'data', 'shobha-mart.db');
+const os = require('node:os');
+const { isSea } = require('./sea');
+
+// Desktop .exe keeps data in the user's AppData folder; the server version uses ./data.
+const DEFAULT_DB = isSea
+  ? path.join(process.env.LOCALAPPDATA || process.env.APPDATA || os.homedir(), 'ShobhaMart', 'shobha-mart.db')
+  : path.join(__dirname, 'data', 'shobha-mart.db');
+const DB_FILE = process.env.DB_FILE || DEFAULT_DB;
 if (DB_FILE !== ':memory:') fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 
 const db = new DatabaseSync(DB_FILE);
@@ -133,4 +140,4 @@ function tx(fn) {
 
 const BACKUP_TABLES = ['settings', 'products', 'parties', 'invoices', 'invoice_items', 'ledger'];
 
-module.exports = { db, tx, BACKUP_TABLES };
+module.exports = { db, tx, BACKUP_TABLES, DB_FILE };

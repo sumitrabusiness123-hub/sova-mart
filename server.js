@@ -591,8 +591,15 @@ app.use('/api', api);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
 // ---------- static front end ----------
-app.use('/assets', express.static(path.join(__dirname, 'assets'), { maxAge: '7d', fallthrough: true }));
-app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
+const { isSea, serveEmbedded } = require('./sea');
+if (isSea) {
+  // Desktop .exe: a logo.png placed in an "assets" folder next to the .exe overrides the built-in one.
+  app.use('/assets', express.static(path.join(path.dirname(process.execPath), 'assets'), { maxAge: '1h', fallthrough: true }));
+  app.use(serveEmbedded);
+} else {
+  app.use('/assets', express.static(path.join(__dirname, 'assets'), { maxAge: '7d', fallthrough: true }));
+  app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
+}
 
 // ---------- errors ----------
 // eslint-disable-next-line no-unused-vars
@@ -604,9 +611,29 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
 
-if (require.main === module) {
+if (require.main === module || isSea) {
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, () => console.log(`Shobha Mart ${pkg.version} running on http://localhost:${port}`));
+  // The desktop .exe only listens on this computer unless HOST is set.
+  const host = process.env.HOST || (isSea ? '127.0.0.1' : undefined);
+  const server = app.listen(port, host, () => {
+    const url = `http://localhost:${port}`;
+    console.log(`Shobha Mart ${pkg.version} running on ${url}`);
+    if (isSea) {
+      console.log(`Data file: ${require('./db').DB_FILE}`);
+      console.log('Keep this window open while using Shobha Mart. Close it to stop the app.');
+      if (process.platform === 'win32') require('node:child_process').exec(`start "" "${url}"`);
+    }
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE' && isSea) {
+      // Already running: just open the browser to the existing instance.
+      console.log('Shobha Mart is already running. Opening it in your browser…');
+      if (process.platform === 'win32') require('node:child_process').exec(`start "" "http://localhost:${port}"`);
+      setTimeout(() => process.exit(0), 1500);
+    } else {
+      throw err;
+    }
+  });
 }
 
 module.exports = app;
