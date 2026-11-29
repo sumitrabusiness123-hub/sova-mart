@@ -66,7 +66,7 @@
     });
     $$('[data-bind="logo"]').forEach(function (img) { var u = safeUrl(s.logo); if (u) img.src = u; });
     var y = $('[data-bind="year"]'); if (y) y.textContent = new Date().getFullYear();
-    if (document.body.hasAttribute('data-home') && c.seo) {
+    if (document.querySelector('[data-home]') && c.seo) {
       if (c.seo.title) document.title = c.seo.title;
       var d = $('meta[name="description"]'); if (d && c.seo.description) d.setAttribute('content', c.seo.description);
     }
@@ -274,9 +274,8 @@
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px' });
     els.forEach(function (e) {
-      // Anything already on screen shows immediately.
-      var r = e.getBoundingClientRect();
-      if (r.top < window.innerHeight) e.classList.add('is-in'); else io.observe(e);
+      // Already on screen: no animation needed.
+      if (e.getBoundingClientRect().top < window.innerHeight) e.classList.add('is-in-static'); else io.observe(e);
     });
   }
 

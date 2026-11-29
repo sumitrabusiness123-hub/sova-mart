@@ -30,7 +30,7 @@ switch ($action) {
         $u = current_admin();
         if (!$u) {
             $hasAdmin = (int)db()->query('SELECT COUNT(*) FROM admins')->fetchColumn() > 0;
-            json_out(['ok' => false, 'needsSetup' => !$hasAdmin, 'setupEnabled' => SETUP_KEY !== ''], 401);
+            json_out(['ok' => false, 'needsSetup' => !$hasAdmin, 'setupEnabled' => SETUP_KEY !== '']);
         }
         json_out(['ok' => true, 'user' => $u, 'csrf' => csrf_token()]);
     }

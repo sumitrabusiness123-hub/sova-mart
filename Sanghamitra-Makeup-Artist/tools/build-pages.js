@@ -107,7 +107,7 @@ ${sprite}
     <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu">${ic('menu')}</button>
   </div>
 </header>
-<main id="main">`;
+<main id="main"${page.file === 'index.html' ? ' data-home' : ''}>`;
 }
 
 const footer = (scripts) => `</main>
