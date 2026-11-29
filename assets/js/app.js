@@ -86,9 +86,10 @@
   /* ---------- theme from admin design settings ---------- */
   function applyDesign() {
     const d = S.design, root = document.documentElement.style;
+    document.documentElement.classList.toggle("cinematic", d.cinematic !== false);
     if (d.brand_color) { root.setProperty("--brand", d.brand_color); root.setProperty("--brand-dark", shade(d.brand_color, -18)); }
     if (d.accent_color) root.setProperty("--accent", d.accent_color);
-    if (d.ink_color) root.setProperty("--ink", d.ink_color);
+    if (d.ink_color && d.cinematic === false) root.setProperty("--ink", d.ink_color);
     if (d.font && d.font !== "Poppins") {
       const l = document.createElement("link");
       l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(d.font)}:wght@400;500;600;700;800&display=swap`;
