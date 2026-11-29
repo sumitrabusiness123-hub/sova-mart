@@ -6,3 +6,4 @@ storage/*
 uploads/*
 !uploads/.htaccess
 !uploads/.gitkeep
+sovamart-update.zip
