@@ -84,12 +84,16 @@
   };
 
   /* ---------- theme from admin design settings ---------- */
+  // "playful" | "cinematic" | "classic"; older saves only had the cinematic on/off switch.
+  const themeOf = (d) => (["playful", "cinematic", "classic"].includes(d.theme) ? d.theme : d.cinematic === false ? "classic" : "cinematic");
   function applyDesign() {
     const d = S.design, root = document.documentElement.style;
-    document.documentElement.classList.toggle("cinematic", d.cinematic !== false);
+    const theme = themeOf(d);
+    document.documentElement.classList.toggle("cinematic", theme === "cinematic");
+    document.documentElement.classList.toggle("playful", theme === "playful");
     if (d.brand_color) { root.setProperty("--brand", d.brand_color); root.setProperty("--brand-dark", shade(d.brand_color, -18)); }
     if (d.accent_color) root.setProperty("--accent", d.accent_color);
-    if (d.ink_color && d.cinematic === false) root.setProperty("--ink", d.ink_color);
+    if (d.ink_color && theme === "classic") root.setProperty("--ink", d.ink_color);
     if (d.font && d.font !== "Poppins") {
       const l = document.createElement("link");
       l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(d.font)}:wght@400;500;600;700;800&display=swap`;
@@ -695,7 +699,10 @@
     const host = $(".slider");
     if (!host || !window.SovaHeroShader || params.get("shader") === "0") return;
     const d = S.design;
-    window.SovaHeroShader.mount(host, { brand: d.brand_color, accent: d.accent_color, ink: d.ink_color, gold: "#f2b33d" });
+    const colors = themeOf(d) === "playful"
+      ? { ink: "#6b4cff", brand: "#ff4f8b", accent: "#34c6ff", gold: "#ffc93c" }   // candy rainbow
+      : { brand: d.brand_color, accent: d.accent_color, ink: d.ink_color, gold: "#f2b33d" };
+    window.SovaHeroShader.mount(host, colors);
   }
 
   /* Character / brand tiles on the homepage. Each links to a shop search; tag products with the search word to list them. */

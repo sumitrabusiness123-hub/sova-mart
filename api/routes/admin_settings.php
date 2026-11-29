@@ -28,7 +28,8 @@ function sanitize_section(string $section, array $in): array
             if ($k === 'meta_pixel_id' && $s !== '' && !preg_match('/^\d{6,20}$/', $s)) throw new HttpError(422, 'Meta Pixel ID is a number.');
             if ($k === 'google_verification' && $s !== '' && !preg_match('/^[A-Za-z0-9_-]{10,100}$/', $s)) throw new HttpError(422, 'Paste only the verification code (letters and numbers).');
             if ($k === 'whatsapp' && $s !== '' && !preg_match('/^\d{10,15}$/', $s)) throw new HttpError(422, 'WhatsApp number must be digits with country code, e.g. 919332500230.');
-            if ($k === 'font' && !in_array($s, ['Poppins', 'Inter', 'Nunito', 'Montserrat', 'Lato', 'Roboto', 'Baloo 2', 'Quicksand'], true)) throw new HttpError(422, 'Choose a font from the list.');
+            if ($k === 'theme' && !in_array($s, ['playful', 'cinematic', 'classic'], true)) throw new HttpError(422, 'Choose a theme from the list.');
+            if ($k === 'font' &&!in_array($s, ['Poppins', 'Inter', 'Nunito', 'Montserrat', 'Lato', 'Roboto', 'Baloo 2', 'Quicksand'], true)) throw new HttpError(422, 'Choose a font from the list.');
             $out[$k] = $s;
         }
     }

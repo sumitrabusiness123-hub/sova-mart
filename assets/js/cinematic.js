@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const root = document.documentElement;
-  if (!root.classList.contains("cinematic")) return;
+  if (!root.classList.contains("cinematic") && !root.classList.contains("playful")) return;
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Header gets a deeper glass once the page scrolls.

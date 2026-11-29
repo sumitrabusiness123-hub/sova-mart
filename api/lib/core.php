@@ -263,7 +263,7 @@ function settings_defaults(): array
         ],
         'social' => ['instagram' => '', 'facebook' => '', 'youtube' => ''],
         'design' => [
-            'cinematic' => true, 'logo' => '', 'favicon' => '', 'brand_color' => '#e8456b', 'accent_color' => '#ffb400', 'ink_color' => '#1f2235',
+            'theme' => 'playful', 'cinematic' => true, 'logo' => '', 'favicon' => '', 'brand_color' => '#e8456b', 'accent_color' => '#ffb400', 'ink_color' => '#1f2235',
             'font' => 'Poppins', 'announcement' => '🚚 Free delivery on orders above ₹499 · Cash on Delivery available',
             'announcement_enabled' => true, 'footer_text' => 'Proudly serving Dhupguri and delivering across India.',
             'menu_extra' => [['label' => 'About', 'url' => 'about.html'], ['label' => 'Contact', 'url' => 'contact.html']],
