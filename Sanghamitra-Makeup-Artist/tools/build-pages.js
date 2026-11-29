@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const content = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/content.json'), 'utf8'));
 const siteUrl = (process.argv[2] || '').replace(/\/+$/, '');
-if (siteUrl && !/^https:\/\/[a-z0-9.-]+$/i.test(siteUrl)) { console.error('Domain must look like https://example.com'); process.exit(1); }
+if (siteUrl && !/^https:\/\/[a-z0-9.-]+(\/[a-z0-9._-]+)*$/i.test(siteUrl)) { console.error('Domain must look like https://example.com'); process.exit(1); }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const S = content.site;
