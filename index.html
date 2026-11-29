@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sova Mart — Gifts & Toys, Dhupguri</title>
+  <meta name="description" content="Sova Mart is a gift and toys store in Dhupguri, West Bengal. Toys, games, hampers and gifts for every occasion." />
+  <meta name="theme-color" content="#040203" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#" aria-label="Sova Mart home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      Sova&nbsp;Mart
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav-links">
+        <li><a href="#toys">Toys</a></li>
+        <li><a href="#gifts">Gifts</a></li>
+        <li><a href="#occasions">Occasions</a></li>
+        <li><a href="#visit">Visit us</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-ghost nav-cta" href="#visit">Find the store</a>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Dhupguri · West Bengal</p>
+        <h1 id="hero-title">
+          Unwrap a<br />
+          little <em>joy</em>.
+        </h1>
+        <p class="lede">
+          Toys that spark play and gifts that say it right, picked by hand for
+          birthdays, festivals, and just-because days.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#toys">Shop toys</a>
+          <a class="btn btn-ghost" href="#gifts">Browse gifts</a>
+        </div>
+      </div>
+
+      <dl class="hero-stats">
+        <div><dt>Toys &amp; games</dt><dd>500+</dd></div>
+        <div><dt>Gift wrapping</dt><dd>Free</dd></div>
+        <div><dt>Ages</dt><dd>0–99</dd></div>
+      </dl>
+
+      <p class="scroll-hint" aria-hidden="true">Move to play</p>
+    </section>
+
+    <section class="ticker" aria-label="Categories">
+      <div class="ticker-track">
+        <span>Soft toys</span><span>✦</span><span>Board games</span><span>✦</span>
+        <span>Remote cars</span><span>✦</span><span>Gift hampers</span><span>✦</span>
+        <span>Puzzles</span><span>✦</span><span>Festive décor</span><span>✦</span>
+        <span>Return gifts</span><span>✦</span><span>Building blocks</span><span>✦</span>
+        <span aria-hidden="true">Soft toys</span><span aria-hidden="true">✦</span><span aria-hidden="true">Board games</span><span aria-hidden="true">✦</span>
+        <span aria-hidden="true">Remote cars</span><span aria-hidden="true">✦</span><span aria-hidden="true">Gift hampers</span><span aria-hidden="true">✦</span>
+        <span aria-hidden="true">Puzzles</span><span aria-hidden="true">✦</span><span aria-hidden="true">Festive décor</span><span aria-hidden="true">✦</span>
+        <span aria-hidden="true">Return gifts</span><span aria-hidden="true">✦</span><span aria-hidden="true">Building blocks</span><span aria-hidden="true">✦</span>
+      </div>
+    </section>
+  </main>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <script type="module" src="hero.js"></script>
+</body>
+</html>
