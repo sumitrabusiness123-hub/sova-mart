@@ -7,9 +7,15 @@
  *  - prefers-reduced-motion or Save-Data → a single still frame, no animation.
  *  - Phones/low-power devices: rendered at reduced resolution and ~30 fps.
  *  - Pauses when the hero is off-screen or the tab is hidden.
+ *
+ * Premium upgrade (desktop only): on computers whose browser has WebGPU, a MeshGradient from the
+ * "shaders" library (shader-effects-inc/shaders, MIT) is loaded after the page is idle and cross-fades
+ * in over the WebGL layer, which then stops. Phones, tablets, Save-Data, reduced motion and browsers
+ * without WebGPU never download it. Bundle: assets/js/vendor/shaders-mesh.js (built by tools/shaders).
  */
 (function () {
   "use strict";
+  const BASE = (document.currentScript && document.currentScript.src) || location.href;
 
   const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   // Domain-warped value noise (3 octaves) → soft flowing ribbons mixed from 4 brand colours.
@@ -37,6 +43,42 @@ void main(){
 
   const hex = (c) => { const n = parseInt(String(c || "#000").replace("#", "").padEnd(6, "0").slice(0, 6), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
   const mixHex = (a, b, k) => { const x = hex(a), y = hex(b); return x.map((v, i) => v + (y[i] - v) * k); };
+
+  /* ---------- WebGPU upgrade (shaders library MeshGradient) ---------- */
+  function premiumOk() {
+    if (!("gpu" in navigator) || /[?&]shader=webgl\b/.test(location.search)) return false;
+    const mq = (q) => window.matchMedia && matchMedia(q).matches;
+    if (mq("(prefers-reduced-motion: reduce)") || !mq("(hover: hover) and (pointer: fine)") || !mq("(min-width: 900px)")) return false;
+    if ((navigator.connection && navigator.connection.saveData) || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) < 4) return false;
+    return true;
+  }
+  function upgradeGpu(host, cols, onLive) {
+    if (!premiumOk()) return;
+    let shader = null, dead = false;
+    const run = async () => {
+      try {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (!adapter || dead) return;
+        const lib = await import(new URL("vendor/shaders-mesh.js?v=1", BASE).href);
+        if (dead) return;
+        const c = document.createElement("canvas");
+        c.className = "hero-shader hero-shader-gpu"; c.setAttribute("aria-hidden", "true");
+        c.style.width = "100%"; c.style.height = "100%";
+        host.insertBefore(c, host.firstChild.nextSibling);
+        const stops = [[cols[0], 0], [cols[2], 0.28], [cols[1], 0.55], [cols[3], 0.8], [mixHexCss(cols[3], "#ffffff", 0.45), 1]]
+          .map(([color, position]) => ({ color, position }));
+        shader = await lib.createShader(c, { components: [{ type: "MeshGradient", id: "mesh", props: { stops, count: 6, smoothness: 2.4, swirl: 0.25, drift: 0.45, speed: 0.55, seed: 7 } }] }, {
+          disableTelemetry: true,
+          onReady: () => requestAnimationFrame(() => { c.classList.add("on"); host.classList.add("has-gpu-shader"); setTimeout(onLive, 900); }),
+          onError: () => { c.remove(); host.classList.remove("has-gpu-shader"); },
+        });
+      } catch (e) { /* stay on the WebGL layer */ }
+    };
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
+    if (document.readyState === "complete") idle(run, { timeout: 3000 }); else window.addEventListener("load", () => idle(run, { timeout: 3000 }), { once: true });
+    return () => { dead = true; if (shader && shader.destroy) shader.destroy(); };
+  }
+  const mixHexCss = (a, b, k) => "#" + mixHex(a, b, k).map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
 
   function cssFallback(host, cols) {
     host.classList.add("shader-fallback");
@@ -92,7 +134,7 @@ void main(){
     const minFrame = small ? 1000 / 30 : 1000 / 60;
     const draw = (now) => { gl.uniform1f(uT, offset + (now - t0) / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const loop = (now) => { raf = requestAnimationFrame(loop); if (now - last < minFrame) return; last = now; resize(); draw(now); };
-    const start = () => { if (!raf && visible && !document.hidden && !reduce && !saveData) raf = requestAnimationFrame(loop); };
+    let start = () => { if (!raf && visible && !document.hidden && !reduce && !saveData) raf = requestAnimationFrame(loop); };
     const stop = () => { cancelAnimationFrame(raf); raf = 0; };
 
     resize(); draw(performance.now());
@@ -105,8 +147,13 @@ void main(){
     document.addEventListener("visibilitychange", onVis);
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stop(); canvas.remove(); cssFallback(host, cols); });
     start();
+    // WebGPU MeshGradient takes over on capable computers; the WebGL loop then stops to save power.
+    let gpuLive = false;
+    const stopGpu = upgradeGpu(host, cols, () => { gpuLive = true; stop(); canvas.remove(); });
+    const startBase = start;
+    start = () => { if (!gpuLive) startBase(); };
 
-    return () => { stop(); if (ro) ro.disconnect(); if (io) io.disconnect(); document.removeEventListener("visibilitychange", onVis); canvas.remove(); host.classList.remove("has-shader"); };
+    return () => { if (stopGpu) stopGpu(); stop(); if (ro) ro.disconnect(); if (io) io.disconnect(); document.removeEventListener("visibilitychange", onVis); canvas.remove(); host.classList.remove("has-shader"); };
   }
 
   window.SovaHeroShader = { mount };
