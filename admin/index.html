@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sova Mart Admin</title>
+  <link rel="icon" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css?v=1">
+  <script>
+    try { var t = localStorage.getItem('sm_admin_theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="boot"><div class="spinner"></div><p>Loading Sova Mart Admin…</p></div>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="vendor/xlsx.full.min.js" defer></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+  <script src="vendor/qrcode.min.js" defer></script>
+
+  <script src="js/core.js?v=1"></script>
+  <script src="js/dashboard.js?v=1"></script>
+  <script src="js/products.js?v=1"></script>
+  <script src="js/catalog.js?v=1"></script>
+  <script src="js/pricing.js?v=1"></script>
+  <script src="js/inventory.js?v=1"></script>
+  <script src="js/orders.js?v=1"></script>
+  <script src="js/website.js?v=1"></script>
+  <script src="js/reports.js?v=1"></script>
+  <script src="js/system.js?v=1"></script>
+  <script>Admin.start();</script>
+</body>
+</html>

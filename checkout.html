@@ -12,7 +12,7 @@
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body data-page="checkout">
   <div id="siteHeader"></div>
@@ -36,8 +36,7 @@
           </div>
           <div class="form-card stack">
             <h3>Payment</h3>
-            <label class="pay-option"><input type="radio" name="payment" value="Cash on Delivery" checked> 💵 Cash on Delivery</label>
-            <label class="pay-option"><input type="radio" name="payment" value="UPI"> 📱 UPI (Google Pay, PhonePe, Paytm)</label>
+            <div id="payOptions"></div>
             <div class="upi-box" id="upiBox" hidden>
               <img id="upiQr" alt="UPI QR code for SOVA GIFT &amp; TOYS" width="160" height="160">
               <div>
@@ -48,16 +47,14 @@
             <label class="pay-option"><input type="checkbox" name="giftwrap" value="yes"> 🎀 Gift wrap my order (free)</label>
             <label>Order notes<textarea name="notes" rows="2" placeholder="Name for personalisation, delivery time, gift message…"></textarea></label>
           </div>
-          <button type="submit" class="btn btn-block">Place order on WhatsApp</button>
-          <p class="note">Your order is sent to us on WhatsApp. We'll confirm availability and delivery time there.</p>
+          <button type="submit" class="btn btn-block">Place order</button>
+          <p class="note">Your order is saved securely and also sent to us on WhatsApp. We'll confirm availability and delivery time.</p>
         </form>
         <div id="orderSummary"></div>
       </div>
     </div>
   </main>
   <div id="siteFooter"></div>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/products.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/app.js?v=2"></script>
 </body>
 </html>

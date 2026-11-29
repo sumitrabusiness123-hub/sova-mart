@@ -1,30 +1,42 @@
-/* Sova Mart — shared site logic: header, footer, cart and page rendering. */
+/* Sova Mart — public website. All products, prices, stock, categories, banners, offers and
+ * settings come live from the admin-controlled database through /api/store. */
 (function () {
   "use strict";
 
-  const S = window.STORE;
-  const PRODUCTS = window.PRODUCTS;
-  const CATEGORIES = window.CATEGORIES;
   const CART_KEY = "sovamart_cart";
   const WISH_KEY = "sovamart_wishlist";
+  const params = new URLSearchParams(location.search);
+  const PREVIEW = params.get("preview") === "1";
+
+  let S = null;            // settings
+  let PRODUCTS = [];
+  let CATEGORIES = [];
+  let BANNERS = [];
+  let OFFERS = [];
+  let PAY = { cod: true, upi: true, online: false };
 
   /* ---------- helpers ---------- */
   const $ = (sel, root = document) => root.querySelector(sel);
-  const money = (n) => S.currency + Number(n).toLocaleString("en-IN");
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const money = (n) => (S ? S.general.currency : "₹") + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => (/^\s*(javascript|data|vbscript):/i.test(u || "") ? "#" : u || "#");
+  const asset = (p) => (!p ? "" : /^https?:\/\//.test(p) ? p : p.replace(/^\/+/, ""));
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const catById = (id) => CATEGORIES.find((c) => c.id === id);
-  const params = new URLSearchParams(location.search);
+  const inCat = (p, cat) => p.category === cat || p.subcategory === cat;
   const off = (p) => (p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
+  const api = async (path, opts = {}) => {
+    const res = await fetch("api" + path, { credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, ...opts });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.data = data; e.status = res.status; throw e; }
+    return data;
+  };
 
-  function load(key) {
-    try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; }
-  }
-  function save(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ }
-  }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; } }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ } }
 
-  /* ---------- cart ---------- */
+  /* ---------- cart & wishlist ---------- */
   const Cart = {
     items() { return load(CART_KEY).filter((i) => byId(i.id)); },
     count() { return this.items().reduce((n, i) => n + i.qty, 0); },
@@ -42,18 +54,21 @@
     setQty(id, qty) {
       const p = byId(id);
       let items = this.items();
-      if (qty <= 0) items = items.filter((i) => i.id !== id);
+      if (qty <= 0 || !p) items = items.filter((i) => i.id !== id);
       else items.forEach((i) => { if (i.id === id) i.qty = Math.min(qty, p.stock); });
       save(CART_KEY, items);
       updateBadges();
     },
     clear() { save(CART_KEY, []); updateBadges(); },
+    payload() { return this.items().map((i) => ({ id: byId(i.id).pid, qty: i.qty })); },
+    /** Local estimate; authoritative totals come from the server (/api/cart/price). */
     totals() {
+      const ship = S.shipping;
       const subtotal = this.items().reduce((s, i) => s + byId(i.id).price * i.qty, 0);
       const mrpTotal = this.items().reduce((s, i) => { const p = byId(i.id); return s + (p.mrp || p.price) * i.qty; }, 0);
-      const shipping = subtotal === 0 || subtotal >= S.freeShippingAbove ? 0 : S.shippingFee;
-      return { subtotal, savings: mrpTotal - subtotal, shipping, total: subtotal + shipping };
-    }
+      const shipping = subtotal === 0 || subtotal >= ship.free_above ? 0 : ship.fee;
+      return { subtotal, savings: mrpTotal - subtotal, shipping, discount: 0, total: subtotal + shipping };
+    },
   };
 
   const Wish = {
@@ -65,19 +80,71 @@
       save(WISH_KEY, w);
       updateBadges();
       return w.includes(id);
-    }
+    },
   };
+
+  /* ---------- theme from admin design settings ---------- */
+  function applyDesign() {
+    const d = S.design, root = document.documentElement.style;
+    if (d.brand_color) { root.setProperty("--brand", d.brand_color); root.setProperty("--brand-dark", shade(d.brand_color, -18)); }
+    if (d.accent_color) root.setProperty("--accent", d.accent_color);
+    if (d.ink_color) root.setProperty("--ink", d.ink_color);
+    if (d.font && d.font !== "Poppins") {
+      const l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(d.font)}:wght@400;500;600;700;800&display=swap`;
+      document.head.appendChild(l);
+      document.documentElement.style.fontFamily = `"${d.font}", system-ui, sans-serif`;
+    }
+    if (d.favicon) $$('link[rel="icon"]').forEach((l) => (l.href = asset(d.favicon)));
+    const page = document.body.dataset.page;
+    if (page === "home") {
+      document.title = S.general.site_title;
+      setMeta("name", "description", S.general.site_description);
+    }
+    if (S.seo.google_verification) setMeta("name", "google-site-verification", S.seo.google_verification);
+    if (!S.seo.robots_index) setMeta("name", "robots", "noindex");
+    if (!PREVIEW) analytics();
+  }
+  function shade(hex, pct) {
+    const n = parseInt(hex.slice(1).padEnd(6, "0").slice(0, 6), 16);
+    const f = (c) => Math.max(0, Math.min(255, Math.round(c + (pct / 100) * 255)));
+    return "#" + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((c) => c.toString(16).padStart(2, "0")).join("");
+  }
+  function setMeta(attr, key, val) {
+    let m = document.head.querySelector(`meta[${attr}="${key}"]`);
+    if (!m) { m = document.createElement("meta"); m.setAttribute(attr, key); document.head.appendChild(m); }
+    m.setAttribute("content", val);
+  }
+  function analytics() {
+    const ga = S.seo.ga4_id, px = S.seo.meta_pixel_id;
+    if (ga && /^G-[A-Z0-9]+$/.test(ga)) {
+      const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + ga; document.head.appendChild(s);
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; window.gtag("js", new Date()); window.gtag("config", ga);
+    }
+    if (px && /^\d+$/.test(px)) {
+      /* eslint-disable */
+      !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+      /* eslint-enable */
+      window.fbq("init", px); window.fbq("track", "PageView");
+    }
+  }
+  const track = (ev, data) => { try { if (window.gtag) window.gtag("event", ev, data); if (window.fbq) window.fbq("track", ev === "purchase" ? "Purchase" : ev === "add_to_cart" ? "AddToCart" : ev, data); } catch (e) { /* ignore */ } };
 
   /* ---------- layout ---------- */
   function header() {
     const page = document.body.dataset.page;
-    const link = (href, label, key) => `<a href="${href}" class="${page === key ? "active" : ""}">${label}</a>`;
+    const g = S.general, d = S.design;
+    const link = (href, label, key) => `<a href="${esc(href)}" class="${page === key ? "active" : ""}">${esc(label)}</a>`;
+    const menuCats = CATEGORIES.filter((c) => !c.parent && c.menu);
+    const ann = [d.announcement_enabled ? d.announcement : "", ...OFFERS.filter((o) => o.banner).map((o) => o.banner)].filter(Boolean);
+    const logo = d.logo ? `<img src="${esc(asset(d.logo))}" alt="${esc(g.store_name)}" class="logo-img">` : `<span class="logo-mark">${esc((g.store_name || "S").slice(0, 1))}</span><span>${esc(g.store_name.split(" ")[0])}<b>${esc(g.store_name.split(" ").slice(1).join(" "))}</b></span>`;
     return `
-    <div class="topbar">🚚 Free delivery on orders above ${money(S.freeShippingAbove)} · Cash on Delivery available</div>
+    ${PREVIEW ? `<div class="preview-bar">👁 Preview of unpublished changes — customers don't see this yet</div>` : ""}
+    ${ann.length ? `<div class="topbar">${ann.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}
     <header class="site-header">
       <div class="container header-row">
         <button class="icon-btn menu-btn" aria-label="Open menu" id="menuBtn">☰</button>
-        <a href="index.html" class="logo"><span class="logo-mark">S</span><span>Sova<b>Mart</b></span></a>
+        <a href="index.html" class="logo">${logo}</a>
         <form class="search" action="shop.html" role="search">
           <input type="search" name="q" placeholder="Search toys, gifts, decor…" aria-label="Search products" value="${esc(params.get("q") || "")}">
           <button type="submit" aria-label="Search">🔍</button>
@@ -91,30 +158,27 @@
         <div class="container">
           ${link("index.html", "Home", "home")}
           ${link("shop.html", "Shop All", "shop")}
-          ${CATEGORIES.map((c) => `<a href="shop.html?cat=${c.id}" class="${params.get("cat") === c.id ? "active" : ""}">${c.name}</a>`).join("")}
-          ${link("about.html", "About", "about")}
-          ${link("contact.html", "Contact", "contact")}
+          ${menuCats.map((c) => `<a href="shop.html?cat=${esc(c.id)}" class="${params.get("cat") === c.id ? "active" : ""}">${esc(c.name)}</a>`).join("")}
+          ${(d.menu_extra || []).map((m) => `<a href="${esc(safeUrl(m.url))}" class="${location.pathname.endsWith(m.url) ? "active" : ""}">${esc(m.label)}</a>`).join("")}
         </div>
       </nav>
     </header>`;
   }
 
   function footer() {
+    const g = S.general, c = S.contact, so = S.social;
+    const social = [["Instagram", so.instagram], ["Facebook", so.facebook], ["YouTube", so.youtube]].filter(([, u]) => u);
     return `
     <footer class="site-footer">
       <div class="container footer-grid">
         <div>
-          <a href="index.html" class="logo"><span class="logo-mark">S</span><span>Sova<b>Mart</b></span></a>
-          <p>${esc(S.tagline)}. Proudly serving ${esc(S.city)} and delivering across India.</p>
-          <div class="social">
-            <a href="${S.social.instagram}" aria-label="Instagram">Instagram</a>
-            <a href="${S.social.facebook}" aria-label="Facebook">Facebook</a>
-            <a href="${S.social.youtube}" aria-label="YouTube">YouTube</a>
-          </div>
+          <a href="index.html" class="logo"><span class="logo-mark">${esc(g.store_name.slice(0, 1))}</span><span>${esc(g.store_name)}</span></a>
+          <p>${esc(g.tagline)}. ${esc(S.design.footer_text)}</p>
+          ${social.length ? `<div class="social">${social.map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : ""}
         </div>
         <div>
           <h4>Shop</h4>
-          ${CATEGORIES.map((c) => `<a href="shop.html?cat=${c.id}">${c.name}</a>`).join("")}
+          ${CATEGORIES.filter((x) => !x.parent).slice(0, 9).map((x) => `<a href="shop.html?cat=${esc(x.id)}">${esc(x.name)}</a>`).join("")}
         </div>
         <div>
           <h4>Help</h4>
@@ -126,15 +190,15 @@
         </div>
         <div>
           <h4>Contact</h4>
-          <p>📍 ${esc(S.address)}</p>
-          <p>📞 <a href="tel:${S.phone.replace(/\s/g, "")}">${esc(S.phone)}</a></p>
-          <p>✉️ <a href="mailto:${S.email}">${esc(S.email)}</a></p>
-          <p>💬 <a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
+          <p>📍 ${esc(c.address)}</p>
+          <p>📞 <a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a></p>
+          <p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>
+          <p>💬 <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
         </div>
       </div>
-      <div class="container footer-bottom">© ${new Date().getFullYear()} ${esc(S.name)}. All rights reserved.</div>
+      <div class="container footer-bottom">© ${new Date().getFullYear()} ${esc(g.store_name)}. All rights reserved.</div>
     </footer>
-    <a class="wa-float" href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
+    ${c.whatsapp_button ? `<a class="wa-float" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>` : ""}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   }
 
@@ -152,22 +216,24 @@
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
   }
 
   /* ---------- product UI ---------- */
-  function visual(p, cls = "") {
+  function visual(p, cls = "", i = 0) {
     const cat = catById(p.category);
-    if (p.image) return `<div class="pvisual ${cls}"><img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy"></div>`;
-    return `<div class="pvisual ${cls}" style="background:${cat ? cat.color : "#f3f3f3"}"><span aria-hidden="true">${p.emoji || "🎁"}</span></div>`;
+    const img = p.images && p.images[i];
+    if (img) return `<div class="pvisual ${cls}"><img src="${esc(asset(cls === "large" ? img.src : img.thumb))}" alt="${esc(img.alt || p.name)}" loading="lazy"></div>`;
+    return `<div class="pvisual ${cls}" style="background:${esc(cat ? cat.color : "#f3f3f3")}"><span aria-hidden="true">${esc(p.emoji || "🎁")}</span></div>`;
   }
 
   function badges(p) {
     const b = [];
     if (p.stock <= 0) b.push(`<span class="tag tag-out">Out of stock</span>`);
     else if (off(p)) b.push(`<span class="tag tag-off">${off(p)}% OFF</span>`);
-    if (p.tags.includes("new")) b.push(`<span class="tag tag-new">New</span>`);
-    if (p.tags.includes("bestseller")) b.push(`<span class="tag tag-best">Bestseller</span>`);
+    if (p.offer && p.offer.badge) b.push(`<span class="tag tag-offer">${esc(p.offer.badge)}</span>`);
+    if (p.new) b.push(`<span class="tag tag-new">New</span>`);
+    if (p.bestseller) b.push(`<span class="tag tag-best">Bestseller</span>`);
     return `<div class="tags">${b.join("")}</div>`;
   }
 
@@ -178,14 +244,14 @@
   function card(p) {
     return `
     <article class="card">
-      <a href="product.html?id=${p.id}" class="card-link">
+      <a href="product.html?id=${encodeURIComponent(p.id)}" class="card-link">
         ${visual(p)}
         ${badges(p)}
         <h3>${esc(p.name)}</h3>
       </a>
-      <button class="wish ${Wish.has(p.id) ? "on" : ""}" data-wish="${p.id}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
+      <button class="wish ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
       ${priceHtml(p)}
-      <button class="btn btn-small" data-add="${p.id}" ${p.stock <= 0 ? "disabled" : ""}>${p.stock <= 0 ? "Sold out" : "Add to cart"}</button>
+      <button class="btn btn-small" data-add="${esc(p.id)}" ${p.stock <= 0 ? "disabled" : ""}>${p.stock <= 0 ? "Sold out" : "Add to cart"}</button>
     </article>`;
   }
 
@@ -195,10 +261,9 @@
       : `<div class="empty"><p>No products found.</p><a href="shop.html" class="btn">Browse all products</a></div>`;
   }
 
-  // One click handler for add-to-cart and wishlist buttons everywhere.
   document.addEventListener("click", (e) => {
     const add = e.target.closest("[data-add]");
-    if (add) { Cart.add(add.dataset.add, Number(add.dataset.qty || 1)); return; }
+    if (add) { const p = byId(add.dataset.add); Cart.add(add.dataset.add, Number(add.dataset.qty || 1)); if (p) track("add_to_cart", { currency: "INR", value: p.price, items: [{ item_id: p.sku, item_name: p.name }] }); return; }
     const wish = e.target.closest("[data-wish]");
     if (wish) {
       const on = Wish.toggle(wish.dataset.wish);
@@ -211,54 +276,81 @@
   /* ---------- pages ---------- */
   const pages = {
     home() {
-      const best = PRODUCTS.filter((p) => p.tags.includes("bestseller"));
-      const fresh = PRODUCTS.filter((p) => p.tags.includes("new"));
-      $("#categories").innerHTML = CATEGORIES.map((c) => `
-        <a class="cat" href="shop.html?cat=${c.id}" style="background:${c.color}">
-          <span class="cat-emoji" aria-hidden="true">${c.emoji}</span>
-          <span>${c.name}</span>
-          <small>${PRODUCTS.filter((p) => p.category === c.id).length} items</small>
-        </a>`).join("");
-      $("#bestsellers").innerHTML = grid(best);
-      $("#newArrivals").innerHTML = grid(fresh);
+      const h = S.home, per = h.products_per_section || 8;
+      const heroBanners = BANNERS.filter((b) => b.placement === "hero");
+      const promos = BANNERS.filter((b) => b.placement === "promo");
+      const topCats = CATEGORIES.filter((c) => !c.parent);
+      const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
+      const blocks = {
+        hero: () => heroBanners.length ? slider(heroBanners) : `<section class="hero"><div class="container"><div>
+            <h1>${esc(h.hero_title)} <span>${esc(h.hero_highlight)}</span></h1><p>${esc(h.hero_text)}</p>
+            <div class="hero-actions"><a href="shop.html" class="btn">Shop now</a><a href="shop.html?cat=gifts" class="btn btn-ghost">Find a gift</a></div></div>
+            <div class="hero-art" aria-hidden="true">${(h.hero_emojis || "").split(/\s+/).filter(Boolean).slice(0, 6).map((e) => `<span>${esc(e)}</span>`).join("")}</div></div></section>`,
+        perks: () => `<section class="perks-band"><div class="container perks-grid">
+            <div class="perk"><span>🚚</span><div><b>Fast delivery</b><small>Free above ${money(S.shipping.free_above)}</small></div></div>
+            ${PAY.cod ? `<div class="perk"><span>💵</span><div><b>Cash on Delivery</b><small>Pay when it arrives</small></div></div>` : `<div class="perk"><span>📱</span><div><b>UPI payment</b><small>GPay, PhonePe, Paytm</small></div></div>`}
+            <div class="perk"><span>🎀</span><div><b>Gift wrapping</b><small>Ready to give</small></div></div>
+            <div class="perk"><span>↩️</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
+        categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats">${topCats.map((c) => `
+            <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
+              ${c.image ? `<img class="cat-img" src="${esc(asset(c.image))}" alt="" loading="lazy">` : `<span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>`}
+              <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`).join("")}</div>`) : "",
+        featured: () => { const l = PRODUCTS.filter((p) => p.featured).slice(0, per); return l.length ? sec("Featured", "shop.html", grid(l)) : ""; },
+        offers: () => OFFERS.length ? sec("Current offers", "shop.html?offers=1", `<div class="offer-strip">${OFFERS.map((o) => `<a class="offer-card" href="shop.html?offers=1"><b>${esc(o.name)}</b><span>${o.type === "percent" ? `${o.value}% OFF` : `${money(o.value)} OFF`}</span>${o.ends_at ? `<small>Ends ${new Date(o.ends_at.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>` : ""}</a>`).join("")}</div>`) : "",
+        bestsellers: () => { const l = PRODUCTS.filter((p) => p.bestseller).slice(0, per); return l.length ? sec("Bestsellers", "shop.html?sort=popular", grid(l)) : ""; },
+        promos: () => promos.length ? `<section><div class="container promo">${promos.map((b, i) => `
+            <div class="promo-card ${i % 2 ? "promo-b" : "promo-a"}" style="${b.image ? `background:url('${esc(asset(b.image))}') center/cover` : b.bg_color ? `background:${esc(b.bg_color)}` : ""}">
+              <h3>${esc(b.title)}</h3>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div>`).join("")}</div></section>` : "",
+        new: () => { const l = PRODUCTS.filter((p) => p.new).slice(0, per); return l.length ? sec("New arrivals", "shop.html", grid(l)) : ""; },
+      };
+      $("#home").innerHTML = (h.sections || []).filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
+      startSlider();
     },
 
     shop() {
       const cat = params.get("cat");
       const q = (params.get("q") || "").trim().toLowerCase();
       const wishOnly = params.get("wishlist") === "1";
-      const title = wishOnly ? "My Wishlist" : q ? `Results for “${params.get("q")}”` : cat && catById(cat) ? catById(cat).name : "All Products";
+      const offersOnly = params.get("offers") === "1";
+      const c = cat && catById(cat);
+      const title = wishOnly ? "My Wishlist" : offersOnly ? "Offers & deals" : q ? `Results for “${params.get("q")}”` : c ? c.name : "All Products";
       $("#shopTitle").textContent = title;
-      document.title = `${title} — ${S.name}`;
+      document.title = `${(c && c.seo.title) || title} — ${S.general.store_name}`;
+      if (c && (c.seo.description || c.description)) setMeta("name", "description", c.seo.description || c.description);
+      const catBanner = BANNERS.find((b) => b.placement === "category");
+      if (catBanner && !wishOnly && !q) $("#shopBanner").innerHTML = `<div class="container"><div class="shop-banner" style="${catBanner.image ? `background:url('${esc(asset(catBanner.image))}') center/cover` : `background:${esc(catBanner.bg_color || "var(--brand)")}`}"><b>${esc(catBanner.title)}</b>${catBanner.subtitle ? `<span>${esc(catBanner.subtitle)}</span>` : ""}${catBanner.button_text ? `<a class="btn btn-small" style="width:auto;background:#fff;color:#111" href="${esc(safeUrl(catBanner.link_url))}">${esc(catBanner.button_text)}</a>` : ""}</div></div>`;
 
       $("#catFilter").innerHTML = `<option value="">All categories</option>` +
-        CATEGORIES.map((c) => `<option value="${c.id}" ${c.id === cat ? "selected" : ""}>${c.name}</option>`).join("");
+        CATEGORIES.filter((x) => !x.parent).map((p) => `<option value="${esc(p.id)}" ${p.id === cat ? "selected" : ""}>${esc(p.name)}</option>` +
+          CATEGORIES.filter((x) => x.parent === p.id).map((x) => `<option value="${esc(x.id)}" ${x.id === cat ? "selected" : ""}>— ${esc(x.name)}</option>`).join("")).join("");
+      if (params.get("sort")) $("#sort").value = params.get("sort");
 
       const render = () => {
         const sort = $("#sort").value;
-        const c = $("#catFilter").value;
+        const cv = $("#catFilter").value;
         const max = Number($("#maxPrice").value);
         const inStock = $("#inStock").checked;
         $("#maxPriceLabel").textContent = money(max);
         let list = PRODUCTS.filter((p) =>
-          (!c || p.category === c) &&
+          (!cv || inCat(p, cv)) &&
           (!wishOnly || Wish.has(p.id)) &&
+          (!offersOnly || p.offer || off(p) > 0) &&
           (!inStock || p.stock > 0) &&
           p.price <= max &&
-          (!q || [p.name, p.description, ...p.tags, catById(p.category).name].join(" ").toLowerCase().includes(q)));
+          (!q || [p.name, p.description, p.brand, p.sku, ...(p.tags || []), (catById(p.category) || {}).name, (catById(p.subcategory) || {}).name].join(" ").toLowerCase().includes(q)));
         const sorters = {
-          popular: (a, b) => b.tags.includes("bestseller") - a.tags.includes("bestseller"),
+          popular: (a, b) => (b.bestseller - a.bestseller) || (b.featured - a.featured),
           low: (a, b) => a.price - b.price,
           high: (a, b) => b.price - a.price,
           discount: (a, b) => off(b) - off(a),
-          name: (a, b) => a.name.localeCompare(b.name)
+          name: (a, b) => a.name.localeCompare(b.name),
+          new: (a, b) => b.new - a.new,
         };
-        list = list.slice().sort(sorters[sort]);
+        list = list.slice().sort(sorters[sort] || sorters.popular);
         $("#resultCount").textContent = `${list.length} product${list.length === 1 ? "" : "s"}`;
         $("#shopGrid").innerHTML = grid(list);
       };
-
-      const maxAll = Math.max(...PRODUCTS.map((p) => p.price));
+      const maxAll = Math.max(100, ...PRODUCTS.map((p) => Math.ceil(p.price)));
       $("#maxPrice").max = maxAll;
       $("#maxPrice").value = maxAll;
       ["#sort", "#catFilter", "#maxPrice", "#inStock"].forEach((s) => $(s).addEventListener("input", render));
@@ -269,87 +361,105 @@
       const p = byId(params.get("id"));
       const el = $("#product");
       if (!p) {
-        el.innerHTML = `<div class="empty"><p>Sorry, we couldn't find that product.</p><a href="shop.html" class="btn">Back to shop</a></div>`;
+        el.innerHTML = `<div class="empty"><p>Sorry, this product is not available right now.</p><a href="shop.html" class="btn">Back to shop</a></div>`;
+        document.title = "Product not found — " + S.general.store_name;
+        setMeta("name", "robots", "noindex");
         return;
       }
-      const cat = catById(p.category);
-      document.title = `${p.name} — ${S.name}`;
+      const cat = catById(p.category) || { id: "", name: "Shop" };
+      const sub = catById(p.subcategory);
+      document.title = p.seo.title || `${p.name} — ${S.general.store_name}`;
       setSeo(p, cat);
+      const imgs = p.images || [];
+      const video = p.video ? (/youtu\.?be/.test(p.video) ? `<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc((p.video.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/) || [])[1] || "")}" title="Product video" allowfullscreen loading="lazy"></iframe></div>` : /^https?:/.test(p.video) ? `<a class="wa-link" href="${esc(safeUrl(p.video))}" target="_blank" rel="noopener">▶ Watch product video</a>` : `<video class="video-wrap" src="${esc(asset(p.video))}" controls preload="metadata"></video>`) : "";
       el.innerHTML = `
-        <nav class="crumbs"><a href="index.html">Home</a> › <a href="shop.html?cat=${cat.id}">${cat.name}</a> › <span>${esc(p.name)}</span></nav>
+        <nav class="crumbs"><a href="index.html">Home</a> › <a href="shop.html?cat=${esc(cat.id)}">${esc(cat.name)}</a>${sub ? ` › <a href="shop.html?cat=${esc(sub.id)}">${esc(sub.name)}</a>` : ""} › <span>${esc(p.name)}</span></nav>
         <div class="product-layout">
-          ${visual(p, "large")}
+          <div class="gallery">
+            <div id="mainImg">${visual(p, "large")}</div>
+            ${imgs.length > 1 ? `<div class="thumbs">${imgs.map((im, i) => `<button class="thumb-btn ${i === 0 ? "on" : ""}" data-img="${i}" aria-label="Photo ${i + 1}"><img src="${esc(asset(im.thumb))}" alt=""></button>`).join("")}</div>` : ""}
+            ${video}
+          </div>
           <div class="product-info">
             ${badges(p)}
             <h1>${esc(p.name)}</h1>
+            ${p.brand ? `<p class="muted">Brand: ${esc(p.brand)}</p>` : ""}
             ${priceHtml(p)}
             ${off(p) ? `<p class="save">You save ${money(p.mrp - p.price)} (${off(p)}%)</p>` : ""}
+            ${p.offer ? `<p class="offer-note">🔥 ${esc(p.offer.name)}${p.offer.ends_at ? ` — ends ${new Date(p.offer.ends_at.replace(" ", "T")).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</p>` : ""}
             <p class="muted">Inclusive of all taxes</p>
-            <p>${esc(p.description)}</p>
+            <div class="desc">${esc(p.description || "").replace(/\n/g, "<br>")}</div>
             <ul class="facts">
-              <li><b>Category:</b> ${cat.name}</li>
+              <li><b>Category:</b> ${esc(cat.name)}${sub ? " › " + esc(sub.name) : ""}</li>
               ${p.age ? `<li><b>Suitable for:</b> ${esc(p.age)}</li>` : ""}
+              ${p.weight ? `<li><b>Weight:</b> ${p.weight >= 1000 ? (p.weight / 1000).toFixed(2) + " kg" : p.weight + " g"}</li>` : ""}
+              ${p.dimensions ? `<li><b>Size:</b> ${esc(p.dimensions)}</li>` : ""}
               <li><b>Availability:</b> ${p.stock > 0 ? (p.stock < 5 ? `Only ${p.stock} left` : "In stock") : "Out of stock"}</li>
+              <li><b>SKU:</b> ${esc(p.sku)}</li>
             </ul>
             <div class="buy-row">
               <div class="qty"><button type="button" id="qMinus" aria-label="Decrease">−</button><input id="qty" type="number" min="1" max="${p.stock}" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="Increase">+</button></div>
               <button class="btn" id="addBtn" ${p.stock <= 0 ? "disabled" : ""}>Add to cart</button>
               <button class="btn btn-alt" id="buyBtn" ${p.stock <= 0 ? "disabled" : ""}>Buy now</button>
-              <button class="wish inline ${Wish.has(p.id) ? "on" : ""}" data-wish="${p.id}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
+              <button class="wish inline ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
             </div>
             <div class="perks">
-              <span>🚚 Free delivery above ${money(S.freeShippingAbove)}</span>
-              <span>💵 Cash on Delivery</span>
+              <span>🚚 Free delivery above ${money(S.shipping.free_above)}</span>
+              ${PAY.cod ? "<span>💵 Cash on Delivery</span>" : "<span>📱 UPI payment</span>"}
               <span>🎀 Gift wrap on request</span>
               <span>↩️ Easy 7-day returns</span>
             </div>
-            <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/${S.whatsapp}?text=${encodeURIComponent(`Hi ${S.name}, I have a question about "${p.name}".`)}">💬 Ask about this product on WhatsApp</a>
+            <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, I have a question about "${p.name}" (${p.sku}).`)}">💬 Ask about this product on WhatsApp</a>
           </div>
         </div>`;
+      $$("[data-img]").forEach((b) => b.addEventListener("click", () => { $("#mainImg").innerHTML = visual(p, "large", Number(b.dataset.img)); $$("[data-img]").forEach((x) => x.classList.toggle("on", x === b)); }));
       const qty = $("#qty");
       const clamp = () => { qty.value = Math.max(1, Math.min(p.stock || 1, Number(qty.value) || 1)); };
       $("#qMinus").onclick = () => { qty.value = Number(qty.value) - 1; clamp(); };
       $("#qPlus").onclick = () => { qty.value = Number(qty.value) + 1; clamp(); };
       qty.onchange = clamp;
-      $("#addBtn").onclick = () => Cart.add(p.id, Number(qty.value));
+      $("#addBtn").onclick = () => { Cart.add(p.id, Number(qty.value)); track("add_to_cart", { currency: "INR", value: p.price * Number(qty.value) }); };
       $("#buyBtn").onclick = () => { Cart.add(p.id, Number(qty.value)); location.href = "checkout.html"; };
+      track("view_item", { currency: "INR", value: p.price, items: [{ item_id: p.sku, item_name: p.name }] });
 
-      const related = PRODUCTS.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4);
+      const related = PRODUCTS.filter((x) => (x.category === p.category) && x.id !== p.id).slice(0, 4);
       $("#related").innerHTML = grid(related.length ? related : PRODUCTS.filter((x) => x.id !== p.id).slice(0, 4));
     },
 
     cart() {
-      const render = () => {
+      let coupon = loadCoupon();
+      const render = async () => {
         const items = Cart.items();
         const el = $("#cart");
         if (!items.length) {
           el.innerHTML = `<div class="empty"><p>🛒 Your cart is empty.</p><a href="shop.html" class="btn">Start shopping</a></div>`;
           return;
         }
-        const t = Cart.totals();
+        const t = await serverTotals(coupon).catch((e) => { if (coupon) { toast(e.message); coupon = ""; saveCoupon(""); } return Cart.totals(); });
         el.innerHTML = `
           <div class="cart-layout">
             <div class="cart-lines">
               ${items.map((i) => { const p = byId(i.id); return `
                 <div class="line">
-                  <a href="product.html?id=${p.id}">${visual(p, "thumb")}</a>
+                  <a href="product.html?id=${encodeURIComponent(p.id)}">${visual(p, "thumb")}</a>
                   <div class="line-info">
-                    <a href="product.html?id=${p.id}"><b>${esc(p.name)}</b></a>
+                    <a href="product.html?id=${encodeURIComponent(p.id)}"><b>${esc(p.name)}</b></a>
                     ${priceHtml(p)}
                     <div class="qty small">
-                      <button data-q="${p.id}" data-d="-1" aria-label="Decrease">−</button>
+                      <button data-q="${esc(p.id)}" data-d="-1" aria-label="Decrease">−</button>
                       <span>${i.qty}</span>
-                      <button data-q="${p.id}" data-d="1" aria-label="Increase">+</button>
+                      <button data-q="${esc(p.id)}" data-d="1" aria-label="Increase">+</button>
                     </div>
                   </div>
                   <div class="line-total">
                     <b>${money(p.price * i.qty)}</b>
-                    <button class="link" data-remove="${p.id}">Remove</button>
+                    <button class="link" data-remove="${esc(p.id)}">Remove</button>
                   </div>
                 </div>`; }).join("")}
             </div>
-            ${summary(t, `<a href="checkout.html" class="btn btn-block">Proceed to checkout</a><a href="shop.html" class="btn btn-ghost btn-block">Continue shopping</a>`)}
+            ${summary(t, `${couponBox(coupon)}<a href="checkout.html" class="btn btn-block">Proceed to checkout</a><a href="shop.html" class="btn btn-ghost btn-block">Continue shopping</a>`)}
           </div>`;
+        bindCoupon((c) => { coupon = c; render(); });
       };
       $("#cart").addEventListener("click", (e) => {
         const q = e.target.closest("[data-q]");
@@ -364,52 +474,65 @@
       render();
     },
 
-    checkout() {
+    async checkout() {
       const items = Cart.items();
       if (!items.length) {
         $("#checkout").innerHTML = `<div class="empty"><p>Your cart is empty.</p><a href="shop.html" class="btn">Start shopping</a></div>`;
         return;
       }
-      const t = Cart.totals();
-      $("#orderSummary").innerHTML = summary(t, "", items);
-      $("#upiId").textContent = S.upiId;
-      $("#upiName").textContent = S.upiName;
-      $("#upiQr").src = S.upiQr;
-
+      let coupon = loadCoupon();
+      const pay = S.payment;
+      const methods = [PAY.cod && ["Cash on Delivery", "💵 Cash on Delivery", "COD"], PAY.upi && ["UPI", "📱 UPI (Google Pay, PhonePe, Paytm)", "UPI"], PAY.online && ["ONLINE", "💳 Pay online", "ONLINE"]].filter(Boolean);
+      $("#payOptions").innerHTML = methods.map(([, label, val], i) => `<label class="pay-option"><input type="radio" name="payment" value="${val}" ${i === 0 ? "checked" : ""}> ${label}</label>`).join("") || `<p class="note">Online ordering is paused. Please contact us on WhatsApp.</p>`;
+      $("#upiId").textContent = pay.upi_id;
+      $("#upiName").textContent = pay.upi_name;
+      if (pay.upi_qr) $("#upiQr").src = asset(pay.upi_qr); else $("#upiQr").hidden = true;
       const form = $("#checkoutForm");
       const upiBox = $("#upiBox");
-      form.addEventListener("change", () => { upiBox.hidden = form.payment.value !== "UPI"; });
+      const syncPay = () => { upiBox.hidden = !form.payment || form.payment.value !== "UPI"; };
+      form.addEventListener("change", syncPay); syncPay();
 
-      form.addEventListener("submit", (e) => {
+      const drawSummary = async () => {
+        const t = await serverTotals(coupon).catch((e) => { if (coupon) { toast(e.message); coupon = ""; saveCoupon(""); } return Cart.totals(); });
+        $("#orderSummary").innerHTML = summary(t, couponBox(coupon), Cart.items());
+        bindCoupon((c) => { coupon = c; drawSummary(); });
+      };
+      await drawSummary();
+
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (!form.reportValidity()) return;
         const d = Object.fromEntries(new FormData(form));
-        const orderId = "SM" + Date.now().toString().slice(-8);
-        const lines = Cart.items().map((i) => { const p = byId(i.id); return `• ${p.name} × ${i.qty} = ${money(p.price * i.qty)}`; });
-        const msg = [
-          `🛍️ *New order ${orderId}* — ${S.name}`,
-          "",
-          ...lines,
-          "",
-          `Subtotal: ${money(t.subtotal)}`,
-          `Delivery: ${t.shipping ? money(t.shipping) : "FREE"}`,
-          `*Total: ${money(t.total)}*`,
-          `Payment: ${d.payment}`,
-          d.giftwrap ? "🎀 Gift wrap requested" : "",
-          "",
-          `Name: ${d.name}`,
-          `Phone: ${d.phone}`,
-          d.email ? `Email: ${d.email}` : "",
-          `Address: ${d.address}, ${d.city}, ${d.state} - ${d.pincode}`,
-          d.landmark ? `Landmark: ${d.landmark}` : "",
-          d.notes ? `Notes: ${d.notes}` : ""
-        ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
-
-        const url = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
-        try { sessionStorage.setItem("sovamart_last_order", JSON.stringify({ orderId, total: t.total, payment: d.payment, url })); } catch (err) { /* ignore */ }
-        Cart.clear();
-        window.open(url, "_blank", "noopener");
-        location.href = "order-success.html";
+        const btn = $("button[type=submit]", form);
+        btn.disabled = true; btn.textContent = "Placing order…";
+        try {
+          const o = await api("/orders", { method: "POST", body: JSON.stringify({
+            name: d.name, phone: d.phone, email: d.email || undefined, address: d.address, landmark: d.landmark || undefined, city: d.city, state: d.state,
+            pincode: d.pincode, payment: d.payment, gift_wrap: !!d.giftwrap, notes: d.notes || undefined, coupon: coupon || undefined, items: Cart.payload() }) });
+          const msg = [
+            `🛍️ *New order ${o.order_no}* — ${S.general.store_name}`, "",
+            ...o.lines.map((l) => `• ${l.name} × ${l.qty} = ${money(l.line_total)}`), "",
+            `Subtotal: ${money(o.subtotal)}`,
+            o.discount ? `Discount${o.coupon ? " (" + o.coupon + ")" : ""}: −${money(o.discount)}` : "",
+            `Delivery: ${o.shipping ? money(o.shipping) : "FREE"}`,
+            `*Total: ${money(o.total)}*`,
+            `Payment: ${o.payment === "COD" ? "Cash on Delivery" : o.payment}`,
+            d.giftwrap ? "🎀 Gift wrap requested" : "", "",
+            `Name: ${d.name}`, `Phone: ${d.phone}`, d.email ? `Email: ${d.email}` : "",
+            `Address: ${d.address}, ${d.city}, ${d.state} - ${d.pincode}`, d.landmark ? `Landmark: ${d.landmark}` : "", d.notes ? `Notes: ${d.notes}` : "",
+          ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+          const url = `https://wa.me/${S.contact.whatsapp}?text=${encodeURIComponent(msg)}`;
+          try { sessionStorage.setItem("sovamart_last_order", JSON.stringify({ orderId: o.order_no, total: o.total, payment: o.payment, url })); } catch (err) { /* ignore */ }
+          track("purchase", { transaction_id: o.order_no, value: o.total, currency: "INR" });
+          Cart.clear(); saveCoupon("");
+          window.open(url, "_blank", "noopener");
+          location.href = "order-success.html";
+        } catch (err) {
+          toast(err.message);
+          if (err.data && err.data.unavailable) { await refreshStore(); drawSummary(); }
+          if (err.data && err.data.errors) Object.keys(err.data.errors).forEach((k) => { const f = form.elements[k]; if (f) f.setCustomValidity(err.data.errors[k]), f.reportValidity(), f.addEventListener("input", () => f.setCustomValidity(""), { once: true }); });
+          btn.disabled = false; btn.textContent = "Place order";
+        }
       });
     },
 
@@ -418,11 +541,11 @@
       try { o = JSON.parse(sessionStorage.getItem("sovamart_last_order")); } catch (e) { /* ignore */ }
       if (!o) return;
       $("#orderInfo").innerHTML = `
-        <p>Order ID: <b>${esc(o.orderId)}</b></p>
-        <p>Total: <b>${money(o.total)}</b> · Payment: <b>${esc(o.payment)}</b></p>
+        <p>Order number: <b>${esc(o.orderId)}</b></p>
+        <p>Total: <b>${money(o.total)}</b> · Payment: <b>${esc(o.payment === "COD" ? "Cash on Delivery" : o.payment)}</b></p>
         ${o.payment === "UPI" ? upiPay(o) : ""}
         <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">💬 Send order on WhatsApp</a></p>
-        <p class="note">Didn't see WhatsApp open? Tap the button above. Your order reaches us only after you press Send.</p>`;
+        <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>`;
     },
 
     contact() {
@@ -430,64 +553,47 @@
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(form));
-        const msg = `Hi ${S.name}, I'm ${d.name} (${d.phone}).\n${d.message}`;
-        window.open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+        const msg = `Hi ${S.general.store_name}, I'm ${d.name} (${d.phone}).\n${d.message}`;
+        window.open(`https://wa.me/${S.contact.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
         form.reset();
         toast("Opening WhatsApp…");
       });
-    }
+    },
   };
 
-  // Search-engine details for a product page: description, canonical URL and
-  // Product structured data so Google can show price and stock.
-  function setSeo(p, cat) {
-    const site = "https://www.sovamart.in/";
-    const url = `${site}product.html?id=${encodeURIComponent(p.id)}`;
-    const meta = (attr, key, val) => {
-      let el = document.head.querySelector(`meta[${attr}="${key}"]`);
-      if (!el) { el = document.createElement("meta"); el.setAttribute(attr, key); document.head.appendChild(el); }
-      el.setAttribute("content", val);
-    };
-    const desc = `${p.name} for ${money(p.price)} at ${S.name}, ${S.city}. ${p.description}`.slice(0, 300);
-    meta("name", "description", desc);
-    meta("property", "og:title", `${p.name} — ${S.name}`);
-    meta("property", "og:description", desc);
-    meta("property", "og:url", url);
-    const canon = document.createElement("link");
-    canon.rel = "canonical"; canon.href = url; document.head.appendChild(canon);
-    const ld = document.createElement("script");
-    ld.type = "application/ld+json";
-    ld.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: p.name,
-      description: p.description,
-      category: cat.name,
-      image: p.image ? site + p.image : site + "assets/img/og-image.png",
-      brand: { "@type": "Brand", name: S.name },
-      offers: {
-        "@type": "Offer",
-        url,
-        priceCurrency: "INR",
-        price: p.price,
-        availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        seller: { "@type": "Organization", name: S.name }
-      }
+  /* ---------- server-side totals & coupons ---------- */
+  const loadCoupon = () => { try { return sessionStorage.getItem("sovamart_coupon") || ""; } catch (e) { return ""; } };
+  const saveCoupon = (c) => { try { c ? sessionStorage.setItem("sovamart_coupon", c) : sessionStorage.removeItem("sovamart_coupon"); } catch (e) { /* ignore */ } };
+  async function serverTotals(coupon) {
+    const r = await api("/cart/price", { method: "POST", body: JSON.stringify({ items: Cart.payload(), coupon: coupon || undefined }) });
+    const local = Cart.totals();
+    return { subtotal: r.subtotal, savings: Math.max(0, local.savings), shipping: r.shipping, discount: r.discount, total: r.total, coupon };
+  }
+  const couponBox = (c) => c
+    ? `<div class="coupon-applied">🏷️ <b>${esc(c)}</b> applied <button class="link" data-coupon-remove>Remove</button></div>`
+    : `<form class="coupon-form" data-coupon><input name="code" placeholder="Coupon code" aria-label="Coupon code" maxlength="40"><button class="btn btn-small" style="width:auto">Apply</button></form>`;
+  function bindCoupon(onChange) {
+    const f = $("[data-coupon]");
+    if (f) f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = f.code.value.trim().toUpperCase();
+      if (!code) return;
+      try { await api("/coupons/validate", { method: "POST", body: JSON.stringify({ code, items: Cart.payload() }) }); saveCoupon(code); toast("Coupon applied!"); onChange(code); }
+      catch (err) { toast(err.message); }
     });
-    document.head.appendChild(ld);
+    const r = $("[data-coupon-remove]");
+    if (r) r.addEventListener("click", () => { saveCoupon(""); onChange(""); });
   }
 
-  // UPI payment block for the confirmation page: QR, UPI ID, and a button that
-  // opens the customer's UPI app with the amount filled in (works on phones).
   function upiPay(o) {
-    const link = "upi://pay?" + new URLSearchParams({
-      pa: S.upiId, pn: S.upiName, am: Number(o.total).toFixed(2), cu: "INR", tn: `Sova Mart order ${o.orderId}`
-    }).toString().replace(/\+/g, "%20").replace(/%40/g, "@");
+    const pay = S.payment;
+    const link = "upi://pay?" + new URLSearchParams({ pa: pay.upi_id, pn: pay.upi_name, am: Number(o.total).toFixed(2), cu: "INR", tn: `Sova Mart order ${o.orderId}` })
+      .toString().replace(/\+/g, "%20").replace(/%40/g, "@");
     return `
       <div class="upi-pay">
         <h3>Pay ${money(o.total)} by UPI</h3>
-        <img src="${esc(S.upiQr)}" alt="UPI QR code for ${esc(S.upiName)}" width="200" height="200">
-        <p><b>${esc(S.upiName)}</b><br>UPI ID: <b>${esc(S.upiId)}</b></p>
+        ${pay.upi_qr ? `<img src="${esc(asset(pay.upi_qr))}" alt="UPI QR code for ${esc(pay.upi_name)}" width="200" height="200">` : ""}
+        <p><b>${esc(pay.upi_name)}</b><br>UPI ID: <b>${esc(pay.upi_id)}</b></p>
         <p><a class="btn btn-alt" href="${esc(link)}">📱 Pay ${money(o.total)} in UPI app</a></p>
         <p class="note">Scan the QR from another phone, or tap the button on your phone. Enter <b>${money(o.total)}</b> if asked, then send the payment screenshot on WhatsApp.</p>
       </div>`;
@@ -499,22 +605,102 @@
         <h3>Order summary</h3>
         ${items ? `<div class="mini-lines">${items.map((i) => { const p = byId(i.id); return `<div><span>${esc(p.name)} × ${i.qty}</span><span>${money(p.price * i.qty)}</span></div>`; }).join("")}</div>` : ""}
         <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
-        ${t.savings ? `<div class="save"><span>You save</span><span>− ${money(t.savings)}</span></div>` : ""}
+        ${t.savings ? `<div class="save"><span>You save on MRP</span><span>− ${money(t.savings)}</span></div>` : ""}
+        ${t.discount ? `<div class="save"><span>Coupon ${esc(t.coupon || "")}</span><span>− ${money(t.discount)}</span></div>` : ""}
         <div><span>Delivery</span><span>${t.shipping ? money(t.shipping) : "FREE"}</span></div>
-        ${t.shipping ? `<p class="hint">Add ${money(S.freeShippingAbove - t.subtotal)} more for free delivery</p>` : ""}
+        ${t.shipping ? `<p class="hint">Add ${money(Math.max(0, S.shipping.free_above - (t.subtotal - (t.discount || 0))))} more for free delivery</p>` : ""}
         <div class="total"><span>Total</span><span>${money(t.total)}</span></div>
         ${actions}
       </aside>`;
   }
 
+  /* ---------- hero slider ---------- */
+  function slider(list) {
+    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => `
+      <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
+        <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
+      ${list.length > 1 ? `<div class="dots">${list.map((_, i) => `<button class="${i === 0 ? "on" : ""}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>` : ""}</section>`;
+  }
+  function startSlider() {
+    const slides = $$(".slide"), dots = $$("[data-slide]");
+    if (slides.length < 2) return;
+    let i = 0;
+    const go = (n) => { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle("on", k === i)); dots.forEach((d, k) => d.classList.toggle("on", k === i)); };
+    dots.forEach((d) => d.addEventListener("click", () => { go(Number(d.dataset.slide)); clearInterval(t); }));
+    const t = setInterval(() => go(i + 1), 5000);
+  }
+
+  /* ---------- per-product SEO ---------- */
+  function setSeo(p, cat) {
+    const site = location.origin + location.pathname.replace(/[^/]*$/, "");
+    const url = `${site}product.html?id=${encodeURIComponent(p.id)}`;
+    const desc = (p.seo.description || `${p.name} for ${money(p.price)} at ${S.general.store_name}, ${S.contact.city}. ${p.description || ""}`).slice(0, 300);
+    const image = p.seo.image || (p.images[0] && p.images[0].src) || S.seo.og_image;
+    setMeta("name", "description", desc);
+    if (p.seo.keywords) setMeta("name", "keywords", p.seo.keywords);
+    setMeta("property", "og:title", p.seo.title || `${p.name} — ${S.general.store_name}`);
+    setMeta("property", "og:description", desc);
+    setMeta("property", "og:url", url);
+    if (image) setMeta("property", "og:image", site + asset(image));
+    const canon = document.createElement("link"); canon.rel = "canonical"; canon.href = url; document.head.appendChild(canon);
+    const ld = document.createElement("script"); ld.type = "application/ld+json";
+    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.description, category: cat.name,
+      image: image ? site + asset(image) : undefined, brand: { "@type": "Brand", name: p.brand || S.general.store_name },
+      offers: { "@type": "Offer", url, priceCurrency: "INR", price: p.price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", seller: { "@type": "Organization", name: S.general.store_name } } });
+    document.head.appendChild(ld);
+  }
+
+  /* ---------- static pages: fill contact/shipping values ---------- */
+  function fillStatic() {
+    const map = { address: S.contact.address, phone: S.contact.phone, email: S.contact.email, hours: S.contact.hours, store_name: S.general.store_name,
+      free_above: money(S.shipping.free_above), shipping_fee: money(S.shipping.fee) };
+    $$("[data-store]").forEach((el) => { if (map[el.dataset.store] !== undefined) el.textContent = map[el.dataset.store]; });
+  }
+
+  function visit() {
+    if (PREVIEW) return;
+    let vid = "";
+    try { vid = localStorage.getItem("sovamart_vid") || ""; if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem("sovamart_vid", vid); } } catch (e) { vid = ""; }
+    if (vid) fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vid }), keepalive: true }).catch(() => {});
+  }
+
+  function maintenance(d) {
+    document.title = d.settings.general.store_name + " — back soon";
+    document.body.innerHTML = `<main class="maintenance"><div class="logo-mark big">${esc(d.settings.general.store_name.slice(0, 1))}</div><h1>${esc(d.settings.general.store_name)}</h1><p>${esc(d.message)}</p>
+      <p><a class="btn" href="https://wa.me/${esc(d.settings.contact.whatsapp)}" target="_blank" rel="noopener">💬 WhatsApp us</a></p></main>`;
+  }
+
+  function useData(d) {
+    S = d.settings; PRODUCTS = d.products; CATEGORIES = d.categories; BANNERS = d.banners; OFFERS = d.offers; PAY = d.payment;
+  }
+  async function refreshStore() { useData(await api("/store" + (PREVIEW ? "?preview=1" : ""), { headers: { Accept: "application/json" } })); updateBadges(); }
+
   /* ---------- boot ---------- */
-  document.addEventListener("DOMContentLoaded", () => {
+  async function boot() {
+    let d;
+    try {
+      d = await api("/store" + (PREVIEW ? "?preview=1&t=" + Date.now() : ""), { headers: { Accept: "application/json" } });
+    } catch (e) {
+      const main = $("main");
+      if (main) main.innerHTML = `<div class="container empty" style="margin:40px auto"><p>We couldn't load the store right now. Please refresh the page in a moment.</p><button class="btn" onclick="location.reload()">Refresh</button></div>`;
+      return;
+    }
+    if (d.maintenance) return maintenance(d);
+    useData(d);
+    applyDesign();
     $("#siteHeader").innerHTML = header();
     $("#siteFooter").innerHTML = footer();
     $("#menuBtn").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
-    document.querySelectorAll("[data-store]").forEach((el) => { el.textContent = S[el.dataset.store]; });
+    fillStatic();
     updateBadges();
     const fn = pages[document.body.dataset.page];
-    if (fn) fn();
+    if (fn) await fn();
+    visit();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+
+  window.addEventListener("error", (e) => {
+    if (!e.message || /Script error/.test(e.message)) return;
+    fetch("api/client-error", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: String(e.message).slice(0, 480), source: (e.filename || "").slice(-250), line: e.lineno || 0, page: location.pathname }) }).catch(() => {});
   });
 })();
