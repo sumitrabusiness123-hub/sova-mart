@@ -276,6 +276,7 @@ function settings_defaults(): array
                 ['key' => 'hero', 'label' => 'Hero banner / slider', 'enabled' => true],
                 ['key' => 'perks', 'label' => 'Delivery & payment perks', 'enabled' => true],
                 ['key' => 'categories', 'label' => 'Shop by category', 'enabled' => true],
+                ['key' => 'characters', 'label' => 'Shop by character', 'enabled' => true],
                 ['key' => 'featured', 'label' => 'Featured products', 'enabled' => true],
                 ['key' => 'offers', 'label' => 'Current offers', 'enabled' => true],
                 ['key' => 'bestsellers', 'label' => 'Bestsellers', 'enabled' => true],
@@ -318,6 +319,11 @@ function settings_all(bool $draft = false): array
         $json = $draft && $row['draft_json'] !== null ? $row['draft_json'] : $row['value_json'];
         $v = json_decode($json, true);
         if (is_array($v) && isset($out[$row['skey']])) $out[$row['skey']] = array_replace($out[$row['skey']], $v);
+    }
+    // Sections added in later versions appear in older saved homepage layouts too.
+    $keys = array_column($out['home']['sections'], 'key');
+    foreach (settings_defaults()['home']['sections'] as $i => $def) {
+        if (!in_array($def['key'], $keys, true)) { array_splice($out['home']['sections'], min($i, count($out['home']['sections'])), 0, [$def]); $keys[] = $def['key']; }
     }
     return $cache[$k] = $out;
 }

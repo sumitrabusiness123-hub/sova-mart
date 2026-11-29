@@ -295,6 +295,8 @@
             <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
               ${c.image ? `<img class="cat-img" src="${esc(asset(c.image))}" alt="" loading="lazy">` : `<span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>`}
               <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`).join("")}</div>`) : "",
+        characters: () => sec("Shop by character", "", `<div class="chars">${CHARACTERS.map(([slug, name, q]) => `
+            <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"><span>${esc(name)}</span></a>`).join("")}</div>`),
         featured: () => { const l = PRODUCTS.filter((p) => p.featured).slice(0, per); return l.length ? sec("Featured", "shop.html", grid(l)) : ""; },
         offers: () => OFFERS.length ? sec("Current offers", "shop.html?offers=1", `<div class="offer-strip">${OFFERS.map((o) => `<a class="offer-card" href="shop.html?offers=1"><b>${esc(o.name)}</b><span>${o.type === "percent" ? `${o.value}% OFF` : `${money(o.value)} OFF`}</span>${o.ends_at ? `<small>Ends ${new Date(o.ends_at.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>` : ""}</a>`).join("")}</div>`) : "",
         bestsellers: () => { const l = PRODUCTS.filter((p) => p.bestseller).slice(0, per); return l.length ? sec("Bestsellers", "shop.html?sort=popular", grid(l)) : ""; },
@@ -303,7 +305,9 @@
               <h3>${esc(b.title)}</h3>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div>`).join("")}</div></section>` : "",
         new: () => { const l = PRODUCTS.filter((p) => p.new).slice(0, per); return l.length ? sec("New arrivals", "shop.html", grid(l)) : ""; },
       };
-      $("#home").innerHTML = (h.sections || []).filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
+      const order = (h.sections || []).slice();
+      if (!order.some((x) => x.key === "characters")) { const at = order.findIndex((x) => x.key === "categories"); order.splice(at + 1, 0, { key: "characters", enabled: true }); }
+      $("#home").innerHTML = order.filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
       startSlider();
       heroShader();
     },
@@ -349,7 +353,9 @@
         };
         list = list.slice().sort(sorters[sort] || sorters.popular);
         $("#resultCount").textContent = `${list.length} product${list.length === 1 ? "" : "s"}`;
-        $("#shopGrid").innerHTML = grid(list);
+        $("#shopGrid").innerHTML = !list.length && q
+          ? `<div class="empty"><p>No “${esc(params.get("q"))}” products are listed online yet — we may have them in the shop!</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, do you have ${params.get("q")} items?`)}">💬 Ask us on WhatsApp</a> <a href="shop.html" class="btn btn-ghost">Browse all products</a></div>`
+          : grid(list);
       };
       const maxAll = Math.max(100, ...PRODUCTS.map((p) => Math.ceil(p.price)));
       $("#maxPrice").max = maxAll;
@@ -639,6 +645,15 @@
     const d = S.design;
     window.SovaHeroShader.mount(host, { brand: d.brand_color, accent: d.accent_color, ink: d.ink_color, gold: "#f2b33d" });
   }
+
+  /* Character / brand tiles on the homepage. Each links to a shop search; tag products with the search word to list them. */
+  const CHARACTERS = [
+    ["barbie", "Barbie", "barbie"], ["frozen", "Frozen", "frozen"], ["disney-princess", "Disney Princess", "princess"], ["peppa-pig", "Peppa Pig", "peppa"],
+    ["harry-potter", "Harry Potter", "harry potter"], ["avengers", "Avengers", "avengers"], ["spider-man", "Spider-Man", "spider"], ["batman", "Batman", "batman"],
+    ["transformers", "Transformers", "transformers"], ["masha-and-the-bear", "Masha and the Bear", "masha"], ["jurassic-park", "Jurassic Park", "dinosaur"],
+    ["star-wars", "Star Wars", "star wars"], ["cars", "Cars", "cars"], ["chhota-bheem", "Chhota Bheem", "bheem"], ["mickey-mouse", "Mickey Mouse", "mickey"],
+    ["minnie-mouse", "Minnie Mouse", "minnie"], ["disney", "Disney", "disney"], ["minecraft", "Minecraft", "minecraft"],
+  ];
 
   /* ---------- per-product SEO ---------- */
   function setSeo(p, cat) {
