@@ -170,11 +170,13 @@ function makeTestJpeg(file, w, h, hue) {
   await page.goto(BASE + '/admin/content/home');
   await page.selectOption('select[name="hero_video"]', 'off');
   await page.click('button:has-text("Save")');
+  await page.waitForSelector('.flash-success');
   await page.goto(BASE + '/');
   ok(await page.locator('.hero-slide img').count() === 1 && await page.locator('video[data-hero-video]').count() === 0, 'Banner photo in hero when video is off');
   await page.goto(BASE + '/admin/content/home');
   await page.selectOption('select[name="hero_video"]', '3');
   await page.click('button:has-text("Save")');
+  await page.waitForSelector('.flash-success');
   await page.goto(BASE + '/');
   ok(((await page.locator('video[data-hero-video] source').getAttribute('src')) || '').includes('hero-3.mp4'), 'Admin can pick one hero video');
   await page.goto(BASE + '/gallery');

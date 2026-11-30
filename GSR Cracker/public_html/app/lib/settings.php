@@ -169,7 +169,7 @@ function current_hero_video(): ?string
     if ($choice === 'off') {
         return null;
     }
-    $all = array_keys(hero_videos());
+    $all = array_map('strval', array_keys(hero_videos())); // PHP turns '1' keys into ints
     $pick = $choice === 'rotate' || !in_array($choice, $all, true) ? $all[random_int(0, count($all) - 1)] : $choice;
     return is_file(PUBLIC_ROOT . '/assets/video/hero-' . $pick . '.mp4') ? (string) $pick : null;
 }
