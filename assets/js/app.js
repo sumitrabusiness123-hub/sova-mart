@@ -288,9 +288,10 @@
       const topCats = CATEGORIES.filter((c) => !c.parent);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
-        hero: () => (heroBanners.length || h.brand_hero !== false || h.hero_video) ? slider([
+        hero: () => (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
             ...(h.brand_hero !== false ? [{ brand: true }] : []),
             ...(h.hero_video ? [{ image: h.hero_video, poster: h.hero_video_poster, title: "", button_text: "" }] : []),
+           ...(h.hero_video_2 ? [{ image: h.hero_video_2, poster: h.hero_video_2_poster, title: "", button_text: "" }] : []),
             ...heroBanners]) : `<section class="hero"><div class="container"><div>
             <h1>${esc(h.hero_title)} <span>${esc(h.hero_highlight)}</span></h1><p>${esc(h.hero_text)}</p>
             <div class="hero-actions"><a href="shop.html" class="btn">Shop now</a><a href="shop.html?cat=gifts" class="btn btn-ghost">Find a gift</a></div></div>
