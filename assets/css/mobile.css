@@ -42,3 +42,11 @@
   html .brand-art { height: 58px; }
   html .slider .brand-copy h1 { font-size: .92rem; }
 }
+
+/* small phones: keep logo, wishlist and cart on one header row */
+@media (max-width: 360px) {
+  html .header-row { gap: 8px; }
+  html .icon-btn { width: 36px; height: 36px; font-size: 1em; }
+  html .logo { font-size: 1.12em; gap: 6px; }
+  html .logo-mark { width: 30px; height: 30px; }
+}
