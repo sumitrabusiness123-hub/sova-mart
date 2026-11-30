@@ -9,12 +9,19 @@
 <?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="panel">
   <?= csrf_field() ?>
-  <?php foreach ($group['fields'] as $key => [$label, $type, $default]):
+  <?php foreach ($group['fields'] as $key => $field):
+      [$label, $type, $default] = $field;
       $val = setting($key);
       $err = $errors[$key] ?? null; ?>
     <div class="field<?= $err ? ' has-err' : '' ?>">
       <?php if ($type === 'bool'): ?>
         <label class="inline"><input type="checkbox" name="<?= e($key) ?>" value="1"<?= $val === '1' ? ' checked' : '' ?>> <?= e($label) ?></label>
+      <?php elseif ($type === 'select'): ?>
+        <label><?= e($label) ?>
+          <select name="<?= e($key) ?>">
+            <?php foreach ($field[3] ?? [] as $optValue => $optLabel): ?><option value="<?= e($optValue) ?>"<?= (string) $optValue === $val ? ' selected' : '' ?>><?= e($optLabel) ?></option><?php endforeach; ?>
+          </select></label>
+        <?php if ($key === 'hero_video'): ?><p class="muted small">Four 10-second fireworks loops made with HyperFrames. When a video is on, it replaces the banner photos behind the headline. Visitors who prefer reduced motion, or whose phone is in data-saver mode, see a still image instead.</p><?php endif; ?>
       <?php elseif ($type === 'image'): ?>
         <label><?= e($label) ?></label>
         <?php if ($val): ?>

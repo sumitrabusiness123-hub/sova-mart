@@ -61,6 +61,10 @@ function makeTestJpeg(file, w, h, hue) {
   }
   const home = await page.goto(BASE + '/');
   ok((await page.locator('h1').innerText()).includes('LIGHT UP YOUR CELEBRATIONS'), 'Hero headline present');
+  const heroSrc = await page.locator('video[data-hero-video] source').getAttribute('src');
+  ok(/^\/assets\/video\/hero-[1-4]\.mp4/.test(heroSrc || ''), 'Hero background video present');
+  const vid = await page.request.get(BASE + heroSrc);
+  ok(vid.status() === 200 && vid.headers()['content-type'].includes('video/mp4'), 'Hero video file served');
   ok(await page.locator('a.wa-float[href^="https://wa.me/919332500230"]').count() === 1, 'Floating WhatsApp button links to 919332500230');
   ok(await page.locator('a[href="/products"]', { hasText: 'Explore Products' }).count() === 1, 'Explore Products button');
   ok(await page.locator('script[type="application/ld+json"]').count() >= 1, 'Structured data present');
@@ -161,7 +165,18 @@ function makeTestJpeg(file, w, h, hue) {
   ok(await page.locator('.err').count() === 1, 'Unsafe social link rejected');
   await page.goto(BASE + '/');
   ok(await page.locator('.announce', { hasText: 'Test announcement' }).count() === 1, 'Announcement bar shows');
-  ok(await page.locator('.hero-slide img').count() === 1, 'Banner photo in hero');
+  ok(await page.locator('.promo', { hasText: 'Diwali enquiries open' }).count() === 1, 'Banner highlight text shown under hero');
+  // With the hero video switched off, the banner photo takes its place.
+  await page.goto(BASE + '/admin/content/home');
+  await page.selectOption('select[name="hero_video"]', 'off');
+  await page.click('button:has-text("Save")');
+  await page.goto(BASE + '/');
+  ok(await page.locator('.hero-slide img').count() === 1 && await page.locator('video[data-hero-video]').count() === 0, 'Banner photo in hero when video is off');
+  await page.goto(BASE + '/admin/content/home');
+  await page.selectOption('select[name="hero_video"]', '3');
+  await page.click('button:has-text("Save")');
+  await page.goto(BASE + '/');
+  ok(((await page.locator('video[data-hero-video] source').getAttribute('src')) || '').includes('hero-3.mp4'), 'Admin can pick one hero video');
   await page.goto(BASE + '/gallery');
   ok(await page.locator('.gallery-item').count() >= 2, 'Gallery shows uploaded and product photos');
 

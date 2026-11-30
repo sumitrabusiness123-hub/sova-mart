@@ -51,6 +51,7 @@ AddDefaultCharset UTF-8
   ExpiresByType image/png "access plus 1 month"
   ExpiresByType image/jpeg "access plus 1 month"
   ExpiresByType application/manifest+json "access plus 1 week"
+  ExpiresByType video/mp4 "access plus 1 year"
 </IfModule>
 
 <IfModule mod_deflate.c>

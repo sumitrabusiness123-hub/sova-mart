@@ -500,7 +500,17 @@ function admin_content(string $groupKey): void
     $group = $groups[$groupKey];
     $errors = [];
     if (is_post()) {
-        foreach ($group['fields'] as $key => [$label, $type]) {
+        foreach ($group['fields'] as $key => $field) {
+            [$label, $type] = $field;
+            if ($type === 'select') {
+                $opts = $field[3] ?? [];
+                if (array_key_exists(post($key), $opts)) {
+                    save_setting($key, post($key));
+                } else {
+                    $errors[$key] = 'Choose one of the options.';
+                }
+                continue;
+            }
             if ($type === 'image') {
                 try {
                     $new = optional_image_upload($key, 'site');

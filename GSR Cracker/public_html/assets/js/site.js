@@ -57,6 +57,27 @@
     reveals.forEach(function (el) { el.classList.add('is-visible'); });
   }
 
+  /* ---------- Hero background video ---------- */
+  var heroVideo = document.querySelector('[data-hero-video]');
+  if (heroVideo) {
+    var saveData = navigator.connection && navigator.connection.saveData;
+    if (reduceMotion || saveData) {
+      // Keep the still poster image only; do not download the video.
+      heroVideo.removeAttribute('autoplay');
+      heroVideo.pause();
+      heroVideo.querySelectorAll('source').forEach(function (s) { s.remove(); });
+      heroVideo.load();
+    } else {
+      var p = heroVideo.play();
+      if (p && p.catch) p.catch(function () { /* autoplay blocked: poster stays visible */ });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (en) {
+          if (en[0].isIntersecting) { var q = heroVideo.play(); if (q && q.catch) q.catch(function () {}); } else heroVideo.pause();
+        }).observe(heroVideo);
+      }
+    }
+  }
+
   /* ---------- Hero banner slider ---------- */
   var slider = document.querySelector('[data-slider]');
   if (slider) {

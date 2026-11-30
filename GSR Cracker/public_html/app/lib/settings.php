@@ -28,7 +28,8 @@ function setting_groups(): array
                 'hero_kicker' => ['Hero small heading', 'text', 'GSR Fireworks · Dhupguri'],
                 'hero_title' => ['Hero headline', 'text', 'LIGHT UP YOUR CELEBRATIONS'],
                 'hero_subtitle' => ['Hero supporting text', 'textarea', 'Celebrate every festival with colour and joy, responsibly. GSR Fireworks supports safe, eco-conscious and lawful celebrations in Dhupguri, Jalpaiguri and across North Bengal.'],
-                'hero_image' => ['Hero background photo (optional; used when no banner slides exist)', 'image', ''],
+                'hero_video' => ['Hero background video', 'select', 'rotate', hero_video_options()],
+                'hero_image' => ['Hero background photo (optional; used when no banner slides exist and the video is off)', 'image', ''],
                 'home_categories_title' => ['Categories section title', 'text', 'Explore our range'],
                 'home_featured_title' => ['Featured products title', 'text', 'Featured products'],
                 'home_safety_title' => ['Safety section title', 'text', 'Safety comes first'],
@@ -140,6 +141,39 @@ function setting_groups(): array
     ];
 }
 
+/** The four HyperFrames hero videos in assets/video/ (see hero-videos/ for their source). */
+function hero_videos(): array
+{
+    return [
+        '1' => 'Golden Peony',
+        '2' => 'Royal Red & Gold',
+        '3' => 'Diwali Diyas',
+        '4' => 'Grand Finale',
+    ];
+}
+
+function hero_video_options(): array
+{
+    $opts = ['rotate' => 'Rotate all four (a different one on each visit)'];
+    foreach (hero_videos() as $k => $label) {
+        $opts[$k] = 'Only: ' . $label;
+    }
+    $opts['off'] = 'Off (use banner photos or animated sky)';
+    return $opts;
+}
+
+/** Which hero video to show on this page load, or null for none. */
+function current_hero_video(): ?string
+{
+    $choice = setting('hero_video');
+    if ($choice === 'off') {
+        return null;
+    }
+    $all = array_keys(hero_videos());
+    $pick = $choice === 'rotate' || !in_array($choice, $all, true) ? $all[random_int(0, count($all) - 1)] : $choice;
+    return is_file(PUBLIC_ROOT . '/assets/video/hero-' . $pick . '.mp4') ? (string) $pick : null;
+}
+
 function setting_definitions(): array
 {
     static $defs = null;
@@ -147,7 +181,7 @@ function setting_definitions(): array
         $defs = [];
         foreach (setting_groups() as $group) {
             foreach ($group['fields'] as $key => $f) {
-                $defs[$key] = ['label' => $f[0], 'type' => $f[1], 'default' => $f[2]];
+                $defs[$key] = ['label' => $f[0], 'type' => $f[1], 'default' => $f[2], 'options' => $f[3] ?? null];
             }
         }
     }

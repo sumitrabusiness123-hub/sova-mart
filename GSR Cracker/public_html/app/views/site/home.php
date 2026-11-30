@@ -1,10 +1,16 @@
 <?= view('partials/header', ['meta' => $meta]) ?>
 <?php
 $heroImage = setting('hero_image');
+$heroVideo = current_hero_video();
 $slides = $banners ?: ($heroImage ? [['image' => $heroImage, 'title' => '', 'subtitle' => '', 'button_text' => '', 'button_link' => '']] : []);
 ?>
 <section class="hero" aria-label="Welcome">
-  <?php if ($slides): ?>
+  <?php if ($heroVideo): ?>
+  <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="<?= e(asset('video/hero-' . $heroVideo . '.jpg')) ?>" aria-hidden="true" tabindex="-1" data-hero-video>
+    <source src="<?= e(asset('video/hero-' . $heroVideo . '.mp4')) ?>" type="video/mp4">
+  </video>
+  <div class="hero-shade" aria-hidden="true"></div>
+  <?php elseif ($slides): ?>
   <div class="hero-slides" data-slider>
     <?php foreach ($slides as $i => $s): ?>
       <figure class="hero-slide<?= $i === 0 ? ' is-active' : '' ?>">
@@ -13,7 +19,7 @@ $slides = $banners ?: ($heroImage ? [['image' => $heroImage, 'title' => '', 'sub
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
-  <canvas class="sky" aria-hidden="true" data-intensity="high"></canvas>
+  <?php if (!$heroVideo): ?><canvas class="sky" aria-hidden="true" data-intensity="high"></canvas><?php endif; ?>
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="container hero-inner">
     <p class="kicker"><?= e(setting('hero_kicker')) ?></p>
@@ -28,7 +34,7 @@ $slides = $banners ?: ($heroImage ? [['image' => $heroImage, 'title' => '', 'sub
       <li>Lawful &amp; responsible</li>
       <li>Local to Dhupguri</li>
     </ul>
-    <?php if (count($banners) > 1): ?>
+    <?php if (!$heroVideo && count($banners) > 1): ?>
     <div class="hero-dots" role="tablist" aria-label="Banner slides">
       <?php foreach ($banners as $i => $b): ?><button type="button" role="tab" aria-label="Slide <?= $i + 1 ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-slide="<?= $i ?>"></button><?php endforeach; ?>
     </div>
