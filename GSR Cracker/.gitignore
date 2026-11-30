@@ -1,0 +1,8 @@
+.env
+public_html/app/.env
+public_html/uploads/*
+!public_html/uploads/.htaccess
+!public_html/uploads/.gitkeep
+gsr-private/
+gsr-backups/
+*.sql.gz
