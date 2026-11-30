@@ -301,9 +301,12 @@
             <div class="perk"><span>🎀</span><div><b>Gift wrapping</b><small>Ready to give</small></div></div>
             <div class="perk"><span>↩️</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
         categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats">${topCats.map((c) => `
+            ${c.image ? `<a class="cat cat-photo" href="shop.html?cat=${esc(c.id)}">
+              <img class="cat-cover" src="${esc(asset(c.image))}" alt="${esc(c.name)}" loading="lazy">
+              <span class="cat-label"><b>${esc(c.name)}</b><small>${c.count} item${c.count === 1 ? "" : "s"}</small></span></a>` : `
             <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
-              <span class="glass-icon">${c.image ? `<img class="cat-img" src="${esc(asset(c.image))}" alt="" loading="lazy">` : `<span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>`}</span>
-              <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`).join("")}</div>`) : "",
+              <span class="glass-icon"><span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span></span>
+              <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`}`).join("")}</div>`) : "",
         characters: () => sec("Shop by character", "", `<div class="chars">${CHARACTERS.map(([slug, name, q]) => `
             <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><span class="char-pic"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"></span><span>${esc(name)}</span></a>`).join("")}</div>`),
         featured: () => { const l = PRODUCTS.filter((p) => p.featured).slice(0, per); return l.length ? sec("Featured", "shop.html", grid(l)) : ""; },
