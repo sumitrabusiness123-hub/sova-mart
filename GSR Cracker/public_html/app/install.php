@@ -28,6 +28,7 @@ if ($adminExists || strlen($setupKey) < 16) {
 
 $errors = [];
 $done = false;
+$prepared = false;
 if (is_post()) {
     verify_csrf();
     $since = date('Y-m-d H:i:s', time() - 900);
@@ -47,13 +48,17 @@ if (is_post()) {
         } catch (PDOException) {
         }
     }
-    if (!preg_match('/^[a-z0-9._-]{3,60}$/', $username)) {
-        $errors[] = 'Username: 3-60 letters, numbers, dots, dashes or underscores.';
-    }
-    if ($p = password_problem($password, $username)) {
-        $errors[] = $p;
-    } elseif ($password !== (string) ($_POST['password2'] ?? '')) {
-        $errors[] = 'The passwords do not match.';
+    // "prepare" only creates the tables and starter content, so the public site works before the admin is created.
+    $prepareOnly = post('action') === 'prepare';
+    if (!$prepareOnly) {
+        if (!preg_match('/^[a-z0-9._-]{3,60}$/', $username)) {
+            $errors[] = 'Username: 3-60 letters, numbers, dots, dashes or underscores.';
+        }
+        if ($p = password_problem($password, $username)) {
+            $errors[] = $p;
+        } elseif ($password !== (string) ($_POST['password2'] ?? '')) {
+            $errors[] = 'The passwords do not match.';
+        }
     }
     if (!$errors) {
         $sql = (string) file_get_contents(APP_ROOT . '/schema.sql');
@@ -62,7 +67,9 @@ if (is_post()) {
             db()->exec($stmt);
         }
         seed_starter_content();
-        if ((int) db_value('SELECT COUNT(*) FROM admins') === 0) {
+        if ($prepareOnly) {
+            $prepared = true;
+        } elseif ((int) db_value('SELECT COUNT(*) FROM admins') === 0) {
             create_admin($username, $password, mb_substr(post('name'), 0, 120));
             $done = true;
         }
@@ -82,6 +89,7 @@ header('Content-Type: text/html; charset=utf-8');
     <a class="btn btn-primary" href="/admin/login">Go to admin sign in</a>
   <?php else: ?>
     <h1>Create the database and admin</h1>
+    <?php if ($prepared): ?><div class="flash flash-success">Database tables are ready. Now create the admin account.</div><?php endif; ?>
     <?php foreach ($errors as $er): ?><div class="flash flash-error"><?= e($er) ?></div><?php endforeach; ?>
     <form method="post" class="stack" autocomplete="off">
       <?= csrf_field() ?>
