@@ -120,6 +120,8 @@ Defined in `public_html/app/schema.sql`:
 
 ## 5. Install on Hostinger
 
+> **Current live setup (deployed 30 November 2026):** website `gsrfireworks.in` on Hostinger account `u579399784`, database `u579399784_gsrfireworks`, configuration in `public_html/app/.env` on the server (blocked from browsers; not in Git). Details are in `.hostinger/site.json`. The steps below are for a fresh install or a move to another account.
+
 These steps use hPanel. Commands assume you are in the website folder over SSH (hPanel → Advanced → SSH Access).
 
 1. **Add the website.** hPanel → Websites → Add website → choose *Empty PHP/HTML website* (or "Other") and select the domain **gsrfireworks.in**. Wait until setup finishes.
