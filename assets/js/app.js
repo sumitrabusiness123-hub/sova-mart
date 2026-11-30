@@ -301,10 +301,10 @@
             <div class="perk"><span>↩️</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
         categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats">${topCats.map((c) => `
             <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
-              ${c.image ? `<img class="cat-img" src="${esc(asset(c.image))}" alt="" loading="lazy">` : `<span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>`}
+              <span class="glass-icon">${c.image ? `<img class="cat-img" src="${esc(asset(c.image))}" alt="" loading="lazy">` : `<span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>`}</span>
               <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`).join("")}</div>`) : "",
         characters: () => sec("Shop by character", "", `<div class="chars">${CHARACTERS.map(([slug, name, q]) => `
-            <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"><span>${esc(name)}</span></a>`).join("")}</div>`),
+            <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><span class="char-pic"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"></span><span>${esc(name)}</span></a>`).join("")}</div>`),
         featured: () => { const l = PRODUCTS.filter((p) => p.featured).slice(0, per); return l.length ? sec("Featured", "shop.html", grid(l)) : ""; },
         offers: () => OFFERS.length ? sec("Current offers", "shop.html?offers=1", `<div class="offer-strip">${OFFERS.map((o) => `<a class="offer-card" href="shop.html?offers=1"><b>${esc(o.name)}</b><span>${o.type === "percent" ? `${o.value}% OFF` : `${money(o.value)} OFF`}</span>${o.ends_at ? `<small>Ends ${new Date(o.ends_at.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>` : ""}</a>`).join("")}</div>`) : "",
         bestsellers: () => { const l = PRODUCTS.filter((p) => p.bestseller).slice(0, per); return l.length ? sec("Bestsellers", "shop.html?sort=popular", grid(l)) : ""; },
