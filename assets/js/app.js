@@ -201,7 +201,8 @@
           <p>💬 <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
         </div>
       </div>
-      <div class="container footer-bottom">© ${new Date().getFullYear()} ${esc(g.store_name)}. All rights reserved.</div>
+      <div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(g.store_name)}. All rights reserved.</span>
+        <a class="dev-credit" href="about.html#developer"><img src="assets/img/brand/developer-sm.webp" alt="" width="40" height="34" loading="lazy"><span>Designed &amp; developed by <b>Rupak Mazumdar</b></span></a></div>
     </footer>
     ${c.whatsapp_button ? `<a class="wa-float" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>` : ""}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
