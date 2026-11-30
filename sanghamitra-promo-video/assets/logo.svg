@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Sanghamitra Makeup Artist">
+  <circle cx="60" cy="60" r="56" fill="#54152F"/>
+  <circle cx="60" cy="60" r="49" fill="none" stroke="#C9A45C" stroke-width="1.5"/>
+  <path d="M60 14 L63 21 L60 28 L57 21 Z" fill="#C9A45C"/>
+  <text x="60" y="76" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="44" font-style="italic" fill="#FFF9F2">SM</text>
+  <path d="M38 88 Q60 96 82 88" fill="none" stroke="#D98FA5" stroke-width="1.5"/>
+</svg>
