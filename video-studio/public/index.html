@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sova Video Studio</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Sova <b>Video Studio</b></span>
+    </div>
+    <div class="project-title" id="projectTitleWrap" hidden>
+      <input id="projectName" aria-label="Project name" maxlength="120">
+      <span class="save-state" id="saveState" aria-live="polite"></span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+      <span class="status-pill" id="healthPill" title="">Checking…</span>
+      <button class="icon-btn mobile-only" id="libraryToggle" aria-label="Show library">☰</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Library -->
+    <aside class="library" id="library">
+      <section class="panel">
+        <h2>Upload</h2>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" multiple accept="video/*,audio/*,image/*,.mov,.mkv,.mts,.m4v,.avi">
+          <span class="dz-icon" aria-hidden="true">⬆</span>
+          <span><b>Choose files</b> or drop them here</span>
+          <small>Videos (MP4, MOV, MKV…), music (MP3, M4A, WAV) and logos (PNG, JPG)</small>
+        </label>
+        <ul class="uploads" id="uploads"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Media</h2>
+          <div class="seg-tabs" role="tablist" id="mediaTabs">
+            <button role="tab" data-kind="video" aria-selected="true">Videos</button>
+            <button role="tab" data-kind="image" aria-selected="false">Images</button>
+            <button role="tab" data-kind="audio" aria-selected="false">Audio</button>
+          </div>
+        </div>
+        <ul class="media-list" id="mediaList"></ul>
+        <p class="empty" id="mediaEmpty">Nothing here yet. Upload a file above.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Projects</h2>
+        <ul class="project-list" id="projectList"></ul>
+        <p class="empty" id="projectEmpty">Upload a video, then press <b>Edit</b> to start a project.</p>
+      </section>
+    </aside>
+
+    <!-- Editor -->
+    <section class="editor" id="editor">
+      <div class="welcome" id="welcome">
+        <h1>Edit your videos in minutes</h1>
+        <ol>
+          <li><b>Upload</b> a video from your phone or computer.</li>
+          <li>Press <b>Edit</b>. Cut, add titles, captions, music and your logo, or let <b>AI</b> do the first cut.</li>
+          <li><b>Export</b> an MP4 for YouTube, Reels, WhatsApp or Facebook and download it.</li>
+        </ol>
+        <p class="muted" id="welcomeHint"></p>
+      </div>
+
+      <div class="workspace" id="workspace" hidden>
+        <div class="viewer">
+          <div class="view-switch seg-tabs" role="tablist" aria-label="Viewer">
+            <button role="tab" id="viewEditBtn" aria-selected="true">Live edit</button>
+            <button role="tab" id="viewSourceBtn" aria-selected="false">Original</button>
+            <button role="tab" id="viewRenderBtn" aria-selected="false" disabled>Rendered</button>
+          </div>
+          <div class="stage-wrap" id="stageWrap">
+            <div class="stage" id="stage">
+              <div class="stage-bg" id="stageBg"></div>
+              <video id="video" playsinline preload="auto"></video>
+              <div class="vignette" id="vignette" hidden></div>
+              <div class="letterbox" id="letterbox" hidden><i></i><i></i></div>
+              <img class="logo-preview" id="logoPreview" alt="" hidden>
+              <div class="overlay-text" id="overlayTexts"></div>
+              <div class="fade-mask" id="fadeMask"></div>
+            </div>
+            <video id="renderVideo" class="render-video" playsinline controls hidden></video>
+            <div class="stage-note" id="stageNote" hidden></div>
+          </div>
+          <div class="transport">
+            <button class="btn" id="playBtn" aria-label="Play">▶</button>
+            <button class="icon-btn" id="backBtn" title="Back 1 s (←)" aria-label="Back one second">⏪</button>
+            <button class="icon-btn" id="fwdBtn" title="Forward 1 s (→)" aria-label="Forward one second">⏩</button>
+            <span class="timecode"><span id="tcOut">0:00.00</span> / <span id="tcTotal">0:00.00</span></span>
+            <span class="timecode muted small" title="Position in the original video">src <span id="tcSrc">0:00.00</span></span>
+            <span class="spacer"></span>
+            <label class="inline small"><input type="checkbox" id="previewMute"> Mute preview</label>
+          </div>
+        </div>
+
+        <div class="timeline-wrap">
+          <div class="timeline-tools">
+            <button class="btn small" id="splitBtn" title="Split clip at playhead (S)">✂ Split</button>
+            <button class="btn small" id="deleteClipBtn" title="Delete selected clip (Delete)">🗑 Delete clip</button>
+            <button class="btn small" id="setInBtn" title="Clip starts at playhead ([)">[ Start here</button>
+            <button class="btn small" id="setOutBtn" title="Clip ends at playhead (])">End here ]</button>
+            <button class="btn small" id="moveEarlierBtn" title="Play this clip earlier">◀ Move</button>
+            <button class="btn small" id="moveLaterBtn" title="Play this clip later">Move ▶</button>
+            <button class="btn small" id="restoreGapBtn" title="Bring back the cut part at the playhead">↺ Restore cut</button>
+            <span class="spacer"></span>
+            <label class="inline small">Zoom <input type="range" id="zoom" min="1" max="20" step="0.5" value="1"></label>
+          </div>
+          <div class="timeline" id="timeline" tabindex="0" aria-label="Timeline. Click to move the playhead.">
+            <div class="track" id="track">
+              <div class="ruler" id="ruler"></div>
+              <div class="thumbs" id="thumbs"></div>
+              <img class="wave" id="wave" alt="" hidden>
+              <div class="markers" id="markers"></div>
+              <div class="segments" id="segments"></div>
+              <div class="playhead" id="playhead"><span></span></div>
+            </div>
+          </div>
+          <p class="timeline-help small muted">Bright blocks are kept, in the numbered order. Drag a block's edges to trim. Dark parts are cut out.
+            <span class="legend"><i class="lg-silence"></i> pause <i class="lg-scene"></i> shot change</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tools -->
+    <aside class="tools" id="tools" hidden>
+      <div class="tool-tabs" role="tablist" id="toolTabs">
+        <button role="tab" data-tab="ai" aria-selected="true">✨ AI</button>
+        <button role="tab" data-tab="edit" aria-selected="false">Format</button>
+        <button role="tab" data-tab="look" aria-selected="false">Look</button>
+        <button role="tab" data-tab="text" aria-selected="false">Text</button>
+        <button role="tab" data-tab="audio" aria-selected="false">Audio</button>
+        <button role="tab" data-tab="export" aria-selected="false">Export</button>
+      </div>
+
+      <!-- AI -->
+      <section class="tool-panel" data-panel="ai">
+        <h3>Automatic edits</h3>
+        <p class="muted small">Run on your computer, no account needed.</p>
+        <div class="grid2">
+          <button class="btn" data-auto="silence">🔇 Remove pauses</button>
+          <button class="btn" data-auto="scenes">🎬 Split at shot changes</button>
+          <button class="btn primary" data-auto="short">📱 Smart Short</button>
+          <button class="btn" data-auto="reset">↺ Start over</button>
+        </div>
+        <label class="field">Smart Short length (seconds)
+          <input type="number" id="shortLen" min="5" max="180" value="60">
+        </label>
+        <div class="analysis small" id="analysisInfo"></div>
+
+        <h3>Ask Claude</h3>
+        <p class="muted small" id="aiStatus"></p>
+        <textarea id="aiPrompt" rows="4" maxlength="2000" placeholder="e.g. Make a 30 second Instagram reel with a warm look, remove pauses and add the title “Diwali Offer – 20% off” for the first 3 seconds"></textarea>
+        <div class="chips" id="aiChips">
+          <button type="button" class="chip">Make a YouTube Short under 45 seconds with a cinematic look</button>
+          <button type="button" class="chip">Cut the dead air and level the sound</button>
+          <button type="button" class="chip">Add the title “Sova Mart, Dhupguri” at the start</button>
+          <button type="button" class="chip">Square video for Facebook with vivid colours</button>
+        </div>
+        <button class="btn primary wide" id="aiBtn">Apply with AI</button>
+        <div class="ai-result" id="aiResult" hidden></div>
+      </section>
+
+      <!-- Format -->
+      <section class="tool-panel" data-panel="edit" hidden>
+        <h3>Shape</h3>
+        <label class="field">Aspect ratio
+          <select id="aspect">
+            <option value="original">Original</option>
+            <option value="16:9">16:9 – YouTube, TV</option>
+            <option value="9:16">9:16 – Reels, Shorts, TikTok, Status</option>
+            <option value="1:1">1:1 – Square</option>
+            <option value="4:5">4:5 – Instagram feed</option>
+          </select>
+        </label>
+        <label class="field" id="fitField">Fill the frame by
+          <select id="fit">
+            <option value="blur">Blurred background</option>
+            <option value="crop">Cropping (zoom in)</option>
+            <option value="pad">Black bars</option>
+          </select>
+        </label>
+        <div id="focusFields">
+          <label class="field">Crop position – left ↔ right <input type="range" id="focusX" min="0" max="1" step="0.01"></label>
+          <label class="field">Crop position – top ↕ bottom <input type="range" id="focusY" min="0" max="1" step="0.01"></label>
+        </div>
+        <h3>Orientation</h3>
+        <div class="btn-row">
+          <button class="btn" id="rotLeft">⟲ Rotate left</button>
+          <button class="btn" id="rotRight">⟳ Rotate right</button>
+        </div>
+        <div class="btn-row">
+          <label class="inline"><input type="checkbox" id="flipH"> Mirror</label>
+          <label class="inline"><input type="checkbox" id="flipV"> Upside down</label>
+        </div>
+        <h3>Speed</h3>
+        <label class="field"><span>Speed <output id="speedOut">1×</output></span>
+          <input type="range" id="speed" min="0.25" max="4" step="0.05">
+        </label>
+        <div class="btn-row small-btns" id="speedPresets">
+          <button class="btn small" data-speed="0.5">0.5×</button>
+          <button class="btn small" data-speed="1">1×</button>
+          <button class="btn small" data-speed="1.25">1.25×</button>
+          <button class="btn small" data-speed="1.5">1.5×</button>
+          <button class="btn small" data-speed="2">2×</button>
+        </div>
+        <h3>Fades</h3>
+        <label class="field"><span>Fade in <output id="fadeInOut">0 s</output></span><input type="range" id="fadeIn" min="0" max="5" step="0.1"></label>
+        <label class="field"><span>Fade out <output id="fadeOutOut">0 s</output></span><input type="range" id="fadeOut" min="0" max="5" step="0.1"></label>
+      </section>
+
+      <!-- Look -->
+      <section class="tool-panel" data-panel="look" hidden>
+        <h3>Colour style</h3>
+        <div class="preset-grid" id="presetGrid">
+          <button class="preset" data-preset="none">Natural</button>
+          <button class="preset" data-preset="cinematic">Cinematic</button>
+          <button class="preset" data-preset="warm">Warm</button>
+          <button class="preset" data-preset="cool">Cool</button>
+          <button class="preset" data-preset="vivid">Vivid</button>
+          <button class="preset" data-preset="vintage">Vintage</button>
+          <button class="preset" data-preset="bw">Black &amp; white</button>
+        </div>
+        <h3>Adjust</h3>
+        <label class="field"><span>Brightness <output id="brightnessOut"></output></span><input type="range" id="brightness" min="-0.5" max="0.5" step="0.01"></label>
+        <label class="field"><span>Contrast <output id="contrastOut"></output></span><input type="range" id="contrast" min="0.5" max="2" step="0.01"></label>
+        <label class="field"><span>Saturation <output id="saturationOut"></output></span><input type="range" id="saturation" min="0" max="3" step="0.01"></label>
+        <div class="btn-row">
+          <label class="inline"><input type="checkbox" id="sharpen"> Sharpen</label>
+          <label class="inline"><input type="checkbox" id="letterboxChk"> Cinema bars</label>
+        </div>
+        <button class="btn small" id="resetLook">Reset colour</button>
+        <h3>Logo / watermark</h3>
+        <label class="field">Image
+          <select id="logoSelect"><option value="">No logo</option></select>
+        </label>
+        <div id="logoFields">
+          <label class="field">Position
+            <select id="logoPos">
+              <option value="tr">Top right</option><option value="tl">Top left</option>
+              <option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="center">Centre</option>
+            </select>
+          </label>
+          <label class="field"><span>Size <output id="logoScaleOut"></output></span><input type="range" id="logoScale" min="0.03" max="0.6" step="0.01"></label>
+          <label class="field"><span>Opacity <output id="logoOpacityOut"></output></span><input type="range" id="logoOpacity" min="0.05" max="1" step="0.05"></label>
+        </div>
+      </section>
+
+      <!-- Text -->
+      <section class="tool-panel" data-panel="text" hidden>
+        <div class="panel-head"><h3>Titles</h3><button class="btn small primary" id="addTitle">+ Title at playhead</button></div>
+        <ul class="item-list" id="titleList"></ul>
+        <p class="empty small" id="titleEmpty">No titles yet.</p>
+
+        <div class="panel-head"><h3>Captions</h3><button class="btn small primary" id="addCaption">+ Caption at playhead</button></div>
+        <div class="btn-row">
+          <label class="btn small file-btn">Import .srt<input type="file" id="srtInput" accept=".srt,.vtt,text/plain"></label>
+          <a class="btn small" id="srtExport" href="#" download>Export .srt</a>
+          <button class="btn small" id="clearCaptions">Clear all</button>
+        </div>
+        <div class="grid2 small-fields">
+          <label class="field">Size<select id="capSize"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+          <label class="field">Place<select id="capPos"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
+          <label class="field">Colour<input type="color" id="capColor"></label>
+          <label class="inline"><input type="checkbox" id="capBox"> Dark box</label>
+        </div>
+        <ul class="item-list" id="captionList"></ul>
+        <p class="empty small" id="captionEmpty">No captions. Type them here or import an .srt file. Times are in the edited video.</p>
+      </section>
+
+      <!-- Audio -->
+      <section class="tool-panel" data-panel="audio" hidden>
+        <h3>Video sound</h3>
+        <label class="field"><span>Volume <output id="volumeOut"></output></span><input type="range" id="volume" min="0" max="3" step="0.05"></label>
+        <label class="inline"><input type="checkbox" id="mute"> Remove original sound</label>
+        <label class="inline"><input type="checkbox" id="normalize"> Even out loudness (−14 LUFS, for social media)</label>
+        <label class="inline"><input type="checkbox" id="denoise"> Reduce background noise</label>
+        <p class="small muted" id="loudnessInfo"></p>
+        <h3>Background music</h3>
+        <label class="field">Music file
+          <select id="musicSelect"><option value="">No music</option></select>
+        </label>
+        <div id="musicFields">
+          <label class="field"><span>Music volume <output id="musicVolOut"></output></span><input type="range" id="musicVol" min="0" max="2" step="0.05"></label>
+          <label class="inline"><input type="checkbox" id="duck"> Lower music while people talk</label>
+          <label class="field">Start music from (seconds into the song)<input type="number" id="musicOffset" min="0" step="0.5"></label>
+          <audio id="musicPreview" controls preload="none"></audio>
+        </div>
+        <p class="small muted">Music plays in <b>Render preview</b> and the export; the live view plays the video's own sound.</p>
+      </section>
+
+      <!-- Export -->
+      <section class="tool-panel" data-panel="export" hidden>
+        <h3>Export settings</h3>
+        <label class="field">Resolution
+          <select id="resolution">
+            <option value="2160">4K (2160p)</option><option value="1440">1440p</option><option value="1080">Full HD (1080p)</option>
+            <option value="720">HD (720p)</option><option value="480">480p (small)</option><option value="source">Same as original</option>
+          </select>
+        </label>
+        <label class="field">Quality
+          <select id="quality">
+            <option value="high">High (best for uploading)</option><option value="standard">Standard</option><option value="small">Small file (WhatsApp)</option>
+          </select>
+        </label>
+        <label class="field">Frame rate
+          <select id="fps"><option value="source">Same as original</option><option value="24">24</option><option value="25">25</option><option value="30">30</option><option value="50">50</option><option value="60">60</option></select>
+        </label>
+        <label class="field">File name<input id="filename" maxlength="80" placeholder="my-video"></label>
+        <p class="small" id="exportSummary"></p>
+        <div class="btn-row">
+          <button class="btn" id="previewRenderBtn">Render preview</button>
+          <button class="btn primary" id="exportBtn">Export MP4</button>
+        </div>
+        <h3>Renders</h3>
+        <ul class="render-list" id="renderList"></ul>
+        <p class="empty small" id="renderEmpty">Nothing rendered yet.</p>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <template id="tplTitle">
+    <li class="item">
+      <textarea class="t-text" rows="2" maxlength="300" aria-label="Title text"></textarea>
+      <div class="item-row">
+        <label>From <input type="number" class="t-start" step="0.1" min="0"></label>
+        <button class="btn tiny t-start-here" title="Start at playhead">⇤</button>
+        <label>to <input type="number" class="t-end" step="0.1" min="0"></label>
+        <button class="btn tiny t-end-here" title="End at playhead">⇥</button>
+      </div>
+      <div class="item-row">
+        <select class="t-pos" aria-label="Position"><option value="top">Top</option><option value="center">Centre</option><option value="bottom">Bottom</option></select>
+        <select class="t-size" aria-label="Size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select>
+        <input type="color" class="t-color" aria-label="Colour">
+        <label class="inline"><input type="checkbox" class="t-box"> Box</label>
+        <button class="btn tiny danger t-del" aria-label="Delete title">✕</button>
+      </div>
+    </li>
+  </template>
+  <template id="tplCaption">
+    <li class="item caption">
+      <div class="item-row">
+        <input type="number" class="c-start" step="0.1" min="0" aria-label="Start">
+        <span>–</span>
+        <input type="number" class="c-end" step="0.1" min="0" aria-label="End">
+        <button class="btn tiny c-go" title="Go to caption">▶</button>
+        <button class="btn tiny danger c-del" aria-label="Delete caption">✕</button>
+      </div>
+      <textarea class="c-text" rows="2" maxlength="400" aria-label="Caption text"></textarea>
+    </li>
+  </template>
+</body>
+</html>

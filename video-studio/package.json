@@ -1,0 +1,21 @@
+{
+  "name": "sova-video-studio",
+  "version": "1.0.0",
+  "description": "Sova Mart Video Studio – upload, edit, AI-assist, preview, render and export videos with FFmpeg",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "check": "node --disable-warning=ExperimentalWarning scripts/check.js",
+    "build": "node --disable-warning=ExperimentalWarning scripts/check.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0"
+  },
+  "license": "UNLICENSED"
+}
