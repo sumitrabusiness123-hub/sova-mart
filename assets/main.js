@@ -1,5 +1,5 @@
 // Replace with your WhatsApp number in international format, digits only (e.g. 91XXXXXXXXXX).
-const WA_NUMBER = "[WHATSAPP_NUMBER]";
+const WA_NUMBER = "919332500230";
 const waUrl = (t) => "https://wa.me/" + (/^\d{10,15}$/.test(WA_NUMBER) ? WA_NUMBER : "") + "?text=" + encodeURIComponent(t);
 document.querySelectorAll(".wa-link").forEach(a => a.href = waUrl("Hello Sova Mart, I have an enquiry."));
 document.getElementById("yr").textContent = new Date().getFullYear();
