@@ -1,0 +1,149 @@
+<?php
+// SOVAMART admin panel: shop details, categories, enquiries, password.
+require dirname(__DIR__) . '/lib.php';
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_start();
+header('X-Frame-Options: DENY');
+header('X-Robots-Tag: noindex');
+
+$auth = read_json('auth.json', null);
+$err = $ok = '';
+if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+$post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) { http_response_code(400); exit('Bad request'); }
+$a = $_POST['a'] ?? '';
+
+// First run: owner sets the password. After that, setup is closed.
+if (!$auth) {
+    if ($post && $a === 'setup') {
+        $p = $_POST['p'] ?? '';
+        if (strlen($p) < 10 || $p !== ($_POST['p2'] ?? '')) $err = 'Password must be at least 10 characters and match.';
+        else { write_json('auth.json', ['hash' => password_hash($p, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['ok'] = 1; header('Location: ./'); exit; }
+    }
+    page('Set up admin', fn() => form('setup', '<p>Create the admin password (10+ characters).</p>' . pw('p', 'New password') . pw('p2', 'Repeat password') . '<button>Create</button>'), $err);
+}
+if ($post && $a === 'login') {
+    $fails = read_json('fails.json', ['n' => 0, 't' => 0]);
+    if ($fails['n'] >= 5 && $fails['t'] > time() - 900) $err = 'Too many attempts. Try again in 15 minutes.';
+    elseif (password_verify($_POST['p'] ?? '', $auth['hash'])) { write_json('fails.json', ['n' => 0, 't' => 0]); session_regenerate_id(true); $_SESSION['ok'] = 1; header('Location: ./'); exit; }
+    else { write_json('fails.json', ['n' => $fails['n'] + 1, 't' => time()]); $err = 'Wrong password.'; }
+}
+if ($a === 'logout' && $post) { session_destroy(); header('Location: ./'); exit; }
+if (empty($_SESSION['ok'])) page('Admin login', fn() => form('login', pw('p', 'Password') . '<button>Log in</button>'), $err);
+
+// ---- Logged in ----
+$c = content();
+$enq = read_json('enquiries.json', []);
+if ($post) {
+    if ($a === 'shop') {
+        foreach (['address', 'phone', 'whatsapp', 'email', 'hours'] as $k) $c['shop'][$k] = trim(mb_substr($_POST[$k] ?? '', 0, 200));
+        $c['shop']['whatsapp'] = preg_replace('/\D/', '', $c['shop']['whatsapp']);
+        write_json('content.json', $c); $ok = 'Shop details saved.';
+    } elseif ($a === 'cats') {
+        $cats = [];
+        foreach ($_POST['name'] ?? [] as $i => $n) {
+            if (trim($n) === '' || !empty($_POST['del'][$i])) continue;
+            $color = preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color'][$i] ?? '') ? $_POST['color'][$i] : '#eeeeee';
+            $cats[] = ['name' => trim(mb_substr($n, 0, 60)), 'desc' => trim(mb_substr($_POST['desc'][$i] ?? '', 0, 160)),
+                'icon' => mb_substr(trim($_POST['icon'][$i] ?? '🎁'), 0, 4), 'tag' => ($_POST['tag'][$i] ?? '') === 'occasion' ? 'occasion' : 'kids',
+                'color' => $color, 'order' => (int)($_POST['order'][$i] ?? $i)];
+        }
+        usort($cats, fn($x, $y) => $x['order'] <=> $y['order']);
+        $c['categories'] = array_map(function ($x) { unset($x['order']); return $x; }, $cats);
+        write_json('content.json', $c); $ok = 'Categories saved.';
+    } elseif ($a === 'enq') {
+        $id = $_POST['id'] ?? '';
+        if (($_POST['do'] ?? '') === 'delete') $enq = array_values(array_filter($enq, fn($e) => $e['id'] !== $id));
+        else foreach ($enq as &$e) if ($e['id'] === $id) $e['done'] = !$e['done'];
+        unset($e); write_json('enquiries.json', $enq); $ok = 'Enquiry updated.';
+    } elseif ($a === 'pw') {
+        $p = $_POST['p'] ?? '';
+        if (!password_verify($_POST['old'] ?? '', $auth['hash'])) $err = 'Current password is wrong.';
+        elseif (strlen($p) < 10 || $p !== ($_POST['p2'] ?? '')) $err = 'New password must be 10+ characters and match.';
+        else { write_json('auth.json', ['hash' => password_hash($p, PASSWORD_DEFAULT)]); $ok = 'Password changed.'; }
+    }
+}
+if (($_GET['export'] ?? '') === 'csv') {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="sovamart-enquiries.csv"');
+    $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
+    fputcsv($o, ['Time', 'Name', 'Phone', 'Looking for', 'Message', 'Done']);
+    foreach ($enq as $e) fputcsv($o, array_map(fn($v) => preg_match('/^[=+\-@]/', (string)$v) ? "'" . $v : $v,
+        [$e['time'], $e['name'], $e['phone'], $e['item'], $e['msg'], $e['done'] ? 'yes' : 'no']));
+    exit;
+}
+
+$tab = $_GET['tab'] ?? 'enq';
+page('SOVAMART admin', function () use ($c, $enq, $tab) {
+    $open = count(array_filter($enq, fn($e) => !$e['done']));
+    echo '<nav>';
+    foreach (['enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Categories', 'pw' => 'Password'] as $k => $l)
+        echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
+    echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
+
+    if ($tab === 'shop') {
+        $s = $c['shop'];
+        echo form('shop', field('address', 'Address', $s['address']) . field('phone', 'Phone (shown on site)', $s['phone'])
+            . field('whatsapp', 'WhatsApp number (with 91, digits only)', $s['whatsapp']) . field('email', 'Email', $s['email'])
+            . field('hours', 'Opening hours', $s['hours']) . '<button>Save</button>');
+    } elseif ($tab === 'cats') {
+        $rows = '';
+        foreach (array_merge($c['categories'], [['name' => '', 'desc' => '', 'icon' => '🎁', 'tag' => 'kids', 'color' => '#eeeeee']]) as $i => $x) {
+            $new = $x['name'] === '';
+            $rows .= '<fieldset><legend>' . ($new ? 'Add new category' : h($x['name'])) . '</legend>'
+                . '<div class="row"><label>Icon<input name="icon[]" value="' . h($x['icon']) . '" class="sm"></label>'
+                . '<label>Colour<input type="color" name="color[]" value="' . h($x['color']) . '"></label>'
+                . '<label>Order<input type="number" name="order[]" value="' . $i . '" class="sm"></label>'
+                . '<label>Filter<select name="tag[]"><option value="kids"' . ($x['tag'] === 'kids' ? ' selected' : '') . '>For kids</option>'
+                . '<option value="occasion"' . ($x['tag'] === 'occasion' ? ' selected' : '') . '>Occasions</option></select></label></div>'
+                . '<label>Name<input name="name[]" value="' . h($x['name']) . '"></label>'
+                . '<label>Description<input name="desc[]" value="' . h($x['desc']) . '"></label>'
+                . ($new ? '' : '<label class="chk"><input type="checkbox" name="del[' . $i . ']" value="1"> Delete this category</label>')
+                . '</fieldset>';
+        }
+        echo form('cats', $rows . '<button>Save categories</button>');
+    } elseif ($tab === 'pw') {
+        echo form('pw', pw('old', 'Current password') . pw('p', 'New password') . pw('p2', 'Repeat new password') . '<button>Change password</button>');
+    } else {
+        echo '<p><a class="btn2" href="?export=csv">Download CSV</a></p>';
+        if (!$enq) echo '<p class="muted">No enquiries yet.</p>';
+        foreach ($enq as $e) {
+            $wa = 'https://wa.me/' . preg_replace('/\D/', '', strlen(preg_replace('/\D/', '', $e['phone'])) === 10 ? '91' . $e['phone'] : $e['phone']);
+            echo '<div class="enq' . ($e['done'] ? ' done' : '') . '"><b>' . h($e['name']) . '</b> · <a href="tel:' . h($e['phone']) . '">' . h($e['phone'])
+                . '</a> · <a href="' . h($wa) . '" target="_blank" rel="noopener">WhatsApp</a><br><small>' . h(date('d M Y, H:i', strtotime($e['time'])))
+                . ' · ' . h($e['item']) . '</small>' . ($e['msg'] !== '' ? '<p>' . nl2br(h($e['msg'])) . '</p>' : '')
+                . '<div class="row">' . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><button class="link">' . ($e['done'] ? 'Mark as new' : 'Mark as done') . '</button>', true)
+                . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" onclick="return confirm(\'Delete this enquiry?\')">Delete</button>', true)
+                . '</div></div>';
+        }
+    }
+}, $err, $ok);
+
+// ---- Helpers ----
+function form($a, $inner, $inline = false) {
+    return '<form method="post"' . ($inline ? ' class="inline"' : '') . '><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="' . $a . '">' . $inner . '</form>';
+}
+function pw($n, $l) { return '<label>' . $l . '<input type="password" name="' . $n . '" required autocomplete="' . ($n === 'p' && !read_json('auth.json', null) ? 'new-password' : 'current-password') . '"></label>'; }
+function field($n, $l, $v) { return '<label>' . $l . '<input name="' . $n . '" value="' . h($v) . '"></label>'; }
+function page($title, $body, $err = '', $ok = '') {
+    ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title><?= h($title) ?></title><link rel="icon" href="../assets/favicon.svg">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#fffdf8;color:#22263a}main{max-width:760px;margin:auto;padding:16px}
+h1{color:#2b3a67;font-size:1.4rem}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;align-items:center}
+nav a{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #ece6da;color:#22263a;text-decoration:none;font-weight:600;font-size:.9rem}
+nav a.on{background:#2b3a67;color:#fff}form{display:grid;gap:12px}form.inline{display:inline}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+input,select{font:inherit;padding:10px;border:1px solid #cfc8ba;border-radius:10px;background:#fff}input[type=color]{padding:2px;height:42px;width:60px}
+.sm{width:70px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.chk{display:flex;gap:6px;align-items:center;font-weight:400}
+button{font:inherit;font-weight:700;background:#2b3a67;color:#fff;border:0;border-radius:999px;padding:12px 20px;cursor:pointer}
+button.link{background:none;color:#2b3a67;padding:4px 0;text-decoration:underline}.danger{color:#c0392b!important}
+fieldset{border:1px solid #ece6da;border-radius:14px;display:grid;gap:10px;background:#fff}legend{font-weight:700;color:#2b3a67}
+.msg{padding:10px 14px;border-radius:10px;font-weight:600}.err{background:#fde2e0;color:#922}.ok{background:#e1f5e6;color:#1e6b33}
+.enq{background:#fff;border:1px solid #ece6da;border-radius:14px;padding:12px;margin-bottom:10px}.enq.done{opacity:.55}.enq p{margin:6px 0}
+.muted{color:#5d6478}.btn2{display:inline-block;padding:8px 14px;border:1px solid #2b3a67;border-radius:999px;color:#2b3a67;text-decoration:none;font-weight:600}
+</style></head><body><main><h1><?= h($title) ?></h1>
+<?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; if ($ok) echo '<p class="msg ok" role="status">' . h($ok) . '</p>';
+    $r = $body(); if (is_string($r)) echo $r; ?>
+<p class="muted"><a href="../">← View website</a></p></main></body></html><?php
+    exit;
+}
