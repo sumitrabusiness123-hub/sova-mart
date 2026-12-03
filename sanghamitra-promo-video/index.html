@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-composition-variables="[
+    {&quot;id&quot;:&quot;hook&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;Opening line&quot;,&quot;default&quot;:&quot;Bridal makeup that feels like you&quot;},
+    {&quot;id&quot;:&quot;phone&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;WhatsApp number&quot;,&quot;default&quot;:&quot;+91 76790 19032&quot;}
+  ]">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Sanghamitra Makeup Artist, cinematic 9:16 reel.
+         Look: letterboxed frame, slow camera moves on every photo, warm graded skin, film grain,
+         dissolves with light leaks, quiet serif titles with wide-tracked captions. */
+      :root {
+        --ink: #0d0609;
+        --burgundy: #54152f;
+        --burgundy-deep: #2a0a17;
+        --rose: #e3a3b5;
+        --gold: #d4b06a;
+        --ivory: #fff6ea;
+        --display: "Playfair Display", Georgia, serif;
+        --body: "Poppins", "Inter", Arial, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--body); color: var(--ivory); background: var(--ink); }
+      .scene { position: absolute; inset: 0; overflow: hidden; }
+      .wrap { position: absolute; inset: 0; background: var(--ink); }
+      .cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
+      .full { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      .fg { position: absolute; object-fit: cover; box-shadow: 0 60px 120px -40px rgba(0,0,0,.85); }
+      .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,6,9,.35) 0%, rgba(13,6,9,0) 18%, rgba(13,6,9,0) 30%, rgba(20,6,12,.8) 41%, rgba(20,6,12,.94) 52%, rgba(13,6,9,.98) 100%); }
+      .veil--dark { background: linear-gradient(180deg, rgba(13,6,9,.55), rgba(42,10,23,.82) 45%, rgba(13,6,9,.96)); }
+      .cap { position: absolute; left: 120px; width: 660px; text-align: center; }
+      .kicker { font-family: var(--body); font-weight: 500; font-size: 28px; letter-spacing: .42em; text-transform: uppercase; color: var(--gold); }
+      .rule { width: 120px; height: 2px; margin: 26px auto; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+      .title { font-family: var(--display); font-weight: 400; color: var(--ivory); line-height: 1.1; letter-spacing: .01em; }
+      .title em { font-style: italic; color: var(--rose); }
+      .sub { font-family: var(--body); font-weight: 300; font-size: 32px; letter-spacing: .12em; color: rgba(255,246,234,.86); }
+      .price-row { display: flex; align-items: baseline; justify-content: space-between; padding: 26px 8px; border-bottom: 1px solid rgba(212,176,106,.38); }
+      .price-row:first-child { border-top: 1px solid rgba(212,176,106,.38); }
+      .price-name { font-family: var(--display); font-size: 54px; color: var(--ivory); }
+      .price-name small { display: block; font-family: var(--body); font-size: 28px; letter-spacing: .3em; text-transform: uppercase; color: var(--rose); margin-top: 4px; }
+      .price-val { font-family: var(--display); font-size: 60px; color: var(--gold); font-variant-numeric: tabular-nums; }
+      .price-val span { font-family: var(--body); font-size: 28px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,246,234,.7); margin-right: 12px; }
+      .wa { display: inline-flex; align-items: center; gap: 18px; border: 2px solid var(--gold); color: var(--ivory); font-size: 46px; font-weight: 500; letter-spacing: .04em; padding: 22px 44px; border-radius: 999px; background: rgba(13,6,9,.35); }
+      .wa svg { width: 50px; height: 50px; color: #37d67a; }
+      .bar { position: absolute; left: 0; width: 1080px; height: 150px; background: #000; z-index: 50; }
+      .bar--top { top: 0; }
+      .bar--bottom { bottom: 0; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-app8" id="root" data-composition-id="main" data-start="0" data-duration="22" data-width="1080" data-height="1920">
+
+      <!-- 1. Opening: the bride, slow push-in; the line is on screen from frame 0 -->
+      <div data-hf-id="hf-e7kl" id="s1" class="scene clip" data-start="0" data-duration="4.4" data-track-index="0" data-track-kind="graphics" style="z-index: 1">
+        <div data-hf-id="hf-8vcf" id="s1-wrap" class="wrap">
+          <div data-hf-id="hf-q35l" id="s1-cam" class="cam">
+            <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.62,&quot;adjust&quot;:{&quot;exposure&quot;:0.04,&quot;contrast&quot;:0.08,&quot;highlights&quot;:-0.1,&quot;shadows&quot;:0.04,&quot;whites&quot;:0,&quot;blacks&quot;:-0.05,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0.03,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.32,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-0ugk" id="s1-photo" class="full" src="assets/bride-yellow.jpg" alt="Bride in yellow and gold with voluminous curls" style="object-position: 50% 30%">
+          </div>
+          <div data-hf-id="hf-h5f4" class="veil"></div>
+          <div data-hf-id="hf-lptn" class="cap" style="top: 760px">
+            <p data-hf-id="hf-bcvv" id="s1-kicker" class="kicker">Sanghamitra</p>
+            <div data-hf-id="hf-dgpv" id="s1-rule" class="rule"></div>
+            <h1 data-hf-id="hf-z8kt" id="s1-title" class="title" style="font-size: 88px" data-var-text="hook">Bridal makeup that feels like you</h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Bengali bride: depth shot, soft plate behind a sharp portrait -->
+      <div data-hf-id="hf-r49n" id="s2" class="scene clip" data-start="3.6" data-duration="4.4" data-track-index="1" data-track-kind="graphics" style="z-index: 2">
+        <div data-hf-id="hf-r1xy" id="s2-wrap" class="wrap">
+          <div data-hf-id="hf-l2r6" id="s2-cam-back" class="cam">
+            <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.5,&quot;adjust&quot;:{&quot;exposure&quot;:-0.12,&quot;contrast&quot;:0.05,&quot;highlights&quot;:-0.12,&quot;shadows&quot;:0.12,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.4,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0.7,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-xllr" id="s2-plate" class="full" src="assets/bride-red-plate.jpg" alt="">
+          </div>
+          <div data-hf-id="hf-er55" class="veil veil--dark" style="opacity: .86"></div>
+          <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.62,&quot;adjust&quot;:{&quot;exposure&quot;:0.04,&quot;contrast&quot;:0.08,&quot;highlights&quot;:-0.1,&quot;shadows&quot;:0.04,&quot;whites&quot;:0,&quot;blacks&quot;:-0.05,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0.03,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.32,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-5zsu" id="s2-photo" class="fg" src="assets/bride-red.jpg" alt="Bengali bride with shola mukut and chandan art" style="left: 312px; top: 190px; width: 456px; height: 807px">
+          <div data-hf-id="hf-9v2c" class="veil" style="background: linear-gradient(180deg, rgba(13,6,9,0) 52%, rgba(13,6,9,.5) 60%, rgba(13,6,9,.7) 100%)"></div>
+          <div data-hf-id="hf-3og5" class="cap" style="top: 1030px">
+            <p data-hf-id="hf-kyj4" id="s2-kicker" class="kicker">Shola mukut · Chandan</p>
+            <h2 data-hf-id="hf-iskq" id="s2-title" class="title" style="font-size: 92px; margin-top: 22px">Bengali <em data-hf-id="hf-tbfr">Bridal</em></h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Close-up: eyes and curls -->
+      <div data-hf-id="hf-nabi" id="s3" class="scene clip" data-start="7.2" data-duration="4.2" data-track-index="0" data-track-kind="graphics" style="z-index: 3">
+        <div data-hf-id="hf-r8x5" id="s3-wrap" class="wrap">
+          <div data-hf-id="hf-1nav" id="s3-cam" class="cam" style="transform-origin: 45% 35%">
+            <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.62,&quot;adjust&quot;:{&quot;exposure&quot;:0.04,&quot;contrast&quot;:0.08,&quot;highlights&quot;:-0.1,&quot;shadows&quot;:0.04,&quot;whites&quot;:0,&quot;blacks&quot;:-0.05,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0.03,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.32,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-32dy" id="s3-photo" class="full" src="assets/curls.jpg" alt="Close-up of bridal eye makeup and voluminous curls" style="object-position: 50% 25%">
+          </div>
+          <div data-hf-id="hf-y9hk" class="veil" style="background: linear-gradient(180deg, rgba(13,6,9,.3) 0%, rgba(13,6,9,0) 16%, rgba(13,6,9,0) 46%, rgba(20,6,12,.82) 56%, rgba(20,6,12,.95) 66%, rgba(13,6,9,.98) 100%)"></div>
+          <div data-hf-id="hf-bvbw" class="cap" style="top: 1000px">
+            <p data-hf-id="hf-qe1g" id="s3-l1" class="sub">HD &amp; Airbrush Makeup</p>
+            <p data-hf-id="hf-l5cb" id="s3-l2" class="sub" style="margin-top: 18px">Hairstyling · Saree Draping</p>
+            <p data-hf-id="hf-7hk0" id="s3-l3" class="title" style="font-size: 60px; margin-top: 26px"><em data-hf-id="hf-lo5s">Every look, made for you</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. The artist -->
+      <div data-hf-id="hf-uzsv" id="s4" class="scene clip" data-start="10.6" data-duration="4.4" data-track-index="1" data-track-kind="graphics" style="z-index: 4">
+        <div data-hf-id="hf-855s" id="s4-wrap" class="wrap">
+          <div data-hf-id="hf-thhe" id="s4-cam" class="cam" style="transform-origin: 55% 30%">
+            <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.62,&quot;adjust&quot;:{&quot;exposure&quot;:0.04,&quot;contrast&quot;:0.08,&quot;highlights&quot;:-0.1,&quot;shadows&quot;:0.04,&quot;whites&quot;:0,&quot;blacks&quot;:-0.05,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0.03,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.32,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-sgoa" id="s4-photo" class="full" src="assets/sanghamitra.jpg" alt="Sanghamitra Mandal holding an award" style="object-position: 50% 30%">
+          </div>
+          <div data-hf-id="hf-x2kh" class="veil"></div>
+          <div data-hf-id="hf-q2zz" class="cap" style="top: 900px">
+            <p data-hf-id="hf-8rc4" id="s4-kicker" class="kicker" style="letter-spacing: .3em">Founder · Studio &amp; Academy</p>
+            <div data-hf-id="hf-eln4" id="s4-rule" class="rule"></div>
+            <h2 data-hf-id="hf-cp5z" id="s4-title" class="title" style="font-size: 84px">Sanghamitra <em data-hf-id="hf-62ju">Mandal</em></h2>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Packages over a soft, dark plate -->
+      <div data-hf-id="hf-lz3l" id="s5" class="scene clip" data-start="14.2" data-duration="3.8" data-track-index="0" data-track-kind="graphics" style="z-index: 5">
+        <div data-hf-id="hf-rcab" id="s5-wrap" class="wrap">
+          <div data-hf-id="hf-kq71" id="s5-cam" class="cam">
+            <img data-color-grading="{&quot;preset&quot;:&quot;skin-soft&quot;,&quot;intensity&quot;:0.5,&quot;adjust&quot;:{&quot;exposure&quot;:-0.12,&quot;contrast&quot;:0.05,&quot;highlights&quot;:-0.12,&quot;shadows&quot;:0.12,&quot;whites&quot;:0,&quot;blacks&quot;:0,&quot;temperature&quot;:0.06,&quot;tint&quot;:0.02,&quot;vibrance&quot;:0,&quot;saturation&quot;:0.04},&quot;details&quot;:{&quot;vignette&quot;:0.4,&quot;vignetteMidpoint&quot;:0.5,&quot;vignetteRoundness&quot;:0,&quot;vignetteFeather&quot;:0.65,&quot;grain&quot;:0.22,&quot;grainSize&quot;:0.3,&quot;grainRoughness&quot;:0.5},&quot;effects&quot;:{&quot;blur&quot;:0.7,&quot;pixelate&quot;:0,&quot;chromaBleed&quot;:0,&quot;tapeDamage&quot;:0,&quot;tapeTracking&quot;:0,&quot;tapeNoise&quot;:1,&quot;tapeSpeed&quot;:0.5,&quot;filmArtifacts&quot;:0,&quot;halftone&quot;:0,&quot;halftoneSize&quot;:0,&quot;twoInkPrint&quot;:0,&quot;twoInkPrintSize&quot;:0,&quot;ascii&quot;:0,&quot;asciiSize&quot;:0.06578947368421052,&quot;asciiInvert&quot;:0,&quot;asciiStyle&quot;:0,&quot;asciiColor&quot;:1,&quot;asciiRotation&quot;:0,&quot;dither&quot;:0,&quot;ditherSize&quot;:0,&quot;bloom&quot;:0,&quot;bloomRadius&quot;:8,&quot;monoScreen&quot;:0,&quot;monoScreenSize&quot;:0,&quot;monoScreenAngle&quot;:0,&quot;monoScreenSpread&quot;:0,&quot;monoScreenShape&quot;:0,&quot;monoScreenInvert&quot;:0,&quot;scanlines&quot;:0,&quot;scanlineCount&quot;:0,&quot;scanlineSoftness&quot;:0,&quot;chromaticAberration&quot;:0,&quot;chromaticAngle&quot;:0,&quot;crtCurvature&quot;:0,&quot;digitalGlitch&quot;:0,&quot;digitalGlitchColorSplit&quot;:0,&quot;digitalGlitchLineTear&quot;:0,&quot;digitalGlitchPixelate&quot;:0,&quot;digitalGlitchBlockAmount&quot;:0,&quot;digitalGlitchBlockDisplacement&quot;:0,&quot;digitalGlitchBlockOpacity&quot;:0,&quot;digitalGlitchSpeed&quot;:0,&quot;engraving&quot;:0,&quot;engravingSpacing&quot;:0.4117647058823529,&quot;engravingMinThickness&quot;:0.2,&quot;engravingMaxThickness&quot;:0.4571428571428572,&quot;engravingAngle&quot;:0.25,&quot;engravingContrast&quot;:0.4666666666666667,&quot;engravingSharpness&quot;:0.59,&quot;engravingWave&quot;:0.2,&quot;engravingWaveFrequency&quot;:0.2222222222222222,&quot;crosshatch&quot;:0,&quot;crosshatchSpacing&quot;:0.28,&quot;crosshatchThickness&quot;:0.25,&quot;crosshatchAngle&quot;:0.25,&quot;crosshatchContrast&quot;:0.3333333333333333,&quot;crosshatchEdges&quot;:0.5,&quot;crosshatchLineWeight&quot;:0,&quot;crosshatchWave&quot;:0.33,&quot;crosshatchWaveFrequency&quot;:0.2222222222222222,&quot;kuwahara&quot;:0,&quot;kuwaharaRadius&quot;:0.14285714285714285,&quot;kuwaharaSharpness&quot;:0.3125,&quot;kuwaharaSaturation&quot;:0.5},&quot;lut&quot;:null,&quot;colorSpace&quot;:&quot;rec709&quot;}" data-hf-id="hf-9dre" id="s5-plate" class="full" src="assets/academy.jpg" alt="">
+          </div>
+          <div data-hf-id="hf-31di" class="veil veil--dark"></div>
+          <div data-hf-id="hf-w9hf" class="cap" style="top: 330px">
+            <p data-hf-id="hf-gqtp" id="s5-kicker" class="kicker">Bridal Packages</p>
+          </div>
+          <div data-hf-id="hf-lu3e" class="cap" style="top: 450px">
+            <div data-hf-id="hf-bjm0" id="s5-r1" class="price-row"><div data-hf-id="hf-e5fz" class="price-name">Classic</div><div data-hf-id="hf-wb9m" class="price-val"><span data-hf-id="hf-7ra1">from</span>₹15,000</div></div>
+            <div data-hf-id="hf-k7hv" id="s5-r2" class="price-row"><div data-hf-id="hf-idbm" class="price-name">Premium<small data-hf-id="hf-ggkr">Most loved</small></div><div data-hf-id="hf-raej" class="price-val"><span data-hf-id="hf-6eul">from</span>₹30,000</div></div>
+            <div data-hf-id="hf-g9du" id="s5-r3" class="price-row"><div data-hf-id="hf-amqk" class="price-name">Luxury</div><div data-hf-id="hf-1cwt" class="price-val"><span data-hf-id="hf-7lro">from</span>₹50,000</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Call to action, holds to the end -->
+      <div data-hf-id="hf-8yk2" id="s6" class="scene clip" data-start="17.2" data-duration="4.8" data-track-index="1" data-track-kind="graphics" style="z-index: 6">
+        <div data-hf-id="hf-bc0g" id="s6-wrap" class="wrap" style="background: radial-gradient(90% 55% at 50% 42%, #5e1834 0%, var(--burgundy-deep) 55%, var(--ink) 100%)">
+          <div data-hf-id="hf-vm2r" class="cap" style="top: 330px">
+            <img data-hf-id="hf-yyni" id="s6-logo" src="assets/logo.svg" alt="Sanghamitra Makeup Artist logo" style="width: 170px; height: 170px; margin: 0 auto; display: block">
+            <h2 data-hf-id="hf-j6oq" id="s6-title" class="title" style="font-size: 90px; margin-top: 44px">Book your<br data-hf-id="hf-x5px"><em data-hf-id="hf-hy49">bridal date</em></h2>
+            <div data-hf-id="hf-tmaz" id="s6-rule" class="rule" style="margin: 40px auto"></div>
+            <span data-hf-id="hf-661t" id="s6-wa" class="wa">
+              <svg data-hf-id="hf-35ls" viewBox="0 0 24 24" aria-hidden="true"><path data-hf-id="hf-gnv1" fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" /></svg>
+              <span data-hf-id="hf-ju9u" data-var-text="phone">+91 76790 19032</span>
+            </span>
+            <p data-hf-id="hf-nw1e" id="s6-tag" class="title" style="font-size: 44px; font-style: italic; color: var(--gold); margin-top: 52px">Your Beauty, Our Art.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Light leaks on the two warm handoffs -->
+      <div data-hf-id="hf-uv09" id="leak-a" data-composition-id="leak-a" data-composition-src="compositions/leak-a.html" data-start="3.0" data-duration="2.2" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 20"></div>
+      <div data-hf-id="hf-urp4" id="leak-b" data-composition-id="leak-b" data-composition-src="compositions/leak-b.html" data-start="16.6" data-duration="2.2" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index: 20"></div>
+
+      <!-- Letterbox -->
+      <div data-hf-id="hf-7pci" id="bar-top" class="bar bar--top clip" data-start="0" data-duration="22" data-track-index="3" data-track-kind="graphics"></div>
+      <div data-hf-id="hf-8m8h" id="bar-bottom" class="bar bar--bottom clip" data-start="0" data-duration="22" data-track-index="4" data-track-kind="graphics"></div>
+
+      <!-- Sound design (Pixabay Content License, see assets/sfx/CREDITS.md) -->
+      <audio data-hf-id="hf-serg" id="sfx-whoosh-1" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-start="0.6" data-duration="5.5" data-track-index="5" data-volume="0.55" data-fade-out="0.6"></audio>
+      <audio data-hf-id="hf-6xm5" id="sfx-whoosh-2" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-start="7.4" data-duration="4" data-track-index="6" data-volume="0.35" data-fade-out="0.8"></audio>
+      <audio data-hf-id="hf-s4ni" id="sfx-riser" class="clip" src="assets/sfx/riser.mp3" data-start="7.2" data-duration="10" data-track-index="7" data-volume="0.5" data-fade-in="2"></audio>
+      <audio data-hf-id="hf-q7ha" id="sfx-sparkle" class="clip" src="assets/sfx/sparkle.mp3" data-start="14.6" data-duration="1.8" data-track-index="5" data-volume="0.45"></audio>
+      <audio data-hf-id="hf-sbi4" id="sfx-impact" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="16.0" data-duration="2.59" data-track-index="6" data-volume="0.8"></audio>
+      <audio data-hf-id="hf-cbte" id="sfx-chime" class="clip" src="assets/sfx/chime.mp3" data-start="18.9" data-duration="2.5" data-track-index="5" data-volume="0.5" data-fade-out="0.8"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const soft = "power2.out";
+      const reveal = (id, t, d = 1.1, y = 26) =>
+        tl.fromTo(id, { opacity: 0, y, scale: 1.04 }, { opacity: 1, y: 0, scale: 1, duration: d, ease: soft }, t);
+      const fadeIn = (id, t, d = 0.9) => tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: d, ease: "sine.inOut" }, t);
+      const ruleIn = (id, t) => tl.fromTo(id, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 1, ease: "power3.out" }, t);
+
+      // 1. Push-in and slight rise. Title readable from frame 0, settling as the tracking tightens.
+      tl.fromTo("#s1-cam", { scale: 1.02, y: 0 }, { scale: 1.14, y: -40, duration: 4.4, ease: "none" }, 0);
+      tl.fromTo("#s1-title", { y: 10, scale: 1.02 }, { y: 0, scale: 1, duration: 2.4, ease: soft }, 0);
+      fadeIn("#s1-kicker", 0, 1.2);
+      ruleIn("#s1-rule", 0.3);
+
+      // 2. Dissolve in; the plate drifts one way, the portrait the other (parallax).
+      fadeIn("#s2-wrap", 3.6, 0.8);
+      tl.fromTo("#s2-cam-back", { scale: 1.25, x: 40 }, { scale: 1.32, x: -40, duration: 4.4, ease: "none" }, 3.6);
+      tl.fromTo("#s2-photo", { scale: 1.0, x: -14, y: 10 }, { scale: 1.06, x: 14, y: -10, duration: 4.4, ease: "none" }, 3.6);
+      fadeIn("#s2-kicker", 4.3, 1);
+      reveal("#s2-title", 4.5);
+
+      // 3. Slow drift across the close-up.
+      fadeIn("#s3-wrap", 7.2, 0.8);
+      tl.fromTo("#s3-cam", { scale: 1.18, x: 30 }, { scale: 1.06, x: -20, duration: 4.2, ease: "none" }, 7.2);
+      fadeIn("#s3-l1", 7.8, 0.9);
+      fadeIn("#s3-l2", 8.2, 0.9);
+      reveal("#s3-l3", 8.8);
+
+      // 4. The artist: slow pull-back.
+      fadeIn("#s4-wrap", 10.6, 0.8);
+      tl.fromTo("#s4-cam", { scale: 1.16, y: -20 }, { scale: 1.04, y: 10, duration: 4.4, ease: "none" }, 10.6);
+      fadeIn("#s4-kicker", 11.3, 1);
+      ruleIn("#s4-rule", 11.6);
+      reveal("#s4-title", 11.8);
+
+      // 5. Packages: rows arrive one by one.
+      fadeIn("#s5-wrap", 14.2, 0.8);
+      tl.fromTo("#s5-cam", { scale: 1.1 }, { scale: 1.2, duration: 3.8, ease: "none" }, 14.2);
+      fadeIn("#s5-kicker", 14.6, 0.8);
+      ["#s5-r1", "#s5-r2", "#s5-r3"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.9, ease: soft }, 14.9 + i * 0.45);
+      });
+
+      // 6. Call to action.
+      fadeIn("#s6-wrap", 17.2, 0.9);
+      tl.fromTo("#s6-logo", { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 1.4, ease: "power3.out" }, 17.4);
+      reveal("#s6-title", 17.9, 1.2);
+      ruleIn("#s6-rule", 18.6);
+      tl.fromTo("#s6-wa", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.9, ease: soft }, 18.9);
+      fadeIn("#s6-tag", 19.4, 1);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
