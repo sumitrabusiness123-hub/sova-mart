@@ -105,3 +105,13 @@ def test_template_content_languages():
 def test_keywords_bengali():
     kws = content.keywords("খেলনা খেলনা বাচ্চাদের জন্য সুন্দর খেলনা speaker speaker")
     assert kws[0] == "খেলনা"
+
+
+def test_cues_never_start_with_bengali_vowel_sign():
+    # Whisper token split inside "দেখুন": "দ" + "েখুন" — the line must not break before the vowel sign
+    words = [{"start": i * 0.3, "end": i * 0.3 + 0.25, "word": w} for i, w in enumerate(
+        [" আজকে", " আমাদের", " দোকানে", " নতুন", " খেলনা", " এসেছে", " দ", "েখুন", " সবাই"])]
+    cues = subtitles.build_cues([{"start": 0, "end": 3, "text": "", "words": words}], max_chars=40, max_dur=1.9)
+    import unicodedata
+    assert all(unicodedata.category(c["text"][0]) not in ("Mn", "Mc") for c in cues), cues
+    assert any("দেখুন" in c["text"] for c in cues)

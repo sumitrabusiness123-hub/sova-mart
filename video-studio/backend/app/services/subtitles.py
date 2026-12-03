@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from .fonts import family_for_lang, script_of
@@ -24,6 +25,12 @@ def _ass_ts(t: float) -> str:
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
+def _is_mark(token: str) -> bool:
+    """True when a token starts with a combining vowel sign / virama, i.e. it belongs to the previous word."""
+    t = token.lstrip()
+    return bool(t) and token[:1] != " " and unicodedata.category(t[0]) in ("Mn", "Mc")
+
+
 def build_cues(segments: list[dict], max_chars: int = 42, max_dur: float = 5.0, min_dur: float = 0.8) -> list[dict]:
     """Split long Whisper segments into readable cues using word timestamps when available."""
     cues: list[dict] = []
@@ -35,7 +42,8 @@ def build_cues(segments: list[dict], max_chars: int = 42, max_dur: float = 5.0, 
         cur: list[dict] = []
         for w in words:
             cand = "".join(x["word"] for x in cur + [w]).strip()
-            if cur and (len(cand) > max_chars or w["end"] - cur[0]["start"] > max_dur):
+            joins_previous = _is_mark(w["word"])  # Whisper can split ে / ি / ্ etc. from their letter
+            if cur and not joins_previous and (len(cand) > max_chars or w["end"] - cur[0]["start"] > max_dur):
                 cues.append({"start": cur[0]["start"], "end": cur[-1]["end"], "text": "".join(x["word"] for x in cur).strip()})
                 cur = []
             cur.append(w)

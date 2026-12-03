@@ -31,7 +31,7 @@ export default function RenderQueue() {
               const took = j.started_at && j.finished_at ? (new Date(j.finished_at).getTime() - new Date(j.started_at).getTime()) / 1000 : null
               return <tr key={j.id}>
                 <td className="faint">{j.id}</td>
-                <td><div className="ellipsis" style={{ maxWidth: 340 }}>{j.title}</div>{j.status === 'failed' && <div className="small" style={{ color: '#ffa3ad' }}>{j.error || j.message}</div>}</td>
+                <td><div className="ellipsis" style={{ maxWidth: 340 }}>{j.title}</div>{j.status === 'failed' && <div className="small ellipsis" style={{ color: '#ffa3ad', maxWidth: 420 }} title={j.message}>{(j.message || j.error || '').split('\n')[0]}</div>}</td>
                 <td><span className={`badge ${j.status === 'done' ? 'ok' : j.status === 'failed' ? 'err' : ''}`}>{j.status}</span></td>
                 <td className="mono">{took != null ? fmtTime(took) : '–'}</td>
                 <td className="small muted">{j.finished_at ? new Date(j.finished_at).toLocaleString() : ''}</td>

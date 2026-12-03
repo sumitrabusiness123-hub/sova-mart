@@ -81,7 +81,14 @@ export function JobStatus({ job, onRetry }: { job: Job | null; onRetry?: () => v
       </div>
       <div className={`progress ${cls}`}><i style={{ width: `${job.status === 'done' ? 100 : pct}%` }} /></div>
       {job.status === 'failed' && (
-        <div className="alert err"><AlertTriangle size={16} /><div style={{ flex: 1 }}>{job.error || job.message}</div>
+        <div className="alert err"><AlertTriangle size={16} /><div style={{ flex: 1, minWidth: 0 }}>
+          {(() => {
+            const full = job.message || job.error || 'Failed'
+            const first = full.split('\n')[0].slice(0, 160)
+            return full.length > first.length
+              ? <details><summary style={{ cursor: 'pointer' }}>{first}…</summary><pre className="mono small" style={{ whiteSpace: 'pre-wrap', maxHeight: 200, overflow: 'auto', margin: '6px 0 0' }}>{full}</pre></details>
+              : first
+          })()}</div>
           {onRetry && <button className="btn sm" onClick={onRetry}><RotateCcw size={13} />Retry</button>}</div>
       )}
     </div>

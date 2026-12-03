@@ -150,10 +150,21 @@ def run(args: Iterable[str], duration: float | None = None, on_progress: Progres
         t.join(timeout=5)
     tail = "".join(stderr_lines[-40:])
     if proc.returncode != 0:
-        raise FFmpegError(f"ffmpeg exited with {proc.returncode}: {tail.strip()[-1500:]}")
+        raise FFmpegError(f"FFmpeg failed: {_key_error(stderr_lines)}\n{tail.strip()[-1500:]}")
     if on_progress:
         on_progress(1.0)
     return tail
+
+
+def _key_error(lines: list[str]) -> str:
+    """Pick the most informative stderr line so users see the cause first, not FFmpeg's version banner."""
+    clean = [ln.strip() for ln in lines if ln.strip()]
+    for ln in reversed(clean):
+        low = ln.lower()
+        if any(k in low for k in ("error", "invalid", "no such", "not found", "unable", "failed to", "does not")) \
+                and "conversion failed" not in low and "reinitializing filters" not in low:
+            return ln[:300]
+    return clean[-1][:300] if clean else "unknown error"
 
 
 def run_capture(args: Iterable[str], timeout: float | None = None) -> str:
@@ -161,7 +172,7 @@ def run_capture(args: Iterable[str], timeout: float | None = None) -> str:
     cmd = [FFMPEG, "-hide_banner", "-nostdin", "-y", *map(str, args)]
     p = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
     if p.returncode != 0:
-        raise FFmpegError(p.stderr.strip()[-1500:])
+        raise FFmpegError(f"FFmpeg failed: {_key_error(p.stderr.splitlines())}\n{p.stderr.strip()[-1500:]}")
     return p.stderr
 
 
