@@ -1,0 +1,17 @@
+# secrets & local data
+backend/.env
+backend/data/
+backend/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+# frontend
+frontend/node_modules/
+frontend/dist/
+# media never belongs in git
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.onnx
