@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5196"/><stop offset="1" stop-color="#1f2a4d"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".38" r=".6"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#ff6f4d"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9502f"/><stop offset="1" stop-color="#b8411f"/></linearGradient>
+    <linearGradient id="lidF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb093"/><stop offset="1" stop-color="#ff7a59"/></linearGradient>
+    <linearGradient id="lidT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd2c2"/><stop offset="1" stop-color="#ff9e80"/></linearGradient>
+    <linearGradient id="rib" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#ffd24d"/><stop offset="1" stop-color="#e6a91a"/></linearGradient>
+    <linearGradient id="ribS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d79a12"/><stop offset="1" stop-color="#b37c08"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0b1020" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <!-- sparkles -->
+  <path d="M96 118l7 18 18 7-18 7-7 18-7-18-18-7 18-7z" fill="#ffd24d"/>
+  <path d="M418 92l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" fill="#fff" opacity=".85"/>
+  <circle cx="430" cy="180" r="6" fill="#ff9a7a"/>
+  <g filter="url(#sh)">
+    <!-- box body: front + right side (isometric-ish) -->
+    <path d="M118 236h214v188H118z" fill="url(#front)"/>
+    <path d="M332 236l66-30v184l-66 34z" fill="url(#side)"/>
+    <!-- vertical ribbon front + side -->
+    <path d="M205 236h40v188h-40z" fill="url(#rib)"/>
+    <path d="M354 226l20-9v184l-20 10z" fill="url(#ribS)"/>
+    <!-- lid: front band, side band, top -->
+    <path d="M104 196h242v52H104z" fill="url(#lidF)"/>
+    <path d="M346 196l66-30v52l-66 30z" fill="#e5603d"/>
+    <path d="M104 196l66-30h242l-66 30z" fill="url(#lidT)"/>
+    <!-- ribbon on lid -->
+    <path d="M205 196h40v52h-40z" fill="url(#rib)"/>
+    <path d="M205 196l66-30h40l-66 30z" fill="#ffe38a"/>
+    <path d="M356 173l20-9v52l-20 9z" fill="url(#ribS)"/>
+    <!-- bow -->
+    <path d="M258 172c-40-56-118-60-104-14 10 32 66 30 104 14z" fill="url(#rib)"/>
+    <path d="M258 172c40-56 118-60 104-14-10 32-66 30-104 14z" fill="url(#rib)"/>
+    <path d="M258 172c-22-24-62-34-78-22 20 4 48 14 78 22z" fill="#d79a12" opacity=".55"/>
+    <path d="M258 172c22-24 62-34 78-22-20 4-48 14-78 22z" fill="#d79a12" opacity=".55"/>
+    <ellipse cx="258" cy="172" rx="22" ry="18" fill="#ffd24d"/>
+    <ellipse cx="252" cy="166" rx="8" ry="5" fill="#fff6d6" opacity=".8"/>
+    <!-- highlights -->
+    <path d="M126 250h8v160h-8z" fill="#fff" opacity=".25"/>
+    <path d="M112 204h120v6H112z" fill="#fff" opacity=".35"/>
+  </g>
+</svg>
