@@ -31,6 +31,9 @@
     <path d="M205 196h40v52h-40z" fill="url(#rib)"/>
     <path d="M205 196l66-30h40l-66 30z" fill="#ffe38a"/>
     <path d="M356 173l20-9v52l-20 9z" fill="url(#ribS)"/>
+    <path d="M136 182l66-30h0l40 0-66 30z" fill="none"/>
+    <path d="M150 176l40-18h242" fill="none"/>
+    <path d="M151 176h228l20-9H171z" fill="#ffe38a" opacity="0"/>
     <!-- bow -->
     <path d="M258 172c-40-56-118-60-104-14 10 32 66 30 104 14z" fill="url(#rib)"/>
     <path d="M258 172c40-56 118-60 104-14-10 32-66 30-104 14z" fill="url(#rib)"/>
