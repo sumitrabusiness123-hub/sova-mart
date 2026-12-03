@@ -1,0 +1,12 @@
+{
+  "name": "GSR Fireworks",
+  "short_name": "GSR Fireworks",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#070b1f",
+  "theme_color": "#070b1f",
+  "icons": [
+    { "src": "/assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
