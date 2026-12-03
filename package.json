@@ -1,0 +1,17 @@
+{
+  "name": "sova-mart",
+  "version": "1.0.0",
+  "description": "Sova Mart – online gift and toy store with admin dashboard (Dhupguri, West Bengal)",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
+    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.js",
+    "create-admin": "node --disable-warning=ExperimentalWarning scripts/create-admin.js"
+  },
+  "license": "UNLICENSED"
+}
