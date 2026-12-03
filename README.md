@@ -166,3 +166,13 @@ scripts/           backup, restore, create-admin CLIs
 test/              API tests + e2e browser test
 docs/              investigation report, architecture & test report
 ```
+
+## 8. Static SOVAMART website (repository root)
+
+The repository root also contains a separate static, mobile-first marketing site from `main`:
+`index.html`, `404.html`, `assets/` (CSS, JS, favicon), `robots.txt`, `sitemap.xml`, `.htaccess`. It has no build step.
+
+Before going live, replace the placeholders `[Street address]`, `[PIN code]`, `[Email address]` and `[Opening hours]`.
+Preview it locally with `python3 -m http.server 8080`, then open http://localhost:8080.
+
+The Node.js app in `server/`, `public/` and `scripts/` is separate from this static site.
