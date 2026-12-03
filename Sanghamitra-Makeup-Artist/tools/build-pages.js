@@ -147,7 +147,7 @@ const footer = (scripts) => `</main>
 </footer>
 <a class="wa-float" data-href="whatsapp" href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${ic('whatsapp')}</a>
 <script src="js/main.js"></script>
-<script src="js/ring-snowfall.js"></script>
+<script src="js/heart-snowfall.js"></script>
 ${scripts.map((s) => `<script src="js/${s}.js"></script>`).join('\n')}
 </body>
 </html>
