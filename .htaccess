@@ -7,3 +7,8 @@ ExpiresActive On
 ExpiresByType text/css "access plus 7 days"
 ExpiresByType application/javascript "access plus 7 days"
 </IfModule>
+# Keep internals private
+<FilesMatch "^(lib\.php|README\.md|.*\.json)$">
+Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(data|\.git)(/|$)

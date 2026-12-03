@@ -176,3 +176,11 @@ Before going live, replace the placeholders `[Street address]`, `[PIN code]`, `[
 Preview it locally with `python3 -m http.server 8080`, then open http://localhost:8080.
 
 The Node.js app in `server/`, `public/` and `scripts/` is separate from this static site.
+
+### Admin panel of the static website (`/admin/`, PHP)
+This PHP panel belongs to the static site above and is separate from the Node.js admin (`/admin` of the Node app).
+Needs PHP (Hostinger shared hosting has it). Manage enquiries (mark done, delete, CSV export), shop details, product categories and the admin password.
+- **First visit to `/admin/` creates the password.** Open it right after the first deploy.
+- Data is stored in `sovamart-data/` *next to* `public_html` (outside the web root and Git), so auto-deploys never overwrite it.
+- Forgot password: delete `sovamart-data/auth.json` in Hostinger File Manager, then visit `/admin/` to set a new one.
+- Local test: `php -S 127.0.0.1:8090`, then open http://127.0.0.1:8090/admin/
