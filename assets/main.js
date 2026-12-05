@@ -36,28 +36,7 @@ fetch("api.php").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
     form.item.innerHTML = d.categories.map((c) => `<option>${esc(c.name)}</option>`).join("") + "<option>Something else</option>";
     bindCards();
   }
-  renderVideos(d.videos);
 }).catch(() => {});
-
-// Videos (e.g. CapCut exports): a file in assets/videos/, a YouTube video/Short, or an Instagram reel.
-function videoHtml(v) {
-  const t = esc(v.title || "");
-  if (v.type === "file" && /^[\w.-]+\.(mp4|webm)$/i.test(v.id))
-    return `<video src="assets/videos/${v.id}" controls playsinline preload="metadata" aria-label="${t}"></video>`;
-  if (v.type === "yt" && /^[\w-]{11}$/.test(v.id))
-    return `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}" title="${t}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-  if (v.type === "ig" && /^[\w-]{5,40}$/.test(v.id))
-    return `<iframe src="https://www.instagram.com/reel/${v.id}/embed" title="${t}" loading="lazy" allowfullscreen></iframe>`;
-  return "";
-}
-function renderVideos(list) {
-  const html = (Array.isArray(list) ? list : []).map((v) => {
-    const m = videoHtml(v);
-    return m && `<figure class="vid">${m}${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ""}</figure>`;
-  }).join("");
-  $("#vgrid").innerHTML = html;
-  $("#videos").hidden = $(".nav-videos").hidden = !html;
-}
 
 form.onsubmit = (e) => {
   e.preventDefault();
