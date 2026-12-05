@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function middleware(req: NextRequest) {
   const { method, nextUrl } = req;
-  if (nextUrl.pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+  if (nextUrl.pathname.startsWith("/api/") && !nextUrl.pathname.startsWith("/api/webhooks/") && !["GET", "HEAD", "OPTIONS"].includes(method)) {
     const origin = req.headers.get("origin") || req.headers.get("referer");
     const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
     let ok = false;

@@ -10,7 +10,8 @@ import { STATUS_LABEL } from "@/lib/orders";
 import { orderSummaryText, waLink } from "@/lib/whatsapp";
 import { inr } from "@/lib/money";
 import { fmtDate } from "@/lib/utils";
-import { OrderActions } from "@/components/order-actions";
+import { OrderActions, PayOnline } from "@/components/order-actions";
+import { razorpayConfigured } from "@/lib/razorpay";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false } };
 
@@ -103,6 +104,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {showPay && (
             <div className="card space-y-3 p-4 text-sm">
               <h2 className="font-bold">Pay {inr(payNow)}{payNow < due ? " (advance)" : ""}</h2>
+              {razorpayConfigured() && <><PayOnline number={order.number} token={token} label={`Pay ${inr(payNow)} online (card / UPI / netbanking)`} /><p className="text-center text-xs text-slate-500">or pay directly</p></>}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {upiQr && <><img src={upiQr} alt="UPI QR code" className="mx-auto h-44 w-44" /><p className="text-center text-xs">UPI ID: <b>{business.upiId}</b></p><a href={upiUri!} className="btn-primary btn-sm w-full md:hidden">Pay with UPI app</a></>}
               {business.bankAccountNo && (
