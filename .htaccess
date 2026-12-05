@@ -12,3 +12,7 @@ ExpiresByType application/javascript "access plus 7 days"
 Require all denied
 </FilesMatch>
 RedirectMatch 404 ^/(data|\.git)(/|$)
+<IfModule mod_expires.c>
+ExpiresByType video/mp4 "access plus 30 days"
+ExpiresByType video/webm "access plus 30 days"
+</IfModule>
