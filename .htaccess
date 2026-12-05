@@ -1,14 +1,39 @@
+Options -Indexes
+RewriteEngine On
+
+# Send sovamart.in to www.sovamart.in so search engines see one address.
+RewriteCond %{HTTP_HOST} ^sovamart\.in$ [NC]
+RewriteRule ^(.*)$ https://www.sovamart.in/$1 [R=301,L]
+
+# Private folders and files are never served.
+RewriteRule ^(storage|dev|\.git)(/|$) - [F,L]
+RewriteRule ^api/(lib|routes|migrations)(/|$) - [F,L]
+RewriteRule ^api/(config|config\.sample|cron)\.php$ - [F,L]
+RewriteRule (^|/)\.(?!well-known) - [F,L]
+
+# Sitemap and robots are generated live from the admin SEO settings.
+RewriteRule ^sitemap\.xml$ api/index.php?__path=sitemap.xml [L,QSA]
+RewriteRule ^robots\.txt$ api/index.php?__path=robots.txt [L,QSA]
+RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
+
+# Home, shop and product pages are served with their real content and SEO data already in the HTML.
+RewriteRule ^$ api/render.php?page=index [L,QSA]
+RewriteRule ^(index|shop|product)\.html$ api/render.php?page=$1 [L,QSA]
+
 ErrorDocument 404 /404.html
-<IfModule mod_deflate.c>
-AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
+
+# Cache images in browsers; HTML/JS/CSS revalidate so admin changes show quickly.
 <IfModule mod_expires.c>
-ExpiresActive On
-ExpiresByType text/css "access plus 7 days"
-ExpiresByType application/javascript "access plus 7 days"
+  ExpiresActive On
+  ExpiresByType image/png "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 7 days"
+  ExpiresByType image/webp "access plus 7 days"
+  ExpiresByType image/x-icon "access plus 7 days"
+  ExpiresByType text/css "access plus 1 hour"
+  ExpiresByType application/javascript "access plus 1 hour"
 </IfModule>
-# Keep internals private
-<FilesMatch "^(lib\.php|README\.md|.*\.json)$">
-Require all denied
-</FilesMatch>
-RedirectMatch 404 ^/(data|\.git)(/|$)

@@ -1,0 +1,7 @@
+{
+  "domain": "sovamart.in",
+  "username": "u579399784",
+  "type": "php",
+  "database": "u579399784_sovamart",
+  "note": "PHP + MySQL app. Update files individually; never deploy an archive over public_html (it wipes uploads/, storage/ and api/config.php)."
+}

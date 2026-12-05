@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" class="cinematic">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop — Sova Mart</title>
+  <meta name="description" content="Browse all toys, gifts, games, decor and party supplies at Sova Mart.">
+  <meta name="theme-color" content="#e8456b">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="canonical" href="https://www.sovamart.in/shop.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sova Mart">
+  <meta property="og:url" content="https://www.sovamart.in/shop.html">
+  <meta property="og:title" content="Shop — Sova Mart">
+  <meta property="og:description" content="Browse all toys, gifts, games, decor and party supplies at Sova Mart.">
+  <meta property="og:image" content="https://www.sovamart.in/assets/img/og-image.png">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=5">
+  <link rel="stylesheet" href="assets/css/cinematic.css?v=1">
+  <link rel="stylesheet" href="assets/css/fx3d.css?v=1">
+  <link rel="stylesheet" href="assets/css/playful.css?v=1">
+  <link rel="stylesheet" href="assets/css/glass.css?v=2">
+  <link rel="stylesheet" href="assets/css/mobile.css?v=4">
+</head>
+<body data-page="shop">
+  <div id="siteHeader"></div>
+  <main>
+<div class="page-head"><div class="container"><h1 id="shopTitle">All Products</h1></div></div>
+    <div id="shopBanner"></div>
+    <div class="container shop-layout">
+      <aside class="filters" aria-label="Filters">
+        <label>Category<select id="catFilter"></select></label>
+        <label>Sort by
+          <select id="sort">
+            <option value="popular">Popularity</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+            <option value="discount">Biggest discount</option>
+            <option value="new">New arrivals</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+        <label>Max price: <span id="maxPriceLabel"></span><input type="range" id="maxPrice" min="0" step="50"></label>
+        <label class="check"><input type="checkbox" id="inStock"> In stock only</label>
+      </aside>
+      <div>
+        <div class="results-bar"><span id="resultCount"></span></div>
+        <div id="shopGrid"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script src="assets/js/cinematic.js?v=2" defer></script>
+  <script src="assets/js/fx3d.js?v=1" defer></script>
+  <script src="assets/js/app.js?v=13"></script>
+</body>
+</html>

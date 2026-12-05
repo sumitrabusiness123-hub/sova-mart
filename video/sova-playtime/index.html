@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=720" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Color Emoji"; src: local("Noto Color Emoji"), local("NotoColorEmoji"); }
+      :root {
+        --ground: #120a1c; --plum: #2a1530; --ink: #fff7ea; --gold: #f2c14e; --gold-2: #ffe29a;
+        --pink: #e8456b; --magenta: #c427b7; --sky: #34c6ff;
+        --font-display: "Poppins", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 720px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 1920px; height: 720px; overflow: hidden; font-family: var(--font-display); color: var(--ink);
+        background: radial-gradient(ellipse at 50% 40%, #4a2a52 0%, var(--plum) 48%, var(--ground) 100%); }
+      .clip { position: absolute; inset: 0; }
+      .stage { perspective: 1400px; }
+      #glow { background: radial-gradient(ellipse at 20% 85%, rgba(232,69,107,.32), transparent 50%), radial-gradient(ellipse at 85% 10%, rgba(242,193,78,.22), transparent 45%), radial-gradient(ellipse at 60% 100%, rgba(52,198,255,.16), transparent 50%); }
+      .dust { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-2); box-shadow: 0 0 12px 3px rgba(255,226,154,.8); }
+      .emoji { font-family: "Noto Color Emoji", sans-serif; line-height: 1; }
+
+      /* play floor: a glowing stage the kids stand on */
+      .floor { position: absolute; left: 50%; bottom: 40px; width: 1500px; height: 120px; margin-left: -750px; border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(242,193,78,.30), rgba(232,69,107,.12) 45%, transparent 70%); }
+      .title { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-size: 58px; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 6px 30px rgba(0,0,0,.5); }
+      .title span { color: var(--gold); }
+
+      /* kids (inline SVG, limbs animated with GSAP) */
+      .kid { position: absolute; bottom: 70px; width: 210px; height: 420px; filter: drop-shadow(0 18px 18px rgba(0,0,0,.45)); }
+      .kid svg { width: 100%; height: 100%; overflow: visible; }
+      .shadow { position: absolute; bottom: 58px; width: 170px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(4px); }
+
+      .toy { position: absolute; font-size: 84px; filter: drop-shadow(0 10px 12px rgba(0,0,0,.45)); }
+
+      /* scene B: photo cards */
+      #sB .title { top: 30px; }
+      #cards { position: absolute; left: 0; right: 0; top: 140px; display: flex; justify-content: center; gap: 44px; transform-style: preserve-3d; }
+      .card { position: relative; width: 370px; height: 460px; border-radius: 30px; padding: 12px 12px 0; background: #fff; transform-style: preserve-3d;
+        box-shadow: 0 0 0 4px var(--gold), 0 0 34px 8px rgba(242,193,78,.55), 0 0 70px 14px rgba(232,69,107,.35), 0 30px 50px rgba(0,0,0,.45); }
+      .card.alt { box-shadow: 0 0 0 4px var(--pink), 0 0 34px 8px rgba(232,69,107,.6), 0 0 70px 14px rgba(196,39,183,.4), 0 30px 50px rgba(0,0,0,.45); }
+      .card .pic { width: 100%; height: 370px; border-radius: 22px; overflow: hidden; }
+      .card .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .card b { display: block; padding: 14px 0 0; text-align: center; font-size: 34px; font-weight: 800; color: #2b1d3a; }
+
+      /* scene C */
+      #sC .title { top: 40px; font-size: 76px; }
+      #rain .toy { font-size: 70px; top: -120px; }
+
+      /* end card */
+      #endcard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+      #brand { display: flex; align-items: center; gap: 26px; height: 250px; }
+      #brand img { height: 100%; filter: drop-shadow(0 18px 22px rgba(0,0,0,.5)); }
+      #endcard .sub { font-size: 40px; font-weight: 700; }
+      #endcard .sub span { color: var(--gold); }
+      #endcard .url { font-size: 38px; font-weight: 700; padding: 14px 44px; border-radius: 999px; color: #fff;
+        background: linear-gradient(135deg, var(--pink), var(--magenta)); box-shadow: 0 14px 40px rgba(232,69,107,.55); }
+      #vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15.5" data-width="1920" data-height="720">
+      <div id="glow" class="clip" data-start="0" data-duration="15.5" data-track-index="0"></div>
+      <div id="dustLayer" class="clip" data-start="0" data-duration="15.5" data-track-index="1"></div>
+
+      <!-- scene A: a boy and a girl playing with toys -->
+      <div id="sA" class="clip stage" data-start="0" data-duration="4.9" data-track-index="2">
+        <div class="floor"></div>
+        <div class="title">It's <span>playtime!</span></div>
+        <div class="shadow" style="left:540px"></div><div class="shadow" style="left:1210px"></div>
+        <div class="kid" id="aBoy" style="left:520px"></div>
+        <div class="kid" id="aGirl" style="left:1190px"></div>
+        <div class="toy emoji" id="aBall" style="left:700px; bottom:70px; font-size:70px">⚽</div>
+        <div class="toy emoji" id="aKite" style="left:1500px; top:110px; font-size:110px">🪁</div>
+        <div class="toy emoji" id="aB1" style="left:250px; bottom:60px">🧸</div>
+        <div class="toy emoji" id="aB2" style="left:390px; bottom:60px; font-size:64px">🧩</div>
+        <div class="toy emoji" id="aB3" style="left:1580px; bottom:60px">🚂</div>
+      </div>
+
+      <!-- scene B: real Sova Mart photos -->
+      <div id="sB" class="clip stage" data-start="4.7" data-duration="5" data-track-index="3">
+        <div class="title">Toys for every <span>boy &amp; girl</span></div>
+        <div id="cards">
+          <div class="card"><div class="pic"><img src="assets/photos/toys.jpg" alt="Boys playing with toys" /></div><b>Play together</b></div>
+          <div class="card alt"><div class="pic"><img src="assets/photos/rc-car.jpg" alt="Boy with an RC car" /></div><b>Race &amp; zoom</b></div>
+          <div class="card"><div class="pic"><img src="assets/photos/birthday.jpg" alt="Birthday party items" /></div><b>Party fun</b></div>
+          <div class="card alt"><div class="pic"><img src="assets/photos/gifts.jpg" alt="Wrapped gifts" /></div><b>Gift joy</b></div>
+        </div>
+      </div>
+
+      <!-- scene C: high five + toy rain -->
+      <div id="sC" class="clip stage" data-start="9.5" data-duration="3" data-track-index="4">
+        <div class="floor"></div>
+        <div id="rain" class="clip"></div>
+        <div class="title">Play. Smile. <span>Repeat.</span></div>
+        <div class="shadow" style="left:750px"></div><div class="shadow" style="left:1000px"></div>
+        <div class="kid" id="cBoy" style="left:730px"></div>
+        <div class="kid" id="cGirl" style="left:980px"></div>
+      </div>
+
+      <!-- end card -->
+      <div id="endcard" class="clip" data-start="12.3" data-duration="3.2" data-track-index="5">
+        <div id="brand"><img id="eOwl" src="assets/owl.png" alt="Sova Mart owl" /><img id="eWord" src="assets/wordmark.png" alt="SOVA MART" /></div>
+        <div class="sub">Toys &amp; gifts for <span>happy kids</span></div>
+        <div class="url">www.sovamart.in</div>
+      </div>
+
+      <div id="vignette" class="clip" data-start="0" data-duration="15.5" data-track-index="6"></div>
+    </div>
+    <script>
+      // ---- kid characters (original flat illustrations) ----
+      function boy(p) {
+        const skin = "#f2c29b";
+        return `<svg viewBox="0 0 200 400" aria-hidden="true">
+          <g id="${p}LegL"><rect x="70" y="250" width="26" height="110" rx="12" fill="${skin}"/><ellipse cx="80" cy="364" rx="24" ry="12" fill="#ef4444"/></g>
+          <g id="${p}LegR"><rect x="104" y="250" width="26" height="110" rx="12" fill="${skin}"/><ellipse cx="122" cy="364" rx="24" ry="12" fill="#ef4444"/></g>
+          <rect x="60" y="226" width="80" height="54" rx="16" fill="#1e3a8a"/>
+          <g id="${p}ArmL"><rect x="38" y="150" width="26" height="100" rx="13" fill="#3b82f6"/><circle cx="51" cy="252" r="14" fill="${skin}"/></g>
+          <g id="${p}ArmR"><rect x="136" y="150" width="26" height="100" rx="13" fill="#3b82f6"/><circle cx="149" cy="252" r="14" fill="${skin}"/></g>
+          <rect x="55" y="140" width="90" height="108" rx="30" fill="#3b82f6"/>
+          <rect x="55" y="184" width="90" height="16" fill="#93c5fd"/>
+          <circle cx="100" cy="164" r="9" fill="#fde047"/>
+          <g id="${p}Head">
+            <circle cx="46" cy="96" r="11" fill="${skin}"/><circle cx="154" cy="96" r="11" fill="${skin}"/>
+            <circle cx="100" cy="90" r="56" fill="${skin}"/>
+            <path d="M44 86 Q46 28 100 30 Q154 28 156 86 Q140 58 100 56 Q60 58 44 86Z" fill="#3b2416"/>
+            <path d="M70 40 Q96 18 128 38 Q104 30 92 50Z" fill="#3b2416"/>
+            <circle cx="80" cy="94" r="7" fill="#2b1d14"/><circle cx="120" cy="94" r="7" fill="#2b1d14"/>
+            <circle cx="82" cy="92" r="2.5" fill="#fff"/><circle cx="122" cy="92" r="2.5" fill="#fff"/>
+            <circle cx="70" cy="112" r="9" fill="#f87171" opacity=".35"/><circle cx="130" cy="112" r="9" fill="#f87171" opacity=".35"/>
+            <path d="M80 116 Q100 136 120 116" stroke="#8b3a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>`;
+      }
+      function girl(p) {
+        const skin = "#edb48f";
+        return `<svg viewBox="0 0 200 400" aria-hidden="true">
+          <g id="${p}TailL"><circle cx="38" cy="100" r="24" fill="#1f1410"/><circle cx="52" cy="84" r="8" fill="#facc15"/></g>
+          <g id="${p}TailR"><circle cx="162" cy="100" r="24" fill="#1f1410"/><circle cx="148" cy="84" r="8" fill="#facc15"/></g>
+          <g id="${p}LegL"><rect x="76" y="262" width="22" height="98" rx="11" fill="${skin}"/><ellipse cx="85" cy="364" rx="22" ry="11" fill="#a21caf"/></g>
+          <g id="${p}LegR"><rect x="102" y="262" width="22" height="98" rx="11" fill="${skin}"/><ellipse cx="117" cy="364" rx="22" ry="11" fill="#a21caf"/></g>
+          <g id="${p}ArmL"><rect x="42" y="152" width="22" height="96" rx="11" fill="${skin}"/><circle cx="53" cy="152" r="15" fill="#ec4899"/></g>
+          <g id="${p}ArmR"><rect x="136" y="152" width="22" height="96" rx="11" fill="${skin}"/><circle cx="147" cy="152" r="15" fill="#ec4899"/></g>
+          <path d="M62 146 Q100 132 138 146 L170 284 Q100 302 30 284 Z" fill="#ec4899"/>
+          <path d="M80 140 Q100 158 120 140" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <circle cx="78" cy="220" r="6" fill="#fff" opacity=".8"/><circle cx="118" cy="244" r="6" fill="#fff" opacity=".8"/><circle cx="96" cy="196" r="6" fill="#fff" opacity=".8"/><circle cx="140" cy="262" r="6" fill="#fff" opacity=".8"/><circle cx="60" cy="266" r="6" fill="#fff" opacity=".8"/>
+          <g id="${p}Head">
+            <circle cx="100" cy="92" r="54" fill="${skin}"/>
+            <path d="M46 94 Q42 34 100 34 Q158 34 154 94 Q150 64 128 60 Q112 76 84 64 Q60 66 46 94Z" fill="#1f1410"/>
+            <path d="M118 30 L146 18 L140 44Z M118 30 L94 16 L100 42Z" fill="#facc15"/><circle cx="119" cy="31" r="7" fill="#f59e0b"/>
+            <circle cx="80" cy="96" r="7" fill="#2b1d14"/><circle cx="120" cy="96" r="7" fill="#2b1d14"/>
+            <circle cx="82" cy="94" r="2.5" fill="#fff"/><circle cx="122" cy="94" r="2.5" fill="#fff"/>
+            <circle cx="70" cy="114" r="9" fill="#f472b6" opacity=".45"/><circle cx="130" cy="114" r="9" fill="#f472b6" opacity=".45"/>
+            <path d="M82 118 Q100 136 118 118" stroke="#9d174d" stroke-width="5" fill="#fff" stroke-linecap="round"/>
+          </g>
+        </svg>`;
+      }
+      document.getElementById("aBoy").innerHTML = boy("ab");
+      document.getElementById("aGirl").innerHTML = girl("ag");
+      document.getElementById("cBoy").innerHTML = boy("cb");
+      document.getElementById("cGirl").innerHTML = girl("cg");
+
+      // ---- deterministic ambient + toy rain ----
+      let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+      const dustLayer = document.getElementById("dustLayer");
+      for (let i = 0; i < 40; i++) {
+        const d = document.createElement("div"); d.className = "dust";
+        d.style.left = (rnd() * 1920).toFixed(0) + "px"; d.style.top = (rnd() * 720).toFixed(0) + "px";
+        d.style.transform = `scale(${(0.4 + rnd() * 1.1).toFixed(2)})`; d.style.opacity = (0.25 + rnd() * 0.6).toFixed(2);
+        dustLayer.appendChild(d);
+      }
+      const rain = document.getElementById("rain");
+      const toys = ["🧸", "🎈", "🪀", "🚂", "🎁", "🦄", "⚽", "🪁", "🧩", "🏎️", "🎨", "🪅", "🛝", "🎲"];
+      // toys rain down in lanes at the sides, clear of the headline and the kids
+      const lanes = [20, 140, 260, 380, 500, 1400, 1520, 1640, 1760];
+      for (let i = 0; i < 18; i++) {
+        const t = document.createElement("div"); t.className = "toy emoji rainToy"; t.textContent = toys[i % toys.length];
+        t.style.left = (lanes[i % lanes.length] + rnd() * 20).toFixed(0) + "px"; t.style.fontSize = (56 + rnd() * 30).toFixed(0) + "px";
+        t.dataset.d = (Math.floor(i / lanes.length) * 0.8 + rnd() * 0.3).toFixed(2); t.dataset.r = ((rnd() - 0.5) * 540).toFixed(0);
+        rain.appendChild(t);
+      }
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const O = { transformOrigin: "50% 8%" };            // limbs swing from the shoulder / hip
+      gsap.set(["#abArmL", "#abArmR", "#agArmL", "#agArmR", "#cbArmL", "#cbArmR", "#cgArmL", "#cgArmR",
+        "#abLegL", "#abLegR", "#agLegL", "#agLegR", "#cbLegL", "#cbLegR", "#cgLegL", "#cgLegR"], O);
+      gsap.set(["#agTailL", "#cgTailL"], { transformOrigin: "90% 50%" }); gsap.set(["#agTailR", "#cgTailR"], { transformOrigin: "10% 50%" });
+      gsap.set(["#abHead", "#agHead", "#cbHead", "#cgHead"], { transformOrigin: "50% 90%" });
+
+      // ambient
+      tl.to(".dust", { y: -60, duration: 15.5, ease: "none", stagger: { each: 0.05, from: "random" } }, 0);
+
+      // ===== scene A (0 – 4.9s) =====
+      tl.fromTo("#sA .title", { y: -40, opacity: 0, scale: .8 }, { y: 0, opacity: 1, scale: 1, duration: .6, ease: "back.out(2)" }, .15);
+      tl.fromTo("#aBoy", { x: -700 }, { x: 0, duration: .9, ease: "power3.out" }, .1);
+      tl.fromTo("#aGirl", { x: 800 }, { x: 0, duration: .9, ease: "power3.out" }, .2);
+      tl.fromTo(["#abLegL", "#agLegR"], { rotate: -22 }, { rotate: 22, duration: .18, yoyo: true, repeat: 4, ease: "sine.inOut" }, .1);
+      tl.fromTo(["#abLegR", "#agLegL"], { rotate: 22 }, { rotate: -22, duration: .18, yoyo: true, repeat: 4, ease: "sine.inOut" }, .1);
+      tl.to(["#abLegL", "#abLegR", "#agLegL", "#agLegR"], { rotate: 0, duration: .15 }, 1.0);
+      // boy kicks the ball to the girl, she bounces it back with a jump
+      tl.to("#abLegR", { rotate: -48, duration: .16, yoyo: true, repeat: 1, ease: "power2.out" }, 1.15);
+      tl.to("#aBall", { keyframes: [{ x: 230, y: -210, duration: .38, ease: "power1.out" }, { x: 470, y: 0, duration: .38, ease: "power1.in" }], rotate: 540 }, 1.25);
+      tl.to("#aGirl", { y: -70, duration: .28, yoyo: true, repeat: 1, ease: "power2.out" }, 1.85);
+      tl.to(["#agArmL", "#agArmR"], { rotate: (i) => i ? -150 : 150, duration: .28, yoyo: true, repeat: 1, ease: "power2.out" }, 1.85);
+      tl.to(["#agTailL", "#agTailR"], { rotate: (i) => i ? 25 : -25, duration: .14, yoyo: true, repeat: 3, ease: "sine.inOut" }, 1.85);
+      tl.to("#aBall", { keyframes: [{ x: 230, y: -260, duration: .42, ease: "power1.out" }, { x: 0, y: 0, duration: .42, ease: "power1.in" }], rotate: -180 }, 2.05);
+      tl.to("#abLegR", { rotate: -48, duration: .16, yoyo: true, repeat: 1, ease: "power2.out" }, 2.85);
+      tl.to("#aBall", { keyframes: [{ x: 260, y: -240, duration: .4, ease: "power1.out" }, { x: 470, y: -30, duration: .4, ease: "power1.in" }], rotate: 360 }, 2.95);
+      // happy waves + head bops
+      tl.to(["#abArmL", "#agArmR"], { rotate: (i) => i ? -160 : 160, duration: .3, ease: "back.out(2)" }, 3.6);
+      tl.to(["#abArmL", "#agArmR"], { rotate: (i) => i ? -130 : 130, duration: .18, yoyo: true, repeat: 3, ease: "sine.inOut" }, 3.9);
+      tl.to(["#abHead", "#agHead"], { rotate: (i) => i ? -8 : 8, duration: .3, yoyo: true, repeat: 7, ease: "sine.inOut" }, .5);
+      // toys: kite floats, RC car zooms across, blocks bounce
+      tl.fromTo("#aKite", { x: 200, y: 60, rotate: 20, opacity: 0 }, { x: 0, y: 0, rotate: -10, opacity: 1, duration: 1, ease: "power2.out" }, .3);
+      tl.to("#aKite", { y: -30, rotate: 12, duration: .9, yoyo: true, repeat: 3, ease: "sine.inOut" }, 1.3);
+      tl.fromTo(["#aB1", "#aB2", "#aB3"], { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: .7, ease: "bounce.out", stagger: .15 }, .5);
+      tl.to("#sA", { opacity: 0, scale: 1.06, filter: "blur(6px)", duration: .4, ease: "power2.in" }, 4.5);
+
+      // ===== scene B (4.7 – 9.7s) =====
+      tl.fromTo("#sB .title", { y: 40, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: .6, ease: "power3.out" }, 4.8);
+      tl.fromTo(".card", { z: -700, y: 120, rotateY: (i) => (i < 2 ? -70 : 70), opacity: 0 },
+        { z: 0, y: 0, rotateY: 0, rotate: (i) => [-4, 3, -3, 4][i], opacity: 1, duration: .9, ease: "back.out(1.3)", stagger: .14 }, 4.9);
+      tl.fromTo(".card .pic img", { scale: 1.25 }, { scale: 1, duration: 4.5, ease: "sine.out" }, 4.9);
+      tl.to(".card", { y: -18, duration: .6, yoyo: true, repeat: 3, ease: "sine.inOut", stagger: .15 }, 6.2);
+      tl.fromTo("#cards", { rotateX: 10, rotateY: -6 }, { rotateX: 4, rotateY: 6, duration: 4.5, ease: "sine.inOut" }, 4.9);
+      tl.to("#sB", { opacity: 0, y: -40, filter: "blur(6px)", duration: .4, ease: "power2.in" }, 9.3);
+
+      // ===== scene C (9.5 – 12.5s) =====
+      tl.fromTo("#sC .title", { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: "back.out(2.2)" }, 9.6);
+      tl.fromTo("#cBoy", { x: -320 }, { x: 0, duration: .5, ease: "power3.out" }, 9.55);
+      tl.fromTo("#cGirl", { x: 320 }, { x: 0, duration: .5, ease: "power3.out" }, 9.55);
+      tl.to("#cbArmR", { rotate: -150, duration: .25, ease: "back.out(2)" }, 10.05);
+      tl.to("#cgArmL", { rotate: 150, duration: .25, ease: "back.out(2)" }, 10.05);
+      tl.to(["#cBoy", "#cGirl"], { y: -60, duration: .25, yoyo: true, repeat: 3, ease: "power2.out", stagger: .08 }, 10.35);
+      tl.to(["#cgTailL", "#cgTailR"], { rotate: (i) => i ? 25 : -25, duration: .12, yoyo: true, repeat: 7, ease: "sine.inOut" }, 10.35);
+      tl.to(["#cbArmL", "#cgArmR"], { rotate: (i) => i ? -60 : 60, duration: .2, yoyo: true, repeat: 5, ease: "sine.inOut" }, 10.4);
+      document.querySelectorAll(".rainToy").forEach((t) => {
+        tl.fromTo(t, { y: 0, rotate: 0 }, { y: 900, rotate: Number(t.dataset.r), duration: 1.6, ease: "power1.in" }, 9.7 + Number(t.dataset.d));
+      });
+      tl.to("#sC", { opacity: 0, scale: .94, duration: .35, ease: "power2.in" }, 12.15);
+
+      // ===== end card (12.3 – 15s) =====
+      tl.fromTo("#eOwl", { x: -260, rotate: -15, scale: .6, opacity: 0 }, { x: 0, rotate: 0, scale: 1, opacity: 1, duration: .8, ease: "back.out(1.6)" }, 12.35);
+      tl.fromTo("#eWord", { clipPath: "inset(0 100% 0 0)", opacity: .3 }, { clipPath: "inset(0 0% 0 0)", opacity: 1, duration: .8, ease: "power3.out" }, 12.55);
+      tl.fromTo(["#endcard .sub", "#endcard .url"], { y: 40, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: .5, ease: "power3.out", stagger: .15 }, 12.75);
+      tl.to("#eOwl", { y: -12, rotate: -3, duration: .5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 13.4);
+      tl.to("#endcard", { opacity: 0, duration: .4, ease: "power1.in" }, 15.1);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

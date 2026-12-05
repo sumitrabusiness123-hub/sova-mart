@@ -1,0 +1,13 @@
+# Route every API request to index.php; block direct access to internals.
+Options -Indexes
+RewriteEngine On
+
+RewriteRule ^(lib|routes|migrations)(/|$) - [F,L]
+RewriteRule ^(config|config\.sample|cron)\.php$ - [F,L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.php?__path=$1 [QSA,L]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

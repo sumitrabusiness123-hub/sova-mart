@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" class="cinematic">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — Sova Mart</title>
+  <meta name="description" content="Place your order at Sova Mart.">
+  <meta name="theme-color" content="#e8456b">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=5">
+  <link rel="stylesheet" href="assets/css/cinematic.css?v=1">
+  <link rel="stylesheet" href="assets/css/fx3d.css?v=1">
+  <link rel="stylesheet" href="assets/css/playful.css?v=1">
+  <link rel="stylesheet" href="assets/css/glass.css?v=2">
+  <link rel="stylesheet" href="assets/css/mobile.css?v=4">
+</head>
+<body data-page="checkout">
+  <div id="siteHeader"></div>
+  <main>
+<div class="page-head"><div class="container"><h1>Checkout</h1></div></div>
+    <div class="container" id="checkout">
+      <div class="checkout-layout">
+        <form id="checkoutForm" novalidate>
+          <div class="form-card">
+            <h3>Delivery details</h3>
+            <div class="form-grid">
+              <label>Full name *<input name="name" required autocomplete="name"></label>
+              <label>Mobile number *<input name="phone" type="tel" required pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile" autocomplete="tel-national" title="Enter a valid 10-digit Indian mobile number"></label>
+              <label class="full">Email (optional)<input name="email" type="email" autocomplete="email"></label>
+              <label class="full">House no., street, area *<textarea name="address" rows="2" required autocomplete="street-address"></textarea></label>
+              <label>Landmark<input name="landmark"></label>
+              <label>Pincode *<input name="pincode" required pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric" autocomplete="postal-code" title="Enter a 6-digit pincode"></label>
+              <label>City / Town *<input name="city" required value="Dhupguri" autocomplete="address-level2"></label>
+              <label>State *<input name="state" required value="West Bengal" autocomplete="address-level1"></label>
+            </div>
+          </div>
+          <div class="form-card stack">
+            <h3>Payment</h3>
+            <div id="payOptions"></div>
+            <div class="upi-box" id="upiBox" hidden>
+              <img id="upiQr" alt="UPI QR code for SOVA GIFT &amp; TOYS" width="160" height="160">
+              <div>
+                <p><b id="upiName"></b><br>UPI ID: <b id="upiId"></b></p>
+                <p>After placing the order, scan this QR or pay to the UPI ID from any UPI app (Google Pay, PhonePe, Paytm), then send the payment screenshot on WhatsApp. We dispatch once payment is received.</p>
+              </div>
+            </div>
+            <label class="pay-option"><input type="checkbox" name="giftwrap" value="yes"> 🎀 Gift wrap my order (free)</label>
+            <label>Order notes<textarea name="notes" rows="2" placeholder="Name for personalisation, delivery time, gift message…"></textarea></label>
+          </div>
+          <button type="submit" class="btn btn-block">Place order</button>
+          <p class="note">Your order is saved securely and also sent to us on WhatsApp. We'll confirm availability and delivery time.</p>
+        </form>
+        <div id="orderSummary"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script src="assets/js/cinematic.js?v=2" defer></script>
+  <script src="assets/js/fx3d.js?v=1" defer></script>
+  <script src="assets/js/app.js?v=13"></script>
+</body>
+</html>
