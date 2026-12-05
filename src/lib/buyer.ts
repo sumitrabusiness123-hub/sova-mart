@@ -19,10 +19,11 @@ export type Buyer = {
   isReseller: boolean;
 };
 
-export const getBuyer = cache(async (): Promise<Buyer> => {
-  const viewer = await getViewer();
+export const getBuyer = cache(async (): Promise<Buyer> => buyerFrom(await getViewer()));
+
+async function buyerFrom(viewer: Viewer, forceApproved = false): Promise<Buyer> {
   const commerce = await getSetting("commerce");
-  const approved = isApproved(viewer);
+  const approved = forceApproved || isApproved(viewer);
   const c = viewer.customer;
   let tier: PriceTier = "RETAIL";
   let groupDiscount = 0;
@@ -46,7 +47,16 @@ export const getBuyer = cache(async (): Promise<Buyer> => {
     showPrices: approved || viewer.isStaff || commerce.showPricesToGuests,
     isReseller: approved && !!c && (c.type === "RESELLER" || viewer.user?.role === "RESELLER"),
   };
-});
+}
+
+/**
+ * Pricing context for staff placing an order on a customer's behalf: the customer's own
+ * negotiated prices apply (staff are trusted to sell to a customer awaiting approval).
+ */
+export async function buyerForCustomer(customerId: string): Promise<Buyer> {
+  const customer = await prisma.customer.findUniqueOrThrow({ where: { id: customerId } });
+  return buyerFrom({ user: null, customer, isStaff: true, permissions: new Set() }, customer.status !== "SUSPENDED" && customer.status !== "REJECTED");
+}
 
 export const productPricingInclude = (b: Buyer) => ({
   slabs: true,

@@ -11,7 +11,7 @@ import { hashPassword } from "@/lib/password";
 import { saveImage, UploadError } from "@/lib/storage";
 import { getSetting } from "@/lib/settings";
 import { fill, sendWhatsApp } from "@/lib/whatsapp";
-import { siteUrl } from "@/lib/utils";
+import { parseIstLocal, siteUrl } from "@/lib/utils";
 
 const TYPES = ["GENERAL", "CUSTOMER_SPECIFIC", "PRIVATE", "PUBLIC", "SEASONAL", "FESTIVAL", "NEW_ARRIVAL", "DISCOUNT", "LOCATION", "PRICE_BASED", "CATEGORY_BASED", "B2B_ONLY", "B2C"];
 const VIS = ["PUBLIC", "PASSWORD", "OTP", "APPROVED_ONLY", "SELECTED"];
@@ -22,7 +22,7 @@ async function uniqueSlug(base: string, ignoreId?: string) {
   while (await prisma.catalogue.findFirst({ where: { slug, ...(ignoreId ? { id: { not: ignoreId } } : {}) } })) slug = `${slugify(base)}-${i++}`;
   return slug;
 }
-const date = (v: FormDataEntryValue | null) => { const s = str(v, 30); if (!s) return null; const d = new Date(s); return isNaN(d.getTime()) ? null : d; };
+const date = (v: FormDataEntryValue | null) => parseIstLocal(v);
 
 export async function saveCatalogue(fd: FormData) {
   const v = await requireStaff("catalogues.edit");
@@ -153,5 +153,5 @@ export async function sendCatalogueWhatsApp(fd: FormData) {
   const r = await sendWhatsApp(customer!.whatsapp || customer!.mobile, text);
   await audit(v.user.id, "whatsapp.catalogue", "Catalogue", id, { customerId: customer!.id, sent: r.sent });
   if (r.sent) go(id, `Sent to ${customer!.name} on WhatsApp.`, "ok", "share");
-  redirect(r.link);
+  else redirect(r.link);
 }

@@ -70,3 +70,15 @@ export function csvCell(v: unknown): string {
 export function toCsv(columns: string[], rows: unknown[][]): string {
   return "﻿" + [columns, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
+
+/** Parse a `<input type="datetime-local">` / date value entered in IST. */
+export function parseIstLocal(v: unknown): Date | null {
+  const s = String(v ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/.test(s)) return null;
+  const d = new Date(s.length === 10 ? `${s}T00:00:00+05:30` : `${s.length === 16 ? s + ":00" : s}+05:30`);
+  return isNaN(d.getTime()) ? null : d;
+}
+/** Format a Date for a datetime-local input in IST. */
+export function toIstLocal(d: Date | null | undefined): string {
+  return d ? new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16) : "";
+}

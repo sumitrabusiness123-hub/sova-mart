@@ -5,6 +5,10 @@ import { rs } from "./money";
 import { siteUrl, fmtDate } from "./utils";
 import { STATUS_LABEL } from "./orders";
 import { logError } from "./audit";
+import { orderToken } from "./order-access";
+
+/** Private order link that also works for guests (signed token). */
+export const orderLink = (o: Pick<Order, "number">) => siteUrl(`/order/${o.number}?t=${orderToken(o.number)}`);
 
 /** Digits only, with India's country code added to 10-digit numbers. */
 export function waNumber(n: string | null | undefined): string {
@@ -52,15 +56,15 @@ export function orderSummaryText(o: Order & { items: OrderItem[] }, heading = "N
 
 export async function statusMessage(o: Order) {
   const t = await getSetting("whatsapp");
-  return fill(t.statusTemplate, { name: o.contactName, number: o.number, status: STATUS_LABEL[o.status], link: siteUrl(`/order/${o.number}`), total: rs(o.grandTotal) });
+  return fill(t.statusTemplate, { name: o.contactName, number: o.number, status: STATUS_LABEL[o.status], link: orderLink(o), total: rs(o.grandTotal) });
 }
 export async function quoteMessage(o: Order) {
   const t = await getSetting("whatsapp");
-  return fill(t.quoteTemplate, { name: o.contactName, number: o.number, total: rs(o.grandTotal), validUntil: fmtDate(o.quoteValidUntil), link: siteUrl(`/order/${o.number}`) });
+  return fill(t.quoteTemplate, { name: o.contactName, number: o.number, total: rs(o.grandTotal), validUntil: fmtDate(o.quoteValidUntil), link: orderLink(o) });
 }
 export async function orderConfirmationMessage(o: Order) {
   const t = await getSetting("whatsapp");
-  return fill(t.orderTemplate, { name: o.contactName, number: o.number, total: rs(o.grandTotal), link: siteUrl(`/order/${o.number}`) });
+  return fill(t.orderTemplate, { name: o.contactName, number: o.number, total: rs(o.grandTotal), link: orderLink(o) });
 }
 
 export type SendResult = { sent: true; id: string } | { sent: false; reason: string; link: string };

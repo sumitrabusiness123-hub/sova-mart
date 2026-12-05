@@ -10,5 +10,5 @@ export const GET = handler(async (req: Request, { params }: { params: Promise<{ 
   if (!cat) throw new ApiError(404, "Catalogue not found.");
   const size = Math.min(1200, Math.max(120, parseInt(new URL(req.url).searchParams.get("size") || "512", 10) || 512));
   const png = await QRCode.toBuffer(siteUrl(`/c/${cat.slug}`), { width: size, margin: 2, color: { dark: "#2b3a67" } });
-  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Content-Disposition": `inline; filename="${cat.slug}-qr.png"` } });
+  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600", "Content-Disposition": `${new URL(req.url).searchParams.get("download") ? "attachment" : "inline"}; filename="${cat.slug}-qr.png"` } });
 });

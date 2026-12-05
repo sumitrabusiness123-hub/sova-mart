@@ -381,6 +381,50 @@ export async function convertQuotation(quoteId: string, userId: string | null) {
   });
 }
 
+/**
+ * Staff edit of order lines (qty / unit price / remove / add). Only before dispatch-time stock deduction.
+ * Reserved stock is released and re-reserved so the ledger stays exact.
+ */
+export async function editOrderItems(
+  orderId: string,
+  edits: { itemId: string; qty: number; unitPrice: number }[],
+  add: { variantId: string; qty: number; unitPrice?: number | null }[],
+  userId: string | null,
+) {
+  const o = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
+  if (o.stockDeducted) throw new Error("Stock has already been deducted for this order; record a return instead of editing items.");
+  if (["CANCELLED", "RETURNED", "DELIVERED", "DISPATCHED"].includes(o.status)) throw new Error("This order can no longer be edited.");
+  if (o.kind === "QUOTATION" && o.quoteStatus === "CONVERTED") throw new Error("This quotation was already converted.");
+  const wasReserved = o.stockReserved;
+  await prisma.$transaction(async (tx) => {
+    if (wasReserved) await releaseOrderStock(tx, orderId, userId);
+    for (const e of edits) {
+      const it = o.items.find((i) => i.id === e.itemId);
+      if (!it) continue;
+      if (e.qty <= 0) await tx.orderItem.delete({ where: { id: it.id } });
+      else await tx.orderItem.update({ where: { id: it.id }, data: { qty: e.qty, unitPrice: Math.max(0, e.unitPrice), priceRule: e.unitPrice !== it.unitPrice ? "Adjusted by staff" : it.priceRule } });
+    }
+    if (add.length) {
+      const variants = await tx.productVariant.findMany({ where: { id: { in: add.map((a) => a.variantId) } }, include: { product: true } });
+      for (const a of add) {
+        const v = variants.find((x) => x.id === a.variantId);
+        if (!v || a.qty <= 0) continue;
+        const list = (o.priceTier === "RETAIL" ? v.product.retailPrice : (({ WHOLESALE: v.product.wholesalePrice, DISTRIBUTOR: v.product.distributorPrice, DEALER: v.product.dealerPrice, RESELLER: v.product.resellerPrice }) as Record<string, number>)[o.priceTier] || v.product.wholesalePrice || v.product.retailPrice) + v.priceAdjust;
+        const unit = a.unitPrice != null && a.unitPrice > 0 ? a.unitPrice : list;
+        await tx.orderItem.create({
+          data: {
+            orderId, productId: v.productId, variantId: v.id, name: v.product.name, sku: v.sku, variantName: v.name === "Default" ? null : v.name,
+            hsnCode: v.product.hsnCode, gstRate: v.product.gstRate, qty: a.qty, listPrice: list, unitPrice: unit, costPrice: v.product.purchasePrice,
+            lineTotal: 0, priceRule: unit !== list ? "Adjusted by staff" : "Added by staff",
+          },
+        });
+      }
+    }
+    if (wasReserved) await reserveOrderStock(tx, orderId, userId);
+  });
+  return recalcOrderTotals(orderId);
+}
+
 /** Recalculate an order's totals after admin edits to item prices/quantities. */
 export async function recalcOrderTotals(orderId: string) {
   const commerce = await getSetting("commerce");
