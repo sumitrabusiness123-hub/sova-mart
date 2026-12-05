@@ -12,13 +12,29 @@
 |---|---|
 | Story, characters, storyboard, dialogue, VO, subtitles, audio plan, edit timeline, captions | ✅ Done (this folder) |
 | OpenMontage artifacts (`script.json`, `scene_plan.json`, `decision_log.json`) | ✅ Done (`openmontage/`, schema-validated) |
-| **Scene 7 brand reveal: rendered 9:16 + 16:9** (HyperFrames) | ✅ **Rendered**: `brand-reveal/renders/` |
-| Scenes 1–6 live-action footage (AI video generation) | ⛔ **Blocked**: no video, image, TTS or music provider is configured. See §13 |
-| Bengali VO / dialogue audio, music bed | ⛔ **Blocked**: no TTS or music provider is configured. See §13 |
-| Final 60 s master (9:16 + 16:9) | ⛔ **Not rendered**. Needs scenes 1–6 first |
+| **60 s illustrated film, 9:16 + 16:9, with original soundtrack and burned-in Bengali + English subtitles** | ✅ **Rendered**: `renders/` (see "The illustrated film" below) |
+| Scene 7 brand reveal on its own: 9:16 + 16:9 | ✅ Rendered: `brand-reveal/renders/` |
+| Ultra-realistic live-action version (AI video generation) | ⛔ **Blocked**: no video, image, TTS or music provider is configured. See §13 |
+| Spoken Bengali dialogue / VO | ⛔ **Blocked**: no Bengali TTS is configured. The film carries the lines as on-screen subtitles |
 
-OpenMontage preflight on the build machine found: video generation **0/35**, image generation **0/31**, TTS **0/19**, music **0/8**; composition **FFmpeg ✓ · HyperFrames ✓ · Remotion ✗**.
-OpenMontage's rule for motion-led work forbids a silent still-image/Ken Burns substitute, so the story scenes are delivered as production-ready prompts below. They have **not** been faked.
+### The illustrated film (what was actually rendered)
+With no AI video provider available, the full 60 s story was produced as a **hand-built illustrated (flat vector, storybook) animation**. It uses the same seven scenes, characters, props, colours and timings as this storyboard and was rendered with OpenMontage + HyperFrames:
+- `renders/a-small-gift-9x16.mp4`: 1080×1920, Reels / Shorts / FB Reels
+- `renders/a-small-gift-16x9.mp4`: 1920×1080, YouTube
+
+Picture: `film/build_film.py` (all art is SVG drawn in code; a 1600×1600 stage is cropped so the action stays safe in both ratios).
+Sound: `film/build_audio.py` is an **original score synthesised from scratch** (felt piano, strings, pizzicato, celesta, a light-percussion lift and the 4-note SOVA MART sonic logo D–F♯–A–D′), with street ambience, door bell, paper, crickets and toy-car sound effects on cue. No samples and no licensing needed. There is no spoken voice: the dialogue and VO lines appear as dual Bengali + English subtitles.
+
+Rebuild:
+```bash
+python3 film/build_film.py <out_dir> <assets_dir>
+```
+Then run `npx hyperframes render --quality high --output film.mp4` inside each workspace, then:
+```bash
+python3 film/build_audio.py soundtrack.wav
+```
+Finally mux the video with `soundtrack.wav` (AAC 320k, loudnorm −14 LUFS).
+`assets_dir` holds `gsap.min.js` and `fonts/` (Poppins 500/600/800 from `@fontsource/poppins`, Noto Sans Bengali 500/700 from `@fontsource/noto-sans-bengali`).
 
 > **Duration note.** The brief asks for 60 s, but its scene timings add up to 85 s. This plan compresses the same seven beats into **60 s**. An 85 s YouTube extended cut is possible with the brief's original timings (§11).
 
