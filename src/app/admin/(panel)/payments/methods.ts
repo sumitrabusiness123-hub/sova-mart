@@ -1,0 +1,1 @@
+export const PAYMENT_METHODS: [string, string][] = [["UPI", "UPI"], ["BANK_TRANSFER", "Bank transfer / NEFT / RTGS"], ["CASH", "Cash"], ["CHEQUE", "Cheque"], ["GATEWAY", "Payment gateway"], ["COD", "Cash on delivery"], ["CREDIT_NOTE", "Credit note / adjustment"]];
