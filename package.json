@@ -2,10 +2,11 @@
   "name": "sova-mart",
   "version": "1.0.0",
   "private": true,
-  "description": "Sova Mart – wholesale catalogue & B2B commerce platform",
+  "description": "Sova Mart \u2013 wholesale catalogue & B2B commerce platform",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "prisma generate && next build",
+    "build:hostinger": "prisma generate && ([ -z \"$DATABASE_URL\" ] || prisma migrate deploy) && ([ -z \"$DATABASE_URL\" ] || [ -z \"$SEED_ADMIN_EMAIL\" ] || tsx prisma/seed.ts) && next build",
     "start": "next start -p ${PORT:-3000}",
     "lint": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",

@@ -112,6 +112,25 @@ The CSRF check compares the request `Origin` with `Host` / `X-Forwarded-Host`. T
 
 Rate limiting uses the client IP from `X-Forwarded-For`. Expose the app **only** through the proxy: bind it to 127.0.0.1 or firewall port 3000.
 
+## Hostinger (Business / Cloud web hosting)
+
+The site runs as a Hostinger Node.js app. Hostinger web hosting has no PostgreSQL, so use an external database such as Neon or Supabase.
+
+1. **Build settings:**
+   - Framework: Next.js. Node: 22. Package manager: npm.
+   - Build script: **`build:hostinger`**.
+   - That script applies database migrations, and creates the first Super Admin when `SEED_ADMIN_EMAIL` is set, before `next build`. Every rebuild is safe, because both steps skip work already done.
+2. **Environment variables** go in hPanel → Websites → *site* → Node.js → Environment variables:
+   - `DATABASE_URL`
+   - `SITE_URL`
+   - `APP_SECRET`
+   - `UPLOAD_DIR`: an absolute path outside `public_html`, such as `/home/<user>/domains/<site>/uploads`, so uploads survive deploys.
+   - `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`. You can delete the password after the first build.
+   - Any optional integration keys.
+
+   After changing them, redeploy, because migrations run during the build.
+3. **Deploying:** Git auto-deploy from the `main` branch, or upload a source archive (`git archive --format=zip HEAD`) and start a build.
+
 ## 4. Updating
 
 ```bash
