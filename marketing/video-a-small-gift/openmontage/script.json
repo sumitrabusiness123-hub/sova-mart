@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "title": "A Small Gift, A Thousand Smiles",
+  "total_duration_seconds": 60,
+  "voice_performance": {
+    "performance_intent": "Warm Bengali storyteller; intimate, unhurried, emotionally honest.",
+    "pacing_profile": "cinematic",
+    "pause_policy": "Breath pauses at ellipses; half-second silence before the hug in s5.",
+    "sample_section_id": "s6-brand-message"
+  },
+  "sections": [
+    {
+      "id": "s1-hook",
+      "label": "Hook",
+      "text": "প্রতিটি শিশুর চোখে লুকিয়ে থাকে হাজারো স্বপ্ন।",
+      "start_seconds": 0,
+      "end_seconds": 6
+    },
+    {
+      "id": "s2-dream",
+      "label": "Dream",
+      "text": "[TUKU] মা, এই গাড়িটা আমার খুব পছন্দ!",
+      "start_seconds": 6,
+      "end_seconds": 14
+    },
+    {
+      "id": "s3-moment",
+      "label": "Moment",
+      "text": "[MALA] দেখি সোনা, চেষ্টা করব।",
+      "start_seconds": 14,
+      "end_seconds": 22
+    },
+    {
+      "id": "s4-surprise",
+      "label": "Surprise",
+      "text": "[HAREN-DA] তোমার জন্য একটা ছোট্ট সারপ্রাইজ!",
+      "start_seconds": 22,
+      "end_seconds": 34
+    },
+    {
+      "id": "s5-happiness",
+      "label": "Happiness",
+      "text": "[MALA] আপনাকে অনেক ধন্যবাদ!",
+      "start_seconds": 34,
+      "end_seconds": 46
+    },
+    {
+      "id": "s6-brand-message",
+      "label": "Brand Message",
+      "text": "উপহার শুধু জিনিস নয়, উপহার হলো ভালোবাসা, অনুভূতি আর হাজারো হাসির গল্প।",
+      "start_seconds": 46,
+      "end_seconds": 53
+    },
+    {
+      "id": "s7-brand-reveal",
+      "label": "Brand Reveal",
+      "text": "সোভা মার্ট — যেখানে প্রতিটি উপহারে ফোটে হাসি।",
+      "start_seconds": 53,
+      "end_seconds": 60
+    }
+  ]
+}
