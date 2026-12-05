@@ -12,7 +12,7 @@
 |---|---|
 | Story, characters, storyboard, dialogue, VO, subtitles, audio plan, edit timeline, captions | ✅ Done (this folder) |
 | OpenMontage artifacts (`script.json`, `scene_plan.json`, `decision_log.json`) | ✅ Done (`openmontage/`, schema-validated) |
-| **60 s illustrated film, 9:16 + 16:9, with original soundtrack and burned-in Bengali + English subtitles** | ✅ **Rendered**: `renders/` (see "The illustrated film" below) |
+| **60 s illustrated film, 9:16 + 16:9, with original soundtrack and burned-in Bengali + English subtitles** | ✅ **Rendered** (delivered as files, kept out of git because this repo auto-deploys to the live site); see "The illustrated film" below |
 | Scene 7 brand reveal on its own: 9:16 + 16:9 | ✅ Rendered: `brand-reveal/renders/` |
 | Ultra-realistic live-action version (AI video generation) | ⛔ **Blocked**: no video, image, TTS or music provider is configured. See §13 |
 | Spoken Bengali dialogue / VO | ⛔ **Blocked**: no Bengali TTS is configured. The film carries the lines as on-screen subtitles |
