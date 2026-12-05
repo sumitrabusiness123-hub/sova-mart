@@ -11,6 +11,7 @@ export async function rateLimit(key: string, limit: number, windowSec: number): 
   try {
     const row = await prisma.rateLimit.findUnique({ where: { key } });
     if (!row || row.resetAt < now) {
+      if (Math.random() < 0.01) void cleanupRateLimits().catch(() => {}); // occasional sweep of expired windows
       await prisma.rateLimit.upsert({ where: { key }, create: { key, count: 1, resetAt }, update: { count: 1, resetAt } });
       return true;
     }
