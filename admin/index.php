@@ -1,5 +1,5 @@
 <?php
-// SOVAMART admin panel: shop details, categories, enquiries, password.
+// SOVAMART admin panel: shop details, categories, videos, enquiries, password.
 require dirname(__DIR__) . '/lib.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
@@ -51,6 +51,20 @@ if ($post) {
         usort($cats, fn($x, $y) => $x['order'] <=> $y['order']);
         $c['categories'] = array_map(function ($x) { unset($x['order']); return $x; }, $cats);
         write_json('content.json', $c); $ok = 'Categories saved.';
+    } elseif ($a === 'vids') {
+        $vids = []; $bad = [];
+        foreach ($_POST['src'] ?? [] as $i => $src) {
+            $src = trim($src);
+            if ($src === '' || !empty($_POST['del'][$i])) continue;
+            $v = parse_video($src);
+            if (!$v) { $bad[] = $src; continue; }
+            $vids[] = $v + ['title' => trim(mb_substr($_POST['title'][$i] ?? '', 0, 80)), 'order' => (int)($_POST['order'][$i] ?? $i)];
+        }
+        usort($vids, fn($x, $y) => $x['order'] <=> $y['order']);
+        $c['videos'] = array_map(function ($x) { unset($x['order']); return $x; }, $vids);
+        write_json('content.json', $c);
+        if ($bad) $err = 'Not recognised (skipped): ' . implode(', ', array_map(fn($b) => mb_substr($b, 0, 60), $bad));
+        else $ok = 'Videos saved.';
     } elseif ($a === 'enq') {
         $id = $_POST['id'] ?? '';
         if (($_POST['do'] ?? '') === 'delete') $enq = array_values(array_filter($enq, fn($e) => $e['id'] !== $id));
@@ -77,7 +91,7 @@ $tab = $_GET['tab'] ?? 'enq';
 page('SOVAMART admin', function () use ($c, $enq, $tab) {
     $open = count(array_filter($enq, fn($e) => !$e['done']));
     echo '<nav>';
-    foreach (['enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Categories', 'pw' => 'Password'] as $k => $l)
+    foreach (['enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Categories', 'vids' => 'Videos', 'pw' => 'Password'] as $k => $l)
         echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
     echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
 
@@ -102,6 +116,21 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
                 . '</fieldset>';
         }
         echo form('cats', $rows . '<button>Save categories</button>');
+    } elseif ($tab === 'vids') {
+        echo '<p class="muted">Show your CapCut videos on the website. In each box paste a YouTube / YouTube Shorts link, an Instagram reel link, '
+            . 'or the file name of an MP4 you put in the <code>assets/videos/</code> folder of the GitHub repo (e.g. <code>diwali-decor.mp4</code>). '
+            . 'Vertical (9:16) videos look best. The section stays hidden while the list is empty.</p>';
+        $rows = '';
+        foreach (array_merge($c['videos'] ?? [], [['type' => '', 'id' => '', 'title' => '']]) as $i => $x) {
+            $new = $x['id'] === '';
+            $rows .= '<fieldset><legend>' . ($new ? 'Add new video' : h($x['title'] !== '' ? $x['title'] : 'Video ' . ($i + 1))) . '</legend>'
+                . '<label>Link or file name<input name="src[]" value="' . h($new ? '' : video_src($x)) . '"></label>'
+                . '<div class="row"><label>Title (optional)<input name="title[]" value="' . h($x['title']) . '"></label>'
+                . '<label>Order<input type="number" name="order[]" value="' . $i . '" class="sm"></label></div>'
+                . ($new ? '' : '<label class="chk"><input type="checkbox" name="del[' . $i . ']" value="1"> Remove this video</label>')
+                . '</fieldset>';
+        }
+        echo form('vids', $rows . '<button>Save videos</button>');
     } elseif ($tab === 'pw') {
         echo form('pw', pw('old', 'Current password') . pw('p', 'New password') . pw('p2', 'Repeat new password') . '<button>Change password</button>');
     } else {
@@ -120,6 +149,17 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
 }, $err, $ok);
 
 // ---- Helpers ----
+// Turn a pasted link / file name into ['type' => yt|ig|file, 'id' => ...], or null if not recognised.
+function parse_video(string $s): ?array {
+    if (preg_match('~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})~i', $s, $m)) return ['type' => 'yt', 'id' => $m[1]];
+    if (preg_match('~^(?:https?://)?(?:www\.)?instagram\.com/(?:[\w.]+/)?(?:reels?|p)/([\w-]{5,40})~i', $s, $m)) return ['type' => 'ig', 'id' => $m[1]];
+    $f = preg_replace('~^/?(?:assets/videos/)~', '', $s);
+    if (preg_match('/^[\w.-]+\.(mp4|webm)$/i', $f) && !str_contains($f, '..')) return ['type' => 'file', 'id' => $f];
+    return null;
+}
+function video_src(array $v): string {
+    return ['yt' => 'https://youtu.be/', 'ig' => 'https://www.instagram.com/reel/', 'file' => ''][$v['type']] . $v['id'];
+}
 function form($a, $inner, $inline = false) {
     return '<form method="post"' . ($inline ? ' class="inline"' : '') . '><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="' . $a . '">' . $inner . '</form>';
 }
@@ -133,7 +173,7 @@ body{margin:0;font-family:system-ui,sans-serif;background:#fffdf8;color:#22263a}
 h1{color:#2b3a67;font-size:1.4rem}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;align-items:center}
 nav a{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #ece6da;color:#22263a;text-decoration:none;font-weight:600;font-size:.9rem}
 nav a.on{background:#2b3a67;color:#fff}form{display:grid;gap:12px}form.inline{display:inline}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
-input,select{font:inherit;padding:10px;border:1px solid #cfc8ba;border-radius:10px;background:#fff}input[type=color]{padding:2px;height:42px;width:60px}
+code{background:#f3efe6;padding:1px 5px;border-radius:5px}input,select{font:inherit;padding:10px;border:1px solid #cfc8ba;border-radius:10px;background:#fff}input[type=color]{padding:2px;height:42px;width:60px}
 .sm{width:70px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.chk{display:flex;gap:6px;align-items:center;font-weight:400}
 button{font:inherit;font-weight:700;background:#2b3a67;color:#fff;border:0;border-radius:999px;padding:12px 20px;cursor:pointer}
 button.link{background:none;color:#2b3a67;padding:4px 0;text-decoration:underline}.danger{color:#c0392b!important}
