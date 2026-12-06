@@ -27,6 +27,50 @@ function content(): array {
 }
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
+// Read-modify-write a data file under an exclusive lock, so two requests at the same
+// moment (two orders, two leads) cannot overwrite each other's changes.
+function update_json(string $name, $default, callable $fn) {
+    $lock = fopen(data_path($name . '.lock'), 'c');
+    flock($lock, LOCK_EX);
+    try {
+        $data = read_json($name, $default);
+        $result = $fn($data);
+        write_json($name, $data);
+        return $result;
+    } finally { flock($lock, LOCK_UN); fclose($lock); }
+}
+// The site sits behind Hostinger's CDN. REMOTE_ADDR may be the CDN, so the first
+// X-Forwarded-For hop is added to the key: real visitors are told apart, and a spoofed
+// header only creates a new bucket (rate limits keep a global cap as well).
+function client_key(): string {
+    $fwd = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0]);
+    return hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . substr($fwd, 0, 45));
+}
+// Counts hits for $bucket; returns false when the per-client or global limit is reached.
+function rate_ok(string $bucket, int $perClient, int $global, int $window = 3600): bool {
+    $key = client_key(); $now = time();
+    return update_json("rl-$bucket.json", [], function (&$rl) use ($key, $now, $perClient, $global, $window) {
+        $rl = array_values(array_filter($rl, fn($e) => $e[1] > $now - $window));
+        $mine = count(array_filter($rl, fn($e) => $e[0] === $key));
+        if ($mine >= $perClient || count($rl) >= $global) return false;
+        $rl[] = [$key, $now];
+        return true;
+    });
+}
+// JSON endpoints only accept same-origin requests with a JSON body (blocks cross-site form posts).
+function require_same_origin_json(): void {
+    $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $ct = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
+    $sameOrigin = $origin === '' ? in_array($site, ['', 'same-origin', 'none'], true)
+        : (parse_url($origin, PHP_URL_HOST) === preg_replace('/:\d+$/', '', $host));
+    if (!$sameOrigin || !str_starts_with($ct, 'application/json')) {
+        http_response_code(403); header('Content-Type: application/json');
+        echo '{"ok":false,"error":"Request blocked."}'; exit;
+    }
+}
+
 // ---------------- Catalogue (QuickSell-style storefront) ----------------
 function catalogues(): array {
     $c = read_json('catalogues.json', null);
@@ -60,13 +104,19 @@ function visitor(): ?array {
     [$b, $sig] = explode('.', $raw, 2);
     if (!hash_equals(hash_hmac('sha256', $b, secret()), $sig)) return null;
     $v = json_decode(base64_decode(strtr($b, '-_', '+/')), true);
-    return is_array($v) && !empty($v['phone']) ? $v : null;
+    if (!is_array($v) || empty($v['phone'])) return null;
+    // With OTP switched on, only numbers confirmed by SMS count.
+    return otp_conf() && empty($v['ver']) ? null : $v;
 }
 function set_visitor(array $v): void {
     $b = rtrim(strtr(base64_encode(json_encode($v, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
     setcookie('sm_v', $b . '.' . hash_hmac('sha256', $b, secret()), [
         'expires' => time() + 86400 * 365, 'path' => '/', 'httponly' => true,
-        'secure' => !empty($_SERVER['HTTPS']), 'samesite' => 'Lax']);
+        'secure' => is_https(), 'samesite' => 'Lax']);
+}
+function is_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
 }
 function clean_phone(string $cc, string $num): ?string {
     $cc = preg_replace('/\D/', '', $cc); $num = preg_replace('/\D/', '', $num);
@@ -75,6 +125,56 @@ function clean_phone(string $cc, string $num): ?string {
     if (strlen($num) < 7 || strlen($num) > 12) return null;
     return '+' . $cc . $num;
 }
+// ---------- SMS OTP (Firebase Phone Auth) ----------
+// The owner enters the Firebase web config in admin → OTP. These values are public (they are sent to
+// every browser); security comes from checking Google's signature on the ID token below.
+function otp_conf(): ?array {
+    static $c = false;
+    if ($c === false) {
+        $c = read_json('otp.json', null);
+        if (!is_array($c) || empty($c['on']) || !preg_match('/^[a-z0-9-]{4,40}$/', $c['projectId'] ?? '')
+            || !preg_match('/^[A-Za-z0-9_-]{20,60}$/', $c['apiKey'] ?? '') || !preg_match('/^[a-z0-9.-]{4,100}$/', $c['authDomain'] ?? '')) $c = null;
+    }
+    return $c;
+}
+function b64url_dec(string $s): string { return (string)base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
+// Google's public certificates for Firebase ID tokens, cached for as long as Google allows.
+function firebase_certs(): array {
+    if ($f = getenv('SOVAMART_FIREBASE_CERTS')) return json_decode((string)@file_get_contents($f), true) ?: []; // tests only
+    $cache = read_json('firebase-certs.json', null);
+    if ($cache && ($cache['exp'] ?? 0) > time()) return $cache['certs'];
+    $ch = curl_init('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+    $maxAge = 3600;
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_HEADERFUNCTION => function ($c, $line) use (&$maxAge) {
+        if (preg_match('/max-age=(\d+)/i', $line, $m)) $maxAge = max(300, min(86400, (int)$m[1]));
+        return strlen($line);
+    }]);
+    $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $certs = $code === 200 ? json_decode((string)$body, true) : null;
+    if (!is_array($certs) || !$certs) return $cache['certs'] ?? [];
+    write_json('firebase-certs.json', ['exp' => time() + $maxAge, 'certs' => $certs]);
+    return $certs;
+}
+// Checks a Firebase ID token and returns the verified phone number (E.164), or null.
+function firebase_phone(string $jwt): ?string {
+    $conf = otp_conf(); if (!$conf || strlen($jwt) > 4096) return null;
+    $parts = explode('.', $jwt); if (count($parts) !== 3) return null;
+    [$h, $c, $s] = $parts;
+    $head = json_decode(b64url_dec($h), true); $claims = json_decode(b64url_dec($c), true);
+    if (!is_array($head) || !is_array($claims) || ($head['alg'] ?? '') !== 'RS256') return null;
+    $pem = firebase_certs()[$head['kid'] ?? ''] ?? null;
+    if (!$pem || openssl_verify("$h.$c", b64url_dec($s), $pem, OPENSSL_ALGO_SHA256) !== 1) return null;
+    $pid = $conf['projectId']; $now = time();
+    if (($claims['aud'] ?? '') !== $pid || ($claims['iss'] ?? '') !== "https://securetoken.google.com/$pid") return null;
+    if (empty($claims['sub']) || (int)($claims['exp'] ?? 0) < $now || (int)($claims['iat'] ?? PHP_INT_MAX) > $now + 300) return null;
+    $auth = (int)($claims['auth_time'] ?? 0);
+    if ($auth > $now + 300 || $now - $auth > 900) return null; // the code must have been entered in the last 15 minutes
+    $ph = (string)($claims['phone_number'] ?? '');
+    foreach (['91', '977', '975', '880'] as $cc)
+        if (str_starts_with($ph, '+' . $cc)) return clean_phone($cc, substr($ph, strlen($cc) + 1));
+    return null;
+}
+
 // A product is visible if it is in at least one open catalogue, or the visitor passed the phone gate.
 function visible_ids(?array $vis): array {
     $open = []; foreach (catalogues() as $c) if (empty($c['hidden']) && ($vis || empty($c['gated']))) $open[$c['id']] = true;
@@ -92,8 +192,10 @@ function public_product(array $p): array {
 }
 // Save an uploaded photo as 400px and 1000px versions (WebP when the server supports it).
 function save_image(string $tmp): ?string {
+    if (!is_file($tmp) || filesize($tmp) > 10 * 1024 * 1024) return null; // 10 MB max
     $info = @getimagesize($tmp);
     if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) return null;
+    if ($info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 40000000) return null; // max 40 MP (memory safety)
     $src = @imagecreatefromstring(file_get_contents($tmp));
     if (!$src) return null;
     $dir = data_path('img'); if (!is_dir($dir)) mkdir($dir, 0750, true);
@@ -113,4 +215,10 @@ function save_image(string $tmp): ?string {
 function delete_image(string $f): void {
     if (!preg_match('/^([0-9a-f]{16})\.(webp|jpg)$/', $f, $m)) return;
     foreach ([400, 1000] as $w) @unlink(data_path("img/{$m[1]}_$w.{$m[2]}"));
+}
+
+// Audit log of admin actions (who/what/when), kept outside the web root. No passwords are logged.
+function admin_log(string $what): void {
+    $row = ['t' => date('c'), 'what' => mb_substr($what, 0, 200), 'ip' => substr(client_key(), 0, 12)];
+    update_json('audit-log.json', [], function (&$log) use ($row) { array_unshift($log, $row); $log = array_slice($log, 0, 2000); });
 }
