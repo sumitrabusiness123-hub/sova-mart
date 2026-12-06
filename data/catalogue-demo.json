@@ -1,0 +1,528 @@
+{
+ "catalogues": [
+  {
+   "id": "c01",
+   "title": "Toys below ₹200",
+   "slug": "toys-below-200",
+   "gated": false,
+   "hidden": false,
+   "order": 0,
+   "cover": null
+  },
+  {
+   "id": "c02",
+   "title": "Toys ₹200 – ₹500",
+   "slug": "toys-200-500",
+   "gated": false,
+   "hidden": false,
+   "order": 1,
+   "cover": null
+  },
+  {
+   "id": "c03",
+   "title": "Toys ₹500 – ₹1000",
+   "slug": "toys-500-1000",
+   "gated": true,
+   "hidden": false,
+   "order": 2,
+   "cover": null
+  },
+  {
+   "id": "c04",
+   "title": "Toys above ₹1000",
+   "slug": "toys-above-1000",
+   "gated": true,
+   "hidden": false,
+   "order": 3,
+   "cover": null
+  },
+  {
+   "id": "c05",
+   "title": "Remote control toys",
+   "slug": "remote-control-toys",
+   "gated": true,
+   "hidden": false,
+   "order": 4,
+   "cover": null
+  },
+  {
+   "id": "c06",
+   "title": "Die-cast cars",
+   "slug": "die-cast-cars",
+   "gated": false,
+   "hidden": false,
+   "order": 5,
+   "cover": null
+  },
+  {
+   "id": "c07",
+   "title": "Dolls & soft toys",
+   "slug": "dolls-soft-toys",
+   "gated": false,
+   "hidden": false,
+   "order": 6,
+   "cover": null
+  },
+  {
+   "id": "c08",
+   "title": "Action figures & sets",
+   "slug": "action-figures-sets",
+   "gated": false,
+   "hidden": false,
+   "order": 7,
+   "cover": null
+  },
+  {
+   "id": "c09",
+   "title": "Musical & light toys",
+   "slug": "musical-light-toys",
+   "gated": false,
+   "hidden": false,
+   "order": 8,
+   "cover": null
+  },
+  {
+   "id": "c10",
+   "title": "Learning & puzzles",
+   "slug": "learning-puzzles",
+   "gated": false,
+   "hidden": false,
+   "order": 9,
+   "cover": null
+  },
+  {
+   "id": "c11",
+   "title": "Gifts & party supplies",
+   "slug": "gifts-party-supplies",
+   "gated": false,
+   "hidden": false,
+   "order": 10,
+   "cover": null
+  }
+ ],
+ "products": [
+  {
+   "id": "d001",
+   "name": "Pull-back racing car",
+   "price": 99,
+   "mrp": 149,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🏎️:#ffd6d6",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c01",
+    "c06"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d002",
+   "name": "Mini bubble wand set",
+   "price": 59,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🫧:#d6f0ff"
+   ],
+   "cats": [
+    "c01",
+    "c11"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d003",
+   "name": "Squeezy duck (pack of 3)",
+   "price": 120,
+   "mrp": 180,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🦆:#fff1c9"
+   ],
+   "cats": [
+    "c01",
+    "c07"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d004",
+   "name": "Spinning top with launcher",
+   "price": 149,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🌀:#e3ffd6"
+   ],
+   "cats": [
+    "c01",
+    "c08"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d005",
+   "name": "Light-up yo-yo",
+   "price": 79,
+   "mrp": 99,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🪀:#eadcff",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c01",
+    "c09"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d006",
+   "name": "Alphabet jigsaw puzzle",
+   "price": 180,
+   "mrp": 250,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🔤:#d6f0ff"
+   ],
+   "cats": [
+    "c01",
+    "c10"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d007",
+   "name": "Teddy bear, 30 cm",
+   "price": 349,
+   "mrp": 499,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🧸:#ffe0cc"
+   ],
+   "cats": [
+    "c02",
+    "c07"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d008",
+   "name": "Die-cast city bus",
+   "price": 299,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚌:#fff1c9"
+   ],
+   "cats": [
+    "c02",
+    "c06"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d009",
+   "name": "Musical guitar with lights",
+   "price": 449,
+   "mrp": 599,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🎸:#ffd6e0",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c02",
+    "c09"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d010",
+   "name": "Dinosaur figure set (6 pcs)",
+   "price": 399,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🦖:#e3ffd6"
+   ],
+   "cats": [
+    "c02",
+    "c08"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d011",
+   "name": "Birthday party pack",
+   "price": 249,
+   "mrp": 349,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "out",
+   "imgs": [
+    "demo:🎈:#eadcff"
+   ],
+   "cats": [
+    "c02",
+    "c11"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d012",
+   "name": "Wooden shape sorter",
+   "price": 329,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🔺:#ffe0cc"
+   ],
+   "cats": [
+    "c02",
+    "c10"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d013",
+   "name": "Fashion doll with outfits",
+   "price": 749,
+   "mrp": 999,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:👗:#ffd6e0",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c03",
+    "c07"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d014",
+   "name": "Train set with tracks",
+   "price": 899,
+   "mrp": 1199,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚂:#d6f0ff"
+   ],
+   "cats": [
+    "c03",
+    "c05"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d015",
+   "name": "Robot with sound and lights",
+   "price": 649,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🤖:#e3ffd6"
+   ],
+   "cats": [
+    "c03",
+    "c09"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d016",
+   "name": "Kitchen play set",
+   "price": 799,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🍳:#fff1c9"
+   ],
+   "cats": [
+    "c03",
+    "c11"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d017",
+   "name": "Building blocks (120 pcs)",
+   "price": 599,
+   "mrp": 799,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🧱:#ffd6d6",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c03",
+    "c10"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d018",
+   "name": "RC stunt car, rechargeable",
+   "price": 1299,
+   "mrp": 1799,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚙:#d6f0ff"
+   ],
+   "cats": [
+    "c04",
+    "c05"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d019",
+   "name": "RC helicopter",
+   "price": 1499,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚁:#eadcff"
+   ],
+   "cats": [
+    "c04",
+    "c05"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d020",
+   "name": "Kids ride-on bike",
+   "price": 2499,
+   "mrp": 3200,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🛵:#ffe0cc"
+   ],
+   "cats": [
+    "c04",
+    "c11"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d021",
+   "name": "Giant teddy bear, 90 cm",
+   "price": 1599,
+   "mrp": 2199,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🐻:#ffd6e0",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c04",
+    "c07"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d022",
+   "name": "Die-cast truck set (4 pcs)",
+   "price": 549,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚚:#fff1c9"
+   ],
+   "cats": [
+    "c03",
+    "c06"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d023",
+   "name": "Superhero action figure",
+   "price": 199,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🦸:#ffd6d6"
+   ],
+   "cats": [
+    "c01",
+    "c08"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d024",
+   "name": "Electronic keyboard, 32 keys",
+   "price": 1199,
+   "mrp": 1499,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🎹:#d6f0ff"
+   ],
+   "cats": [
+    "c04",
+    "c09"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d025",
+   "name": "Magnetic drawing board",
+   "price": 189,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:✏️:#e3ffd6",
+    "demo:🎁:#ffffff"
+   ],
+   "cats": [
+    "c01",
+    "c10"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  },
+  {
+   "id": "d026",
+   "name": "RC boat for pools",
+   "price": 999,
+   "mrp": 0,
+   "desc": "Demo product. Replace it with your own photo, price and details from the admin panel.",
+   "stock": "in",
+   "imgs": [
+    "demo:🚤:#d6f0ff"
+   ],
+   "cats": [
+    "c03",
+    "c05"
+   ],
+   "created": "2026-12-06T00:00:00+05:30"
+  }
+ ]
+}
