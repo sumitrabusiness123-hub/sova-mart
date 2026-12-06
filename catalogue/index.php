@@ -1,0 +1,168 @@
+<?php
+// Online catalogue: server renders the page shell + the first view, app.js takes over.
+require dirname(__DIR__) . '/lib.php';
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+
+$shop = content()['shop'];
+$products = products();
+$counts = []; $covers = [];
+foreach ($products as $p) foreach ($p['cats'] ?? [] as $cid) {
+    $counts[$cid] = ($counts[$cid] ?? 0) + 1;
+    if (!isset($covers[$cid]) && !empty($p['imgs'])) $covers[$cid] = $p['imgs'][0];
+}
+$byId = []; foreach ($products as $p) $byId[$p['id']] = $p;
+$cats = [];
+foreach (catalogues() as $c) {
+    if (!empty($c['hidden'])) continue;
+    $cover = $c['cover'] && isset($byId[$c['cover']]['imgs'][0]) ? $byId[$c['cover']]['imgs'][0] : ($covers[$c['id']] ?? null);
+    $cats[] = ['title' => $c['title'], 'slug' => $c['slug'], 'gated' => !empty($c['gated']),
+        'count' => $counts[$c['id']] ?? 0, 'cover' => $cover ? img_url($cover) : null];
+}
+$vis = visitor();
+$boot = ['shop' => ['name' => 'SOVAMART', 'phone' => $shop['phone'] ?? '', 'whatsapp' => $shop['whatsapp'] ?? '',
+    'address' => $shop['address'] ?? '', 'email' => $shop['email'] ?? '', 'hours' => $shop['hours'] ?? ''],
+    'catalogues' => $cats, 'me' => $vis ? ['phone' => $vis['phone'], 'name' => $vis['name'] ?? ''] : null];
+
+$current = null;
+foreach ($cats as $c) if ($c['slug'] === ($_GET['c'] ?? '')) $current = $c;
+$title = $current ? $current['title'] . ' – SOVAMART catalogue' : 'SOVAMART catalogue – toys & gifts, Dhupguri';
+$desc = $current ? $current['count'] . ' items in ' . $current['title'] . '. Add to your list and order on WhatsApp from Sova Mart, Dhupguri.'
+    : 'Browse Sova Mart\'s toy and gift catalogues, add items to your list and send your order on WhatsApp.';
+// Canonical URL on whichever domain serves the site (only well-formed host names are trusted).
+$host = preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $_SERVER['HTTP_HOST'] ?? '') ? strtolower($_SERVER['HTTP_HOST']) : 'www.sovamart.in';
+$canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($current['slug']) : '');
+?><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= h($title) ?></title>
+<meta name="description" content="<?= h($desc) ?>">
+<link rel="canonical" href="<?= h($canon) ?>">
+<meta property="og:title" content="<?= h($title) ?>">
+<meta property="og:description" content="<?= h($desc) ?>">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1f262b">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/catalogue/app.css?v=1">
+<script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script src="/catalogue/app.js?v=1" defer></script>
+</head>
+<body>
+<header class="bar" id="bar" hidden>
+  <button class="icon-btn" id="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+  <div class="bar-title"><b id="bar-title"></b><small id="bar-sub"></small></div>
+  <form id="bar-search" class="bar-search" hidden role="search"><input id="bar-q" type="search" placeholder="Search for products" aria-label="Search for products" enterkeyhint="search"></form>
+  <button class="icon-btn" id="bar-search-btn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button class="icon-btn list-btn" data-open-list aria-label="My list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 2 2 2 2 0 0 0-2-2zM1 2v2h2l3.6 7.6L5.2 14A2 2 0 0 0 7 17h12v-2H7.4a.2.2 0 0 1-.2-.2v-.1l.9-1.7h7.4a2 2 0 0 0 1.8-1l3.6-6.5A1 1 0 0 0 20 4H5.2l-.9-2zm16 16a2 2 0 1 0 2 2 2 2 0 0 0-2-2z"/></svg><span class="badge" hidden>0</span></button>
+</header>
+
+<main id="app">
+  <section id="home">
+    <div class="company">
+      <a href="/" class="logo" aria-label="Sova Mart website"><img src="/assets/favicon.svg" alt="" width="72" height="72"></a>
+      <h1>SOVAMART</h1>
+      <p><?= count($cats) ?> catalogues</p>
+    </div>
+    <form class="search" id="search" role="search" action="/catalogue/">
+      <input name="q" id="q" type="search" placeholder="Search for products" aria-label="Search for products" autocomplete="off" enterkeyhint="search">
+      <button aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </form>
+    <div class="cat-grid" id="cat-grid">
+      <?php foreach ($cats as $c): ?>
+      <a class="cat-tile" href="/catalogue/?c=<?= h(rawurlencode($c['slug'])) ?>" data-slug="<?= h($c['slug']) ?>">
+        <span class="cat-img"><?php if ($c['cover'] && !str_starts_with($c['cover'], 'demo:')): ?><img src="<?= h($c['cover']) ?>" alt="" loading="lazy"><?php endif; ?></span>
+        <span class="cat-cap"><b><?= h($c['title']) ?></b><span><?= (int)$c['count'] ?> item<?= $c['count'] == 1 ? '' : 's' ?></span></span>
+      </a>
+      <?php endforeach; ?>
+    </div>
+    <section class="contact" aria-label="Contact Sova Mart">
+      <img src="/assets/favicon.svg" alt="" width="48" height="48">
+      <div><b>SOVAMART</b><span><?= h($shop['address'] ?? '') ?></span></div>
+      <div class="contact-actions">
+        <a class="pill" href="tel:<?= h(preg_replace('/[^\d+]/', '', $shop['phone'] ?? '')) ?>">Call</a>
+        <a class="pill wa" href="https://wa.me/<?= h($shop['whatsapp'] ?? '') ?>" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </section>
+  </section>
+
+  <section id="list-view" hidden>
+    <div class="locked-grid" id="locked-grid" hidden aria-hidden="true"></div>
+    <div class="prod-grid" id="prod-grid"></div>
+    <p class="empty" id="empty" hidden></p>
+    <div class="loader" id="loader" hidden><span></span></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="/">Sova Mart website</a> · <a href="/#visit">Visit us</a> · © <?= date('Y') ?> Sova Mart, Dhupguri
+</footer>
+
+<button class="order-bar" id="order-bar" data-open-list hidden><span id="order-bar-text"></span><b>Review list →</b></button>
+
+<!-- Phone gate -->
+<div class="overlay" id="gate" hidden>
+  <form class="sheet gate" id="gate-form" novalidate>
+    <img class="gate-logo" src="/assets/favicon.svg" alt="" width="64" height="64">
+    <h2>SOVAMART</h2>
+    <p>Enter your phone number to view this catalogue</p>
+    <div class="phone">
+      <select name="cc" aria-label="Country code"><option value="91">🇮🇳 +91</option><option value="977">🇳🇵 +977</option><option value="975">🇧🇹 +975</option><option value="880">🇧🇩 +880</option></select>
+      <input name="phone" type="tel" inputmode="numeric" placeholder="Type phone" aria-label="Phone number" autocomplete="tel-national" required>
+    </div>
+    <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+    <p class="err" role="alert"></p>
+    <button class="btn-primary">START <span aria-hidden="true">→</span></button>
+  </form>
+</div>
+
+<!-- Product detail -->
+<div class="overlay" id="pd" hidden>
+  <div class="sheet pd" role="dialog" aria-modal="true" aria-labelledby="pd-name">
+    <button class="close" data-close aria-label="Close">×</button>
+    <div class="pd-media" id="pd-media"></div>
+    <div class="pd-dots" id="pd-dots"></div>
+    <div class="pd-body">
+      <h2 id="pd-name"></h2>
+      <p class="price" id="pd-price"></p>
+      <p class="pd-desc" id="pd-desc"></p>
+      <div id="pd-action"></div>
+    </div>
+  </div>
+</div>
+
+<!-- My list / checkout -->
+<div class="overlay" id="review" hidden>
+  <div class="sheet review" role="dialog" aria-modal="true" aria-labelledby="review-h">
+    <button class="close" data-close aria-label="Close">×</button>
+    <h2 id="review-h">My list</h2>
+    <div id="review-lines"></div>
+    <p class="review-total" id="review-total"></p>
+    <form id="checkout" novalidate>
+      <label>Your name<input name="name" required autocomplete="name"></label>
+      <label class="ph">Mobile number
+        <span class="phone"><select name="cc" aria-label="Country code"><option value="91">+91</option><option value="977">+977</option><option value="975">+975</option><option value="880">+880</option></select>
+        <input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national"></span></label>
+      <label>Note for the shop (optional)<textarea name="note" rows="2" placeholder="Delivery, colour, age…"></textarea></label>
+      <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <p class="err" role="alert"></p>
+      <button class="btn-primary wide">Send order on WhatsApp</button>
+    </form>
+  </div>
+</div>
+
+<!-- Order sent -->
+<div class="overlay" id="done" hidden>
+  <div class="sheet done" role="dialog" aria-modal="true" aria-labelledby="done-h">
+    <h2 id="done-h">Order saved ✓</h2>
+    <p id="done-text"></p>
+    <a class="btn-primary wide" id="done-wa" target="_blank" rel="noopener">Open WhatsApp again</a>
+    <button class="link" data-close>Continue shopping</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
