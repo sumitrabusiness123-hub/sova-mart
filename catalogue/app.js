@@ -19,7 +19,7 @@
     const url = API + "?" + new URLSearchParams(params);
     const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" } : { credentials: "same-origin" });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Something went wrong. Please try again.");
+    if (!r.ok) throw Object.assign(new Error(d.error || "Something went wrong. Please try again."), { status: r.status });
     return d;
   }
   let toastT;
@@ -44,7 +44,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     const open = $$(".overlay").filter((o) => !o.hidden && o.id !== "gate").pop();
-    if (open) closeOv(open.id); else if (!$("#gate").hidden) goBack();
+    if (open) closeOv(open.id); else if (!$("#gate").hidden) (gateDone ? cancelGate() : goBack());
   });
 
   // ---------- list (cart), kept in the browser ----------
@@ -179,8 +179,7 @@
   function lock(meta) {
     const g = $("#locked-grid"); g.textContent = ""; g.hidden = false;
     for (let i = 0; i < 10; i++) { const s = el("span"); media(meta.cover || "", s); g.append(s); }
-    $("#gate .err").textContent = "";
-    openOv("gate");
+    openGate(null);
   }
 
   async function openSearch(q) {
@@ -223,19 +222,79 @@
   }
   new IntersectionObserver((es) => es[0].isIntersecting && loadMore(), { rootMargin: "600px" }).observe($("#loader"));
 
-  // ---------- phone gate ----------
+  // ---------- phone gate (with SMS OTP through Firebase when the shop has switched it on) ----------
+  const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
+  let fb = null, confirmRes = null, gateDone = null;
+  async function firebase() {
+    if (!fb) {
+      const [app, a] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-auth.js")]);
+      const auth = a.getAuth(app.initializeApp(BOOT.otp));
+      auth.useDeviceLanguage();
+      fb = { auth, a, verifier: new a.RecaptchaVerifier(auth, "recaptcha", { size: "invisible" }) };
+    }
+    return fb;
+  }
+  function resetCaptcha() {
+    if (!fb) return;
+    try { fb.verifier.clear(); } catch { /* already cleared */ }
+    $("#recaptcha").textContent = "";
+    fb.verifier = new fb.a.RecaptchaVerifier(fb.auth, "recaptcha", { size: "invisible" });
+  }
+  const FB_ERR = { "auth/invalid-verification-code": "Wrong code. Please check the SMS and try again.",
+    "auth/code-expired": "The code has expired. Tap “Change number” to get a new one.",
+    "auth/too-many-requests": "Too many tries. Please wait a few minutes and try again.",
+    "auth/invalid-phone-number": "Please enter a valid mobile number.",
+    "auth/quota-exceeded": "SMS service is busy. Please try again later.",
+    "auth/network-request-failed": "No internet connection. Please try again." };
+  const otpErr = (x) => FB_ERR[x && x.code] || (x && x.status ? x.message : "Could not send or check the code. Please try again.");
+  function otpStep(on, phone) {
+    const f = $("#gate-form");
+    $("#otp-step").hidden = !on; $(".phone", f).hidden = on;
+    $("#gate-btn").firstChild.textContent = on ? "VERIFY " : "START ";
+    if (on) { $("#otp-sent").textContent = `We sent a 6-digit code by SMS to ${phone}.`; f.code.value = ""; f.code.focus(); }
+  }
+  $("#otp-change").onclick = () => { confirmRes = null; $("#gate .err").textContent = ""; otpStep(false); resetCaptcha(); };
+  // Ask for (and verify) the number before checkout; onDone runs once the number is confirmed.
+  function openGate(onDone) {
+    gateDone = onDone; $("#gate-cancel").hidden = !onDone; $("#gate .err").textContent = "";
+    $("#gate p:not(.err):not([id])").textContent = onDone ? "Verify your mobile number to send the order" : "Enter your phone number to view this catalogue";
+    openOv("gate");
+  }
+  function cancelGate() { gateDone = null; $("#gate-cancel").hidden = true; closeOv("gate"); }
+  $("#gate-cancel").onclick = cancelGate;
+
   $("#gate-form").onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, btn = $("button", f), err = $(".err", f);
+    const f = e.target, btn = $("#gate-btn"), err = $(".err", f);
     const digits = f.phone.value.replace(/\D/g, "");
-    if (f.cc.value === "91" ? !/^[6-9]\d{9}$/.test(digits) : digits.length < 7) { err.textContent = "Please enter a valid mobile number."; f.phone.focus(); return; }
+    if (!confirmRes && (f.cc.value === "91" ? !/^[6-9]\d{9}$/.test(digits) : digits.length < 7)) { err.textContent = "Please enter a valid mobile number."; f.phone.focus(); return; }
     btn.disabled = true; err.textContent = "";
     try {
-      const d = await api({ a: "identify" }, { cc: f.cc.value, phone: digits, catalogue: view.slug, website: f.website.value });
+      let body = { cc: f.cc.value, phone: digits, catalogue: view.slug, website: f.website.value };
+      if (BOOT.otp) {
+        const { auth, a, verifier } = await firebase();
+        if (!confirmRes) {
+          confirmRes = await a.signInWithPhoneNumber(auth, "+" + f.cc.value + digits, verifier);
+          otpStep(true, "+" + f.cc.value + " " + digits);
+          return;
+        }
+        const code = f.code.value.replace(/\D/g, "");
+        if (code.length !== 6) { err.textContent = "Please enter the 6-digit code from the SMS."; f.code.focus(); return; }
+        const cred = await confirmRes.confirm(code);
+        body = { idToken: await cred.user.getIdToken(), catalogue: view.slug, website: f.website.value };
+        a.signOut(auth).catch(() => {}); // the shop keeps its own signed cookie; no Firebase session is kept
+      }
+      const d = await api({ a: "identify" }, body);
+      confirmRes = null; otpStep(false);
       ME = { phone: d.phone, name: "" };
-      closeOv("gate"); $("#locked-grid").hidden = true;
+      $("#gate-cancel").hidden = true; closeOv("gate");
+      if (gateDone) { const cb = gateDone; gateDone = null; cb(); return; }
+      $("#locked-grid").hidden = true;
       view.next = 0; view.token++; await loadMore();
-    } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
+    } catch (x) {
+      err.textContent = BOOT.otp ? otpErr(x) : x.message;
+      if (BOOT.otp && !confirmRes) resetCaptcha();
+    } finally { btn.disabled = false; }
   };
 
   // ---------- review list + checkout ----------
@@ -243,7 +302,7 @@
     $("#order-bar").hidden = true;
     renderReview();
     const f = $("#checkout");
-    if (ME) { f.name.value = f.name.value || ME.name || ""; $(".ph", f).hidden = true; } else $(".ph", f).hidden = false;
+    if (ME) { f.name.value = f.name.value || ME.name || ""; $(".ph", f).hidden = true; } else $(".ph", f).hidden = !!BOOT.otp;
     openOv("review");
     // Refresh names and prices from the server; drop items that no longer exist.
     const ids = Object.keys(LIST);
@@ -286,6 +345,7 @@
     const f = e.target, btn = $("button", f), err = $(".err", f);
     const name = f.name.value.trim(), digits = f.phone.value.replace(/\D/g, "");
     if (!name) { err.textContent = "Please enter your name."; f.name.focus(); return; }
+    if (BOOT.otp && !ME) return openGate(() => { err.textContent = ""; toast("Number verified ✓ Now tap “Send order on WhatsApp”."); });
     if (!ME && (f.cc.value === "91" ? !/^[6-9]\d{9}$/.test(digits) : digits.length < 7)) { err.textContent = "Please enter a valid mobile number."; f.phone.focus(); return; }
     // Open the WhatsApp tab now (inside the click) so pop-up blockers allow it.
     const w = window.open("", "_blank");
@@ -304,7 +364,10 @@
       $("#done-text").textContent = `Your order ${d.no} (${money(d.total)}) has been saved.\nPlease press “Send” in WhatsApp so the shop receives it.`;
       $("#done-wa").href = url;
       openOv("done");
-    } catch (x) { if (w) w.close(); err.textContent = x.message; } finally { btn.disabled = false; }
+    } catch (x) {
+      if (w) w.close();
+      if (x.status === 401 && BOOT.otp) { ME = null; openGate(() => toast("Number verified ✓ Now tap “Send order on WhatsApp”.")); } else err.textContent = x.message;
+    } finally { btn.disabled = false; }
   };
 
   updateBadge();
