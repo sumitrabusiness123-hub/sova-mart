@@ -1,35 +1,75 @@
 <?php
 // SOVAMART admin panel: shop details, categories, enquiries, password.
 require dirname(__DIR__) . '/lib.php';
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
+session_name('sm_admin');
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => is_https(), 'path' => '/admin/']);
 session_start();
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 
+const IDLE_LIMIT = 4 * 3600;  // log out after 4 hours without activity
+const ABS_LIMIT = 24 * 3600;  // and always after 24 hours
 $auth = read_json('auth.json', null);
 $err = $ok = '';
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-if ($post && !hash_equals($_SESSION['csrf'], $_POST['csrf'] ?? '')) { http_response_code(400); exit('Bad request'); }
+if ($post && !hash_equals($_SESSION['csrf'], (string)($_POST['csrf'] ?? ''))) { http_response_code(400); exit('Bad request'); }
 $a = $_POST['a'] ?? '';
 
-// First run: owner sets the password. After that, setup is closed.
+// Browsers that logged in before get a signed "trusted device" cookie (tied to the current password).
+// They use their own attempt budget, so strangers who exhaust the shared limit cannot lock the owner out.
+function td_sig(array $auth): string { return hash_hmac('sha256', 'trusted-device|' . ($auth['v'] ?? ''), secret()); }
+function trusted_device(?array $auth): bool { return $auth && hash_equals(td_sig($auth), (string)($_COOKIE['sm_td'] ?? '')); }
+function admin_login(array $auth): void {
+    setcookie('sm_td', td_sig($auth), ['expires' => time() + 86400 * 180, 'path' => '/admin/', 'httponly' => true,
+        'secure' => is_https(), 'samesite' => 'Strict']);
+    session_regenerate_id(true);
+    $_SESSION = ['ok' => 1, 'v' => $auth['v'] ?? '', 'since' => time(), 'seen' => time(), 'csrf' => bin2hex(random_bytes(16))];
+    header('Location: ./'); exit;
+}
+
+// First run: setting the password needs the one-time setup code saved in sovamart-data/setup-code.txt
+// (outside the website folder), so a stranger who opens /admin/ first cannot take over the panel.
 if (!$auth) {
+    $code = read_json('setup-code.json', null);
+    if (!$code) { $code = ['code' => strtoupper(bin2hex(random_bytes(4)))]; write_json('setup-code.json', $code);
+        file_put_contents(data_path('setup-code.txt'), "SOVAMART admin setup code: {$code['code']}\n"); }
     if ($post && $a === 'setup') {
-        $p = $_POST['p'] ?? '';
-        if (strlen($p) < 10 || $p !== ($_POST['p2'] ?? '')) $err = 'Password must be at least 10 characters and match.';
-        else { write_json('auth.json', ['hash' => password_hash($p, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['ok'] = 1; header('Location: ./'); exit; }
+        $p = (string)($_POST['p'] ?? '');
+        if (!rate_ok('setup', 10, 50, 900)) $err = 'Too many attempts. Try again in 15 minutes.';
+        elseif (!hash_equals($code['code'], strtoupper(trim((string)($_POST['code'] ?? ''))))) $err = 'Wrong setup code.';
+        elseif (strlen($p) < 10 || $p !== ($_POST['p2'] ?? '')) $err = 'Password must be at least 10 characters and match.';
+        else {
+            $auth = ['hash' => password_hash($p, PASSWORD_DEFAULT), 'v' => bin2hex(random_bytes(8))];
+            write_json('auth.json', $auth); @unlink(data_path('setup-code.txt')); @unlink(data_path('setup-code.json'));
+            admin_login($auth);
+        }
     }
-    page('Set up admin', fn() => form('setup', '<p>Create the admin password (10+ characters).</p>' . pw('p', 'New password') . pw('p2', 'Repeat password') . '<button>Create</button>'), $err);
+    page('Set up admin', fn() => form('setup', '<p>Create the admin password (10+ characters).</p>'
+        . '<p class="muted">For safety you also need the <b>setup code</b>. Open Hostinger → File Manager → the <code>sovamart-data</code> folder (next to <code>public_html</code>) → <code>setup-code.txt</code>.</p>'
+        . '<label>Setup code<input name="code" required autocomplete="off"></label>'
+        . pw('p', 'New password') . pw('p2', 'Repeat password') . '<button>Create</button>'), $err);
 }
 if ($post && $a === 'login') {
-    $fails = read_json('fails.json', ['n' => 0, 't' => 0]);
-    if ($fails['n'] >= 5 && $fails['t'] > time() - 900) $err = 'Too many attempts. Try again in 15 minutes.';
-    elseif (password_verify($_POST['p'] ?? '', $auth['hash'])) { write_json('fails.json', ['n' => 0, 't' => 0]); session_regenerate_id(true); $_SESSION['ok'] = 1; header('Location: ./'); exit; }
-    else { write_json('fails.json', ['n' => $fails['n'] + 1, 't' => time()]); $err = 'Wrong password.'; }
+    // 5 wrong passwords per visitor and 30 for everyone per 15 minutes. A stranger can no longer
+    // lock the owner out by failing on purpose, and guessing stays slow.
+    $limited = trusted_device($auth) ? !rate_ok('login-td', 10, 60, 900) : !rate_ok('login', 5, 30, 900);
+    if ($limited) $err = 'Too many attempts. Try again in 15 minutes.';
+    elseif (password_verify((string)($_POST['p'] ?? ''), $auth['hash'])) {
+        if (password_needs_rehash($auth['hash'], PASSWORD_DEFAULT)) { $auth['hash'] = password_hash((string)$_POST['p'], PASSWORD_DEFAULT); write_json('auth.json', $auth); }
+        admin_log('Logged in'); admin_login($auth);
+    } else { usleep(400000); admin_log('Failed login'); $err = 'Wrong password.'; }
 }
-if ($a === 'logout' && $post) { session_destroy(); header('Location: ./'); exit; }
+if ($a === 'logout' && $post) { $_SESSION = []; session_destroy(); header('Location: ./'); exit; }
+// Sessions end after inactivity, after 24 h, or when the password is changed.
+if (!empty($_SESSION['ok']) && (time() - ($_SESSION['seen'] ?? 0) > IDLE_LIMIT || time() - ($_SESSION['since'] ?? 0) > ABS_LIMIT
+    || !hash_equals((string)($auth['v'] ?? ''), (string)($_SESSION['v'] ?? '')))) { $_SESSION = ['csrf' => bin2hex(random_bytes(16))]; $err = 'Please log in again.'; }
 if (empty($_SESSION['ok'])) page('Admin login', fn() => form('login', pw('p', 'Password') . '<button>Log in</button>'), $err);
+$_SESSION['seen'] = time();
 
 // ---- Logged in ----
 $c = content();
@@ -41,7 +81,7 @@ if ($post) {
     } elseif ($a === 'shop') {
         foreach (['address', 'phone', 'whatsapp', 'email', 'hours'] as $k) $c['shop'][$k] = trim(mb_substr($_POST[$k] ?? '', 0, 200));
         $c['shop']['whatsapp'] = preg_replace('/\D/', '', $c['shop']['whatsapp']);
-        write_json('content.json', $c); $ok = 'Shop details saved.';
+        write_json('content.json', $c); admin_log('Changed shop details'); $ok = 'Shop details saved.';
     } elseif ($a === 'cats') {
         $cats = [];
         foreach ($_POST['name'] ?? [] as $i => $n) {
@@ -53,17 +93,23 @@ if ($post) {
         }
         usort($cats, fn($x, $y) => $x['order'] <=> $y['order']);
         $c['categories'] = array_map(function ($x) { unset($x['order']); return $x; }, $cats);
-        write_json('content.json', $c); $ok = 'Categories saved.';
+        write_json('content.json', $c); admin_log('Changed home categories'); $ok = 'Categories saved.';
     } elseif ($a === 'enq') {
-        $id = $_POST['id'] ?? '';
-        if (($_POST['do'] ?? '') === 'delete') $enq = array_values(array_filter($enq, fn($e) => $e['id'] !== $id));
-        else foreach ($enq as &$e) if ($e['id'] === $id) $e['done'] = !$e['done'];
-        unset($e); write_json('enquiries.json', $enq); $ok = 'Enquiry updated.';
+        $id = (string)($_POST['id'] ?? ''); $del = ($_POST['do'] ?? '') === 'delete';
+        $enq = update_json('enquiries.json', [], function (&$list) use ($id, $del) {
+            if ($del) $list = array_values(array_filter($list, fn($e) => $e['id'] !== $id));
+            else foreach ($list as &$e) if ($e['id'] === $id) $e['done'] = !$e['done'];
+            unset($e); return $list;
+        });
+        admin_log(($del ? 'Deleted' : 'Changed status of') . ' an enquiry'); $ok = 'Enquiry updated.';
     } elseif ($a === 'pw') {
         $p = $_POST['p'] ?? '';
         if (!password_verify($_POST['old'] ?? '', $auth['hash'])) $err = 'Current password is wrong.';
         elseif (strlen($p) < 10 || $p !== ($_POST['p2'] ?? '')) $err = 'New password must be 10+ characters and match.';
-        else { write_json('auth.json', ['hash' => password_hash($p, PASSWORD_DEFAULT)]); $ok = 'Password changed.'; }
+        else { $auth = ['hash' => password_hash($p, PASSWORD_DEFAULT), 'v' => bin2hex(random_bytes(8))]; write_json('auth.json', $auth);
+            session_regenerate_id(true); $_SESSION['v'] = $auth['v'];
+            setcookie('sm_td', td_sig($auth), ['expires' => time() + 86400 * 180, 'path' => '/admin/', 'httponly' => true, 'secure' => is_https(), 'samesite' => 'Strict']);
+            admin_log('Changed admin password'); $ok = 'Password changed. Other devices are logged out.'; }
     }
 }
 if (in_array($_GET['csv'] ?? '', ['orders', 'leads'], true)) catalog_csv($_GET['csv']);
@@ -83,7 +129,7 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
     $newOrders = count(array_filter(read_json('orders.json', []), fn($o) => $o['status'] !== 'done'));
     echo '<nav>';
     foreach (['orders' => "Orders ($newOrders new)", 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
-        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Home categories', 'pw' => 'Password'] as $k => $l)
+        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Home categories', 'pw' => 'Password', 'log' => 'Activity log'] as $k => $l)
         echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
     echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
 
@@ -110,6 +156,10 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
                 . '</fieldset>';
         }
         echo form('cats', $rows . '<button>Save categories</button>');
+    } elseif ($tab === 'log') {
+        echo '<p class="muted">The last 2000 admin actions. The code identifies a device without storing its IP address.</p><table style="width:100%;font-size:.9rem">';
+        foreach (read_json('audit-log.json', []) as $r) echo '<tr><td>' . h(date('d M Y, H:i', strtotime($r['t']))) . '</td><td>' . h($r['what']) . '</td><td class="muted">' . h($r['ip']) . '</td></tr>';
+        echo '</table>';
     } elseif ($tab === 'pw') {
         echo form('pw', pw('old', 'Current password') . pw('p', 'New password') . pw('p2', 'Repeat new password') . '<button>Change password</button>');
     } else {
@@ -121,7 +171,7 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
                 . '</a> · <a href="' . h($wa) . '" target="_blank" rel="noopener">WhatsApp</a><br><small>' . h(date('d M Y, H:i', strtotime($e['time'])))
                 . ' · ' . h($e['item']) . '</small>' . ($e['msg'] !== '' ? '<p>' . nl2br(h($e['msg'])) . '</p>' : '')
                 . '<div class="row">' . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><button class="link">' . ($e['done'] ? 'Mark as new' : 'Mark as done') . '</button>', true)
-                . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" onclick="return confirm(\'Delete this enquiry?\')">Delete</button>', true)
+                . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" data-confirm="Delete this enquiry?">Delete</button>', true)
                 . '</div></div>';
         }
     }
@@ -135,7 +185,7 @@ function pw($n, $l) { return '<label>' . $l . '<input type="password" name="' . 
 function field($n, $l, $v) { return '<label>' . $l . '<input name="' . $n . '" value="' . h($v) . '"></label>'; }
 function page($title, $body, $err = '', $ok = '') {
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title><?= h($title) ?></title><link rel="icon" href="../assets/favicon.svg">
+<meta name="robots" content="noindex"><title><?= h($title) ?></title><link rel="icon" href="../assets/favicon.svg"><script src="admin.js" defer></script>
 <style>
 body{margin:0;font-family:system-ui,sans-serif;background:#fffdf8;color:#22263a}main{max-width:760px;margin:auto;padding:16px}
 h1{color:#2b3a67;font-size:1.4rem}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;align-items:center}
