@@ -34,8 +34,11 @@ if (empty($_SESSION['ok'])) page('Admin login', fn() => form('login', pw('p', 'P
 // ---- Logged in ----
 $c = content();
 $enq = read_json('enquiries.json', []);
+require __DIR__ . '/catalog.php';
 if ($post) {
-    if ($a === 'shop') {
+    if (str_starts_with($a, 'cat_')) {
+        try { $ok = catalog_post($a); } catch (RuntimeException $x) { $err = $x->getMessage(); }
+    } elseif ($a === 'shop') {
         foreach (['address', 'phone', 'whatsapp', 'email', 'hours'] as $k) $c['shop'][$k] = trim(mb_substr($_POST[$k] ?? '', 0, 200));
         $c['shop']['whatsapp'] = preg_replace('/\D/', '', $c['shop']['whatsapp']);
         write_json('content.json', $c); $ok = 'Shop details saved.';
@@ -63,6 +66,7 @@ if ($post) {
         else { write_json('auth.json', ['hash' => password_hash($p, PASSWORD_DEFAULT)]); $ok = 'Password changed.'; }
     }
 }
+if (in_array($_GET['csv'] ?? '', ['orders', 'leads'], true)) catalog_csv($_GET['csv']);
 if (($_GET['export'] ?? '') === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="sovamart-enquiries.csv"');
@@ -73,15 +77,19 @@ if (($_GET['export'] ?? '') === 'csv') {
     exit;
 }
 
-$tab = $_GET['tab'] ?? 'enq';
+$tab = $_GET['tab'] ?? 'orders';
 page('SOVAMART admin', function () use ($c, $enq, $tab) {
     $open = count(array_filter($enq, fn($e) => !$e['done']));
+    $newOrders = count(array_filter(read_json('orders.json', []), fn($o) => $o['status'] !== 'done'));
     echo '<nav>';
-    foreach (['enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Categories', 'pw' => 'Password'] as $k => $l)
+    foreach (['orders' => "Orders ($newOrders new)", 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
+        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Home categories', 'pw' => 'Password'] as $k => $l)
         echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
     echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
 
-    if ($tab === 'shop') {
+    if (in_array($tab, ['orders', 'products', 'catalogues', 'leads'], true)) {
+        catalog_tab($tab);
+    } elseif ($tab === 'shop') {
         $s = $c['shop'];
         echo form('shop', field('address', 'Address', $s['address']) . field('phone', 'Phone (shown on site)', $s['phone'])
             . field('whatsapp', 'WhatsApp number (with 91, digits only)', $s['whatsapp']) . field('email', 'Email', $s['email'])
@@ -144,6 +152,6 @@ fieldset{border:1px solid #ece6da;border-radius:14px;display:grid;gap:10px;backg
 </style></head><body><main><h1><?= h($title) ?></h1>
 <?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; if ($ok) echo '<p class="msg ok" role="status">' . h($ok) . '</p>';
     $r = $body(); if (is_string($r)) echo $r; ?>
-<p class="muted"><a href="../">← View website</a></p></main></body></html><?php
+<p class="muted"><a href="../">← View website</a> · <a href="../catalogue/">View catalogue</a></p></main></body></html><?php
     exit;
 }
