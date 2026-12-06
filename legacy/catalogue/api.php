@@ -63,10 +63,15 @@ if (!empty($in['website'])) out(['ok' => true]); // honeypot
 if (!rate_ok('catalogue', 20, 600)) out(['ok' => false, 'error' => 'Too many requests. Please try again later.'], 429);
 
 if ($a === 'identify') {
-    $phone = clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
-    if (!$phone) out(['ok' => false, 'error' => 'Please enter a valid mobile number.'], 422);
+    if (otp_conf()) { // the number comes from the SMS-verified Firebase token, never from the form
+        $phone = firebase_phone((string)($in['idToken'] ?? ''));
+        if (!$phone) out(['ok' => false, 'error' => 'Could not verify the code. Please try again.'], 422);
+    } else {
+        $phone = clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
+        if (!$phone) out(['ok' => false, 'error' => 'Please enter a valid mobile number.'], 422);
+    }
     $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 80));
-    set_visitor(['phone' => $phone, 'name' => $name, 't' => time()]);
+    set_visitor(['phone' => $phone, 'name' => $name, 't' => time()] + (otp_conf() ? ['ver' => 1] : []));
     $cat = mb_substr((string)($in['catalogue'] ?? ''), 0, 80);
     update_json('leads.json', [], function (&$leads) use ($phone, $name, $cat) {
         $found = false;
@@ -79,6 +84,7 @@ if ($a === 'identify') {
 }
 
 if ($a === 'order') {
+    if (otp_conf() && !$vis) out(['ok' => false, 'error' => 'Please verify your mobile number first.', 'verify' => true], 401);
     $phone = $vis['phone'] ?? clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
     $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 80));
     if (!$phone || $name === '') out(['ok' => false, 'error' => 'Please enter your name and a valid mobile number.'], 422);

@@ -1,6 +1,7 @@
 ErrorDocument 404 /404.html
 Options -Indexes
 <IfModule mod_deflate.c>
+AddType application/manifest+json .webmanifest
 AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
 </IfModule>
 <IfModule mod_expires.c>
@@ -13,8 +14,8 @@ ExpiresByType image/svg+xml "access plus 30 days"
 <IfModule mod_headers.c>
 Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 Header always set X-Content-Type-Options "nosniff"
-Header always setifempty Referrer-Policy "strict-origin-when-cross-origin"
-Header always setifempty X-Frame-Options "SAMEORIGIN"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+Header set X-Frame-Options "SAMEORIGIN"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 <FilesMatch "\.html$">
 Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"

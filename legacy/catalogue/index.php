@@ -4,7 +4,13 @@ require dirname(__DIR__) . '/lib.php';
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+$otp = otp_conf();
+// With SMS OTP on, the Firebase SDK (pinned version) and Google reCAPTCHA must be allowed to load.
+$g = $otp ? ['script' => " https://www.gstatic.com https://www.google.com https://apis.google.com", 'style' => " 'unsafe-inline'",
+    'frame' => " https://www.google.com https://recaptcha.google.com https://" . $otp['authDomain'], 'img' => " https://www.gstatic.com",
+    'connect' => " https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.google.com"]
+    : ['script' => '', 'style' => '', 'frame' => '', 'img' => '', 'connect' => ''];
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:{$g['img']}; style-src 'self'{$g['style']}; script-src 'self'{$g['script']}; connect-src 'self'{$g['connect']}; frame-src 'self'{$g['frame']}; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 
 $shop = content()['shop'];
 $products = products();
@@ -24,7 +30,8 @@ foreach (catalogues() as $c) {
 $vis = visitor();
 $boot = ['shop' => ['name' => 'SOVAMART', 'phone' => $shop['phone'] ?? '', 'whatsapp' => $shop['whatsapp'] ?? '',
     'address' => $shop['address'] ?? '', 'email' => $shop['email'] ?? '', 'hours' => $shop['hours'] ?? ''],
-    'catalogues' => $cats, 'me' => $vis ? ['phone' => $vis['phone'], 'name' => $vis['name'] ?? ''] : null];
+    'catalogues' => $cats, 'me' => $vis ? ['phone' => $vis['phone'], 'name' => $vis['name'] ?? ''] : null,
+    'otp' => $otp ? ['apiKey' => $otp['apiKey'], 'authDomain' => $otp['authDomain'], 'projectId' => $otp['projectId']] : null];
 
 $current = null;
 foreach ($cats as $c) if ($c['slug'] === ($_GET['c'] ?? '')) $current = $c;
@@ -47,9 +54,9 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1f262b">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/catalogue/app.css?v=1">
+<link rel="stylesheet" href="/catalogue/app.css?v=3">
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/catalogue/app.js?v=1" defer></script>
+<script src="/catalogue/app.js?v=2" defer></script>
 </head>
 <body>
 <header class="bar" id="bar" hidden>
@@ -114,8 +121,16 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
       <input name="phone" type="tel" inputmode="numeric" placeholder="Type phone" aria-label="Phone number" autocomplete="tel-national" required>
     </div>
     <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+    <div class="otp-step" id="otp-step" hidden>
+      <p id="otp-sent"></p>
+      <input name="code" class="otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Code from SMS">
+      <button type="button" class="link" id="otp-change">Change number</button>
+    </div>
     <p class="err" role="alert"></p>
-    <button class="btn-primary">START <span aria-hidden="true">→</span></button>
+    <button class="btn-primary" id="gate-btn">START <span aria-hidden="true">→</span></button>
+    <button type="button" class="link" id="gate-cancel" hidden>Cancel</button>
+    <div id="recaptcha"></div>
+    <?php if ($otp): ?><small class="rc-note">Protected by reCAPTCHA. Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a> apply.</small><?php endif; ?>
   </form>
 </div>
 
