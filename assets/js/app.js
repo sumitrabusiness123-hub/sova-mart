@@ -284,11 +284,13 @@
     home() {
       const h = S.home, per = h.products_per_section || 8;
       const heroBanners = BANNERS.filter((b) => b.placement === "hero");
+      // Picture-only top slider (admin: Homepage → "Top slider shows only the banner pictures").
+      const picHero = h.hero_only_banners ? [1, 2, 3].filter((n) => h["hero_banner_" + n]).map((n) => ({ pic: true, image: h["hero_banner_" + n], link_url: h["hero_banner_" + n + "_link"] || "shop.html" })) : [];
       const promos = BANNERS.filter((b) => b.placement === "promo");
       const topCats = CATEGORIES.filter((c) => !c.parent);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
-        hero: () => (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
+        hero: () => picHero.length ? slider(picHero, "pic-hero") : (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
             ...(h.brand_hero !== false ? [{ brand: true }] : []),
             ...(h.hero_video ? [{ image: h.hero_video, poster: h.hero_video_poster, title: "", button_text: "" }] : []),
            ...(h.hero_video_2 ? [{ image: h.hero_video_2, poster: h.hero_video_2_poster, title: "", button_text: "" }] : []),
@@ -635,8 +637,9 @@
   }
 
   /* ---------- hero slider ---------- */
-  function slider(list) {
-    return `<section class="slider" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
+  function slider(list, cls = "") {
+    return `<section class="slider ${cls}" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.pic ? `
+      <a class="slide pic-slide ${i === 0 ? "on" : ""}" href="${esc(safeUrl(b.link_url))}"><img src="${esc(asset(b.image))}" alt="${esc(S.general.store_name)} offer ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
       <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
         ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
@@ -702,7 +705,7 @@
   /* Animated shader background behind the hero slider (assets/js/hero-shader.js). */
   function heroShader() {
     const host = $(".slider");
-    if (!host || !window.SovaHeroShader || params.get("shader") === "0") return;
+    if (!host || host.classList.contains("pic-hero") || !window.SovaHeroShader || params.get("shader") === "0") return;
     const d = S.design;
     const colors = themeOf(d) === "playful"
       ? { ink: "#6b4cff", brand: "#ff4f8b", accent: "#34c6ff", gold: "#ffc93c" }   // candy rainbow

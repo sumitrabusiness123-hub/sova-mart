@@ -285,7 +285,7 @@ function settings_defaults(): array
             ],
             'products_per_section' => 8,
             'brand_hero' => true,
-            'hero_video' => 'assets/video/sova-promo.mp4', 'hero_video_poster' => 'assets/video/sova-promo.jpg', 'hero_video_2' => 'assets/video/sova-playtime.mp4', 'hero_video_2_poster' => 'assets/video/sova-playtime.jpg',
+            'hero_video' => 'assets/video/sova-promo.mp4', 'hero_video_poster' => 'assets/video/sova-promo.jpg', 'hero_only_banners' => true, 'hero_banner_1' => 'assets/img/banners/open-ended-learning.webp', 'hero_banner_1_link' => 'shop.html', 'hero_banner_2' => 'assets/img/banners/lego-gift-bricks.webp', 'hero_banner_2_link' => 'shop.html', 'hero_banner_3' => '', 'hero_banner_3_link' => '', 'hero_video_2' => 'assets/video/sova-playtime.mp4', 'hero_video_2_poster' => 'assets/video/sova-playtime.jpg',
         ],
         'shipping' => ['free_above' => 499, 'fee' => 49, 'cod_fee' => 0],
         'payment' => [
