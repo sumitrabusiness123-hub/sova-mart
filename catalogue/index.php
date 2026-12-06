@@ -31,7 +31,9 @@ foreach ($cats as $c) if ($c['slug'] === ($_GET['c'] ?? '')) $current = $c;
 $title = $current ? $current['title'] . ' – SOVAMART catalogue' : 'SOVAMART catalogue – toys & gifts, Dhupguri';
 $desc = $current ? $current['count'] . ' items in ' . $current['title'] . '. Add to your list and order on WhatsApp from Sova Mart, Dhupguri.'
     : 'Browse Sova Mart\'s toy and gift catalogues, add items to your list and send your order on WhatsApp.';
-$canon = 'https://www.sovamart.in/catalogue/' . ($current ? '?c=' . rawurlencode($current['slug']) : '');
+// Canonical URL on whichever domain serves the site (only well-formed host names are trusted).
+$host = preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $_SERVER['HTTP_HOST'] ?? '') ? strtolower($_SERVER['HTTP_HOST']) : 'www.sovamart.in';
+$canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($current['slug']) : '');
 ?><!doctype html>
 <html lang="en">
 <head>

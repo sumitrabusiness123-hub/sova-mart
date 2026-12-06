@@ -1,17 +1,33 @@
 ErrorDocument 404 /404.html
+Options -Indexes
 <IfModule mod_deflate.c>
-AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
 </IfModule>
 <IfModule mod_expires.c>
 ExpiresActive On
 ExpiresByType text/css "access plus 7 days"
 ExpiresByType application/javascript "access plus 7 days"
+ExpiresByType image/svg+xml "access plus 30 days"
+</IfModule>
+# Security headers for every response (PHP pages may set stricter ones themselves)
+<IfModule mod_headers.c>
+Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+Header always set X-Content-Type-Options "nosniff"
+Header always setifempty Referrer-Policy "strict-origin-when-cross-origin"
+Header always setifempty X-Frame-Options "SAMEORIGIN"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+<FilesMatch "\.html$">
+Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.instagram.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+</FilesMatch>
 </IfModule>
 # Keep internals private
-<FilesMatch "^(lib\.php|README\.md|.*\.json)$">
+<FilesMatch "^(lib\.php|README\.md|.*\.json|.*\.lock|.*\.txt\.bak|.*\.(bak|old|orig|swp|sql|log))$">
 Require all denied
 </FilesMatch>
-RedirectMatch 404 ^/(data|\.git)(/|$)
+<FilesMatch "^robots\.txt$">
+Require all granted
+</FilesMatch>
+RedirectMatch 404 ^/(data|tests|\.git|\.github)(/|$)
 <IfModule mod_expires.c>
 ExpiresByType video/mp4 "access plus 30 days"
 ExpiresByType video/webm "access plus 30 days"
