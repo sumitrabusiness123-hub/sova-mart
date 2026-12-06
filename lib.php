@@ -180,6 +180,32 @@ function visible_ids(?array $vis): array {
     $open = []; foreach (catalogues() as $c) if (empty($c['hidden']) && ($vis || empty($c['gated']))) $open[$c['id']] = true;
     return $open;
 }
+// ---------- Catalogue look (admin → Appearance) ----------
+const THEME_DEFAULT = ['name' => 'SOVAMART', 'primary' => '#506fd4', 'page' => '#2a333b', 'header' => '#1f262b', 'price' => '#2f5ec6', 'logo' => null];
+function theme(): array {
+    $t = read_json('theme.json', []) + THEME_DEFAULT;
+    foreach (['primary', 'page', 'header', 'price'] as $k) if (!preg_match('/^#[0-9a-f]{6}$/', $t[$k])) $t[$k] = THEME_DEFAULT[$k];
+    if (!is_string($t['logo']) || !preg_match('/^[0-9a-f]{16}\.(webp|jpg)$/', $t['logo'])) $t['logo'] = null;
+    $t['name'] = trim((string)$t['name']) !== '' ? mb_substr(trim((string)$t['name']), 0, 40) : 'SOVAMART';
+    return $t;
+}
+function hex_rgb(string $h): array { return [hexdec(substr($h, 1, 2)), hexdec(substr($h, 3, 2)), hexdec(substr($h, 5, 2))]; }
+function hex_mix(string $h, string $with, float $amt): string {
+    [$r, $g, $b] = hex_rgb($h); [$r2, $g2, $b2] = hex_rgb($with);
+    return sprintf('#%02x%02x%02x', round($r + ($r2 - $r) * $amt), round($g + ($g2 - $g) * $amt), round($b + ($b2 - $b) * $amt));
+}
+function hex_light(string $h): bool { [$r, $g, $b] = hex_rgb($h); return (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255 > 0.6; }
+function theme_css(array $t): string {
+    $lightPage = hex_light($t['page']);
+    $v = ['--page' => $t['page'], '--header' => $t['header'], '--tile' => hex_mix($t['page'], $lightPage ? '#ffffff' : '#000000', .25),
+        '--text' => $lightPage ? '#22263a' : '#ffffff', '--bar-text' => hex_light($t['header']) ? '#22263a' : '#ffffff',
+        '--muted' => $lightPage ? '#5d6478' : '#8a96a3', '--primary' => $t['primary'], '--price' => $t['price'],
+        '--primary-grad' => 'linear-gradient(-179deg,' . hex_mix($t['primary'], '#ffffff', .22) . ' 3%,' . hex_mix($t['primary'], '#000000', .2) . ' 100%)',
+        '--primary-hover' => 'linear-gradient(-179deg,' . hex_mix($t['primary'], '#000000', .1) . ' 3%,' . hex_mix($t['primary'], '#ffffff', .1) . ' 100%)',
+        '--search-bg' => $lightPage ? 'rgba(0,0,0,.06)' : 'rgba(0,0,0,.3)', '--search-text' => $lightPage ? '#22263a' : '#f4f4f4'];
+    $css = ':root{'; foreach ($v as $k => $x) $css .= "$k:$x;"; return $css . '}.bar{color:var(--bar-text)}';
+}
+
 function img_url(string $f, int $w = 400): string {
     if (str_starts_with($f, 'demo:')) return $f; // rendered as a coloured emoji tile by the front end
     return '/img.php?f=' . rawurlencode($f) . '&w=' . ($w > 400 ? 1000 : 400);

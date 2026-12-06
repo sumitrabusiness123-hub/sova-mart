@@ -13,6 +13,8 @@ $g = $otp ? ['script' => " https://www.gstatic.com https://www.google.com https:
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data:{$g['img']}; style-src 'self'{$g['style']}; script-src 'self'{$g['script']}; connect-src 'self'{$g['connect']}; frame-src 'self'{$g['frame']}; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
 
 $shop = content()['shop'];
+$theme = theme(); $name = $theme['name'];
+$logo = $theme['logo'] ? img_url($theme['logo']) : '/assets/favicon.svg';
 $products = products();
 $counts = []; $covers = [];
 foreach ($products as $p) foreach ($p['cats'] ?? [] as $cid) {
@@ -23,19 +25,19 @@ $byId = []; foreach ($products as $p) $byId[$p['id']] = $p;
 $cats = [];
 foreach (catalogues() as $c) {
     if (!empty($c['hidden'])) continue;
-    $cover = $c['cover'] && isset($byId[$c['cover']]['imgs'][0]) ? $byId[$c['cover']]['imgs'][0] : ($covers[$c['id']] ?? null);
+    $cover = !empty($c['coverimg']) ? $c['coverimg'] : ($c['cover'] && isset($byId[$c['cover']]['imgs'][0]) ? $byId[$c['cover']]['imgs'][0] : ($covers[$c['id']] ?? null));
     $cats[] = ['title' => $c['title'], 'slug' => $c['slug'], 'gated' => !empty($c['gated']),
         'count' => $counts[$c['id']] ?? 0, 'cover' => $cover ? img_url($cover) : null];
 }
 $vis = visitor();
-$boot = ['shop' => ['name' => 'SOVAMART', 'phone' => $shop['phone'] ?? '', 'whatsapp' => $shop['whatsapp'] ?? '',
+$boot = ['shop' => ['name' => $name, 'phone' => $shop['phone'] ?? '', 'whatsapp' => $shop['whatsapp'] ?? '',
     'address' => $shop['address'] ?? '', 'email' => $shop['email'] ?? '', 'hours' => $shop['hours'] ?? ''],
     'catalogues' => $cats, 'me' => $vis ? ['phone' => $vis['phone'], 'name' => $vis['name'] ?? ''] : null,
     'otp' => $otp ? ['apiKey' => $otp['apiKey'], 'authDomain' => $otp['authDomain'], 'projectId' => $otp['projectId']] : null];
 
 $current = null;
 foreach ($cats as $c) if ($c['slug'] === ($_GET['c'] ?? '')) $current = $c;
-$title = $current ? $current['title'] . ' – SOVAMART catalogue' : 'SOVAMART catalogue – toys & gifts, Dhupguri';
+$title = $current ? $current['title'] . ' – ' . $name . ' catalogue' : $name . ' catalogue – toys & gifts, Dhupguri';
 $desc = $current ? $current['count'] . ' items in ' . $current['title'] . '. Add to your list and order on WhatsApp from Sova Mart, Dhupguri.'
     : 'Browse Sova Mart\'s toy and gift catalogues, add items to your list and send your order on WhatsApp.';
 // Canonical URL on whichever domain serves the site (only well-formed host names are trusted).
@@ -54,9 +56,10 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1f262b">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/catalogue/app.css?v=3">
+<link rel="stylesheet" href="/catalogue/app.css?v=4">
+<link rel="stylesheet" href="/catalogue/theme.php?v=<?= substr(md5(json_encode($theme)), 0, 8) ?>">
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/catalogue/app.js?v=2" defer></script>
+<script src="/catalogue/app.js?v=3" defer></script>
 </head>
 <body>
 <header class="bar" id="bar" hidden>
@@ -70,8 +73,8 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <main id="app">
   <section id="home">
     <div class="company">
-      <a href="/" class="logo" aria-label="Sova Mart website"><img src="/assets/favicon.svg" alt="" width="72" height="72"></a>
-      <h1>SOVAMART</h1>
+      <a href="/" class="logo" aria-label="Sova Mart website"><img src="<?= h($logo) ?>" alt="" width="72" height="72"></a>
+      <h1><?= h($name) ?></h1>
       <p><?= count($cats) ?> catalogues</p>
     </div>
     <form class="search" id="search" role="search" action="/catalogue/">
@@ -87,8 +90,8 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
       <?php endforeach; ?>
     </div>
     <section class="contact" aria-label="Contact Sova Mart">
-      <img src="/assets/favicon.svg" alt="" width="48" height="48">
-      <div><b>SOVAMART</b><span><?= h($shop['address'] ?? '') ?></span></div>
+      <img src="<?= h($logo) ?>" alt="" width="48" height="48">
+      <div><b><?= h($name) ?></b><span><?= h($shop['address'] ?? '') ?></span></div>
       <div class="contact-actions">
         <a class="pill" href="tel:<?= h(preg_replace('/[^\d+]/', '', $shop['phone'] ?? '')) ?>">Call</a>
         <a class="pill wa" href="https://wa.me/<?= h($shop['whatsapp'] ?? '') ?>" target="_blank" rel="noopener">WhatsApp</a>
@@ -113,8 +116,8 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <!-- Phone gate -->
 <div class="overlay" id="gate" hidden>
   <form class="sheet gate" id="gate-form" novalidate>
-    <img class="gate-logo" src="/assets/favicon.svg" alt="" width="64" height="64">
-    <h2>SOVAMART</h2>
+    <img class="gate-logo" src="<?= h($logo) ?>" alt="" width="64" height="64">
+    <h2><?= h($name) ?></h2>
     <p>Enter your phone number to view this catalogue</p>
     <div class="phone">
       <select name="cc" aria-label="Country code"><option value="91">🇮🇳 +91</option><option value="977">🇳🇵 +977</option><option value="975">🇧🇹 +975</option><option value="880">🇧🇩 +880</option></select>
