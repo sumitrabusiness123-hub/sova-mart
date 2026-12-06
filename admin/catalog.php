@@ -28,6 +28,7 @@ function catalog_post(string $a): string {
         usort($out, fn($x, $y) => $x['order'] <=> $y['order']);
         foreach ($out as $i => &$c) $c['order'] = $i; unset($c);
         write_json('catalogues.json', $out); write_json('products.json', $prods);
+        admin_log('Saved catalogues (' . count($out) . ')');
         return 'Catalogues saved.';
     }
     if ($a === 'cat_product') {
@@ -36,6 +37,7 @@ function catalog_post(string $a): string {
         if (($_POST['do'] ?? '') === 'delete') {
             if ($idx !== null) { foreach ($prods[$idx]['imgs'] ?? [] as $f) delete_image($f); array_splice($prods, $idx, 1); }
             write_json('products.json', $prods); write_json('catalogues.json', $cats);
+            admin_log("Deleted product $id");
             return 'Product deleted.';
         }
         $name = trim(mb_substr($_POST['name'] ?? '', 0, 120));
@@ -61,7 +63,9 @@ function catalog_post(string $a): string {
             'desc' => trim(mb_substr($_POST['desc'] ?? '', 0, 2000)),
             'stock' => in_array($_POST['stock'] ?? '', ['in', 'out', 'hidden'], true) ? $_POST['stock'] : 'in',
             'cats' => array_values(array_intersect($_POST['cats'] ?? [], $validCats)), 'imgs' => $imgs, 'updated' => date('c')]);
+        $oldPrice = $idx !== null ? (float)$prods[$idx]['price'] : null;
         if ($idx !== null) $prods[$idx] = $p; else array_unshift($prods, $p);
+        admin_log(($oldPrice === null ? 'Added' : 'Edited') . ' product "' . $name . '"' . ($oldPrice !== null && $oldPrice != $price ? " (price $oldPrice → $price)" : ''));
         write_json('products.json', $prods); write_json('catalogues.json', $cats);
         return 'Product saved.' . ($bad ? " $bad photo(s) could not be read (use JPG, PNG or WebP)." : '');
     }
@@ -69,18 +73,23 @@ function catalog_post(string $a): string {
         $prods = array_values(array_filter($prods, fn($p) => !str_starts_with($p['id'], 'd')
             || !str_starts_with($p['imgs'][0] ?? '', 'demo:')));
         write_json('products.json', $prods); write_json('catalogues.json', $cats);
+        admin_log('Removed demo products');
         return 'Demo products removed. Your catalogues are kept.';
     }
     if ($a === 'cat_order') {
-        $orders = read_json('orders.json', []); $no = $_POST['no'] ?? '';
-        if (($_POST['do'] ?? '') === 'delete') $orders = array_values(array_filter($orders, fn($o) => $o['no'] !== $no));
-        else foreach ($orders as &$o) if ($o['no'] === $no) $o['status'] = $o['status'] === 'done' ? 'new' : 'done';
-        unset($o); write_json('orders.json', $orders);
+        $no = (string)($_POST['no'] ?? ''); $del = ($_POST['do'] ?? '') === 'delete';
+        update_json('orders.json', [], function (&$orders) use ($no, $del) {
+            if ($del) $orders = array_values(array_filter($orders, fn($o) => $o['no'] !== $no));
+            else foreach ($orders as &$o) if ($o['no'] === $no) $o['status'] = $o['status'] === 'done' ? 'new' : 'done';
+            unset($o);
+        });
+        admin_log(($del ? 'Deleted' : 'Changed status of') . " order $no");
         return 'Order updated.';
     }
     if ($a === 'cat_lead') {
-        $leads = array_values(array_filter(read_json('leads.json', []), fn($l) => $l['phone'] !== ($_POST['phone'] ?? '')));
-        write_json('leads.json', $leads);
+        $ph = (string)($_POST['phone'] ?? '');
+        update_json('leads.json', [], function (&$leads) use ($ph) { $leads = array_values(array_filter($leads, fn($l) => $l['phone'] !== $ph)); });
+        admin_log('Deleted a lead');
         return 'Lead deleted.';
     }
     return '';
@@ -119,7 +128,7 @@ function catalog_tab(string $tab): void {
 .tag.red{background:#fde2e0;color:#922}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:4px 6px;border-bottom:1px solid #ece6da;text-align:left}</style>';
     if (cat_is_demo() || array_filter($prods, fn($p) => str_starts_with($p['imgs'][0] ?? '', 'demo:'))) {
         echo '<p class="msg" style="background:#fff6dd">The catalogue is showing <b>demo products</b> (emoji pictures). Add your own products, then remove the demo ones. '
-            . form('cat_cleardemo', '<button class="link danger" onclick="return confirm(\'Remove all demo products?\')">Remove demo products</button>', true) . '</p>';
+            . form('cat_cleardemo', '<button class="link danger" data-confirm="Remove all demo products?">Remove demo products</button>', true) . '</p>';
     }
 
     if ($tab === 'catalogues') {
@@ -165,7 +174,7 @@ function catalog_tab(string $tab): void {
                 . ($imgs ? '<fieldset><legend>Photos (the first one is the cover)</legend><div class="imgs">' . $imgs . '</div></fieldset>' : '')
                 . '<label>Add photos (JPG, PNG or WebP, up to 10)<input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple></label>'
                 . '<button>Save product</button></form>';
-            if ($p['id'] !== '') echo '<p>' . form('cat_product', '<input type="hidden" name="id" value="' . h($p['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" onclick="return confirm(\'Delete this product?\')">Delete this product</button>', true) . '</p>';
+            if ($p['id'] !== '') echo '<p>' . form('cat_product', '<input type="hidden" name="id" value="' . h($p['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" data-confirm="Delete this product?">Delete this product</button>', true) . '</p>';
             return;
         }
         $fc = $_GET['cat'] ?? ''; $q = mb_strtolower(trim($_GET['q'] ?? ''));
@@ -199,7 +208,7 @@ function catalog_tab(string $tab): void {
                 . '<table><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>' . $rows . '<tr><th colspan="2">Total</th><th>' . money_in((float)$o['total']) . '</th></tr></table>'
                 . ($o['note'] !== '' ? '<p>Note: ' . nl2br(h($o['note'])) . '</p>' : '')
                 . '<div class="row">' . form('cat_order', '<input type="hidden" name="no" value="' . h($o['no']) . '"><button class="link">' . ($o['status'] === 'done' ? 'Mark as new' : 'Mark as done') . '</button>', true)
-                . form('cat_order', '<input type="hidden" name="no" value="' . h($o['no']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" onclick="return confirm(\'Delete this order?\')">Delete</button>', true) . '</div></div>';
+                . form('cat_order', '<input type="hidden" name="no" value="' . h($o['no']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" data-confirm="Delete this order?">Delete</button>', true) . '</div></div>';
         }
         return;
     }
@@ -212,7 +221,7 @@ function catalog_tab(string $tab): void {
             echo '<div class="enq"><b>' . h($l['phone']) . '</b>' . ($l['name'] ? ' · ' . h($l['name']) : '') . ' · <a href="' . h(wa_link($l['phone'])) . '" target="_blank" rel="noopener">WhatsApp</a>'
                 . '<br><small>First: ' . h(date('d M Y, H:i', strtotime($l['first']))) . ' · Last: ' . h(date('d M Y, H:i', strtotime($l['last']))) . ' · ' . (int)$l['visits'] . ' visit(s)'
                 . (!empty($l['catalogue']) ? ' · ' . h($l['catalogue']) : '') . '</small>'
-                . '<div class="row">' . form('cat_lead', '<input type="hidden" name="phone" value="' . h($l['phone']) . '"><button class="link danger" onclick="return confirm(\'Delete this lead?\')">Delete</button>', true) . '</div></div>';
+                . '<div class="row">' . form('cat_lead', '<input type="hidden" name="phone" value="' . h($l['phone']) . '"><button class="link danger" data-confirm="Delete this lead?">Delete</button>', true) . '</div></div>';
         }
     }
 }

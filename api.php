@@ -10,8 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     exit;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit; }
+require_same_origin_json();
 
-$in = json_decode(file_get_contents('php://input'), true) ?: [];
+$in = json_decode(file_get_contents('php://input', false, null, 0, 65536), true);
+if (!is_array($in)) { http_response_code(400); echo '{"ok":false,"error":"Invalid request."}'; exit; }
 if (!empty($in['website'])) { echo '{"ok":true}'; exit; } // honeypot: bots fill hidden field
 $name  = trim(mb_substr((string)($in['name'] ?? ''), 0, 80));
 $phone = trim(mb_substr((string)($in['phone'] ?? ''), 0, 20));
@@ -21,18 +23,10 @@ if ($name === '' || !preg_match('/^[0-9+ ]{10,15}$/', $phone)) {
     http_response_code(422); echo '{"ok":false,"error":"Name and a valid phone are required."}'; exit;
 }
 
-// Simple rate limit: max 5 enquiries per IP per hour.
-$ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
-$rl = read_json('ratelimit.json', []);
-$now = time();
-$rl = array_filter($rl, fn($t) => $t > $now - 3600);
-$recent = array_filter($rl, fn($t, $k) => str_starts_with($k, $ip), ARRAY_FILTER_USE_BOTH);
-if (count($recent) >= 5) { http_response_code(429); echo '{"ok":false,"error":"Too many enquiries. Please try later."}'; exit; }
-$rl[$ip . ':' . $now . ':' . mt_rand()] = $now;
-write_json('ratelimit.json', $rl);
+// Rate limit: 5 enquiries per visitor per hour, 200 per hour for the whole site.
+if (!rate_ok('enquiry', 5, 200)) { http_response_code(429); echo '{"ok":false,"error":"Too many enquiries. Please try later."}'; exit; }
 
-$list = read_json('enquiries.json', []);
-array_unshift($list, ['id' => bin2hex(random_bytes(6)), 'time' => date('c'), 'name' => $name,
-    'phone' => $phone, 'item' => $item, 'msg' => $msg, 'done' => false]);
-write_json('enquiries.json', array_slice($list, 0, 2000));
+$row = ['id' => bin2hex(random_bytes(6)), 'time' => date('c'), 'name' => $name,
+    'phone' => $phone, 'item' => $item, 'msg' => $msg, 'done' => false];
+update_json('enquiries.json', [], function (&$list) use ($row) { array_unshift($list, $row); $list = array_slice($list, 0, 2000); });
 echo '{"ok":true}';

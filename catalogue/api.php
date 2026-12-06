@@ -53,33 +53,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(['error' => 'Method not allowed'], 405);
-$in = json_decode(file_get_contents('php://input'), true) ?: [];
+require_same_origin_json();
+$raw = file_get_contents('php://input', false, null, 0, 65536);
+$in = json_decode($raw, true);
+if (!is_array($in)) out(['ok' => false, 'error' => 'Invalid request.'], 400);
 if (!empty($in['website'])) out(['ok' => true]); // honeypot
 
-// Rate limit: 20 writes per IP per hour.
-$ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
-$rl = array_filter(read_json('ratelimit-cat.json', []), fn($t) => $t > time() - 3600);
-if (count(array_filter($rl, fn($t, $k) => str_starts_with($k, $ip), ARRAY_FILTER_USE_BOTH)) >= 20)
-    out(['ok' => false, 'error' => 'Too many requests. Please try again later.'], 429);
-$rl[$ip . ':' . microtime(true)] = time();
-write_json('ratelimit-cat.json', $rl);
+// Rate limit: 20 writes per visitor per hour, 600 per hour for the whole site.
+if (!rate_ok('catalogue', 20, 600)) out(['ok' => false, 'error' => 'Too many requests. Please try again later.'], 429);
 
 if ($a === 'identify') {
-    $phone = clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
-    if (!$phone) out(['ok' => false, 'error' => 'Please enter a valid mobile number.'], 422);
+    if (otp_conf()) { // the number comes from the SMS-verified Firebase token, never from the form
+        $phone = firebase_phone((string)($in['idToken'] ?? ''));
+        if (!$phone) out(['ok' => false, 'error' => 'Could not verify the code. Please try again.'], 422);
+    } else {
+        $phone = clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
+        if (!$phone) out(['ok' => false, 'error' => 'Please enter a valid mobile number.'], 422);
+    }
     $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 80));
-    set_visitor(['phone' => $phone, 'name' => $name, 't' => time()]);
-    $leads = read_json('leads.json', []);
-    $found = false;
-    foreach ($leads as &$l) if ($l['phone'] === $phone) { $l['last'] = date('c'); $l['visits']++; if ($name) $l['name'] = $name; $found = true; }
-    unset($l);
-    if (!$found) array_unshift($leads, ['phone' => $phone, 'name' => $name, 'first' => date('c'), 'last' => date('c'), 'visits' => 1,
-        'catalogue' => mb_substr((string)($in['catalogue'] ?? ''), 0, 80)]);
-    write_json('leads.json', array_slice($leads, 0, 5000));
+    set_visitor(['phone' => $phone, 'name' => $name, 't' => time()] + (otp_conf() ? ['ver' => 1] : []));
+    $cat = mb_substr((string)($in['catalogue'] ?? ''), 0, 80);
+    update_json('leads.json', [], function (&$leads) use ($phone, $name, $cat) {
+        $found = false;
+        foreach ($leads as &$l) if ($l['phone'] === $phone) { $l['last'] = date('c'); $l['visits']++; if ($name) $l['name'] = $name; $found = true; }
+        unset($l);
+        if (!$found) array_unshift($leads, ['phone' => $phone, 'name' => $name, 'first' => date('c'), 'last' => date('c'), 'visits' => 1, 'catalogue' => $cat]);
+        $leads = array_slice($leads, 0, 5000);
+    });
     out(['ok' => true, 'phone' => $phone]);
 }
 
 if ($a === 'order') {
+    if (otp_conf() && !$vis) out(['ok' => false, 'error' => 'Please verify your mobile number first.', 'verify' => true], 401);
     $phone = $vis['phone'] ?? clean_phone((string)($in['cc'] ?? '91'), (string)($in['phone'] ?? ''));
     $name = trim(mb_substr((string)($in['name'] ?? ''), 0, 80));
     if (!$phone || $name === '') out(['ok' => false, 'error' => 'Please enter your name and a valid mobile number.'], 422);
@@ -93,11 +98,10 @@ if ($a === 'order') {
         $total += $qty * (float)$p['price'];
     }
     if (!$lines) out(['ok' => false, 'error' => 'Your list is empty or the items are no longer available.'], 422);
-    $orders = read_json('orders.json', []);
-    $no = 'SM-' . date('ymd') . '-' . strtoupper(substr(new_id(3), 0, 4));
-    array_unshift($orders, ['no' => $no, 'time' => date('c'), 'name' => $name, 'phone' => $phone,
-        'note' => trim(mb_substr((string)($in['note'] ?? ''), 0, 500)), 'lines' => $lines, 'total' => $total, 'status' => 'new']);
-    write_json('orders.json', array_slice($orders, 0, 5000));
+    $no = 'SM-' . date('ymd') . '-' . strtoupper(new_id(3));
+    $order = ['no' => $no, 'time' => date('c'), 'name' => $name, 'phone' => $phone,
+        'note' => trim(mb_substr((string)($in['note'] ?? ''), 0, 500)), 'lines' => $lines, 'total' => round($total, 2), 'status' => 'new'];
+    update_json('orders.json', [], function (&$orders) use ($order) { array_unshift($orders, $order); $orders = array_slice($orders, 0, 5000); });
     out(['ok' => true, 'no' => $no, 'lines' => $lines, 'total' => $total]);
 }
 out(['error' => 'Unknown action'], 400);
