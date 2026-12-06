@@ -82,6 +82,15 @@ if ($post) {
         foreach (['address', 'phone', 'whatsapp', 'email', 'hours'] as $k) $c['shop'][$k] = trim(mb_substr($_POST[$k] ?? '', 0, 200));
         $c['shop']['whatsapp'] = preg_replace('/\D/', '', $c['shop']['whatsapp']);
         write_json('content.json', $c); admin_log('Changed shop details'); $ok = 'Shop details saved.';
+    } elseif ($a === 'otp') {
+        $o = ['on' => !empty($_POST['on']), 'apiKey' => trim((string)($_POST['apiKey'] ?? '')),
+            'authDomain' => strtolower(trim((string)($_POST['authDomain'] ?? ''))), 'projectId' => strtolower(trim((string)($_POST['projectId'] ?? '')))];
+        if (!preg_match('/^[A-Za-z0-9_-]{20,60}$/', $o['apiKey']) || !preg_match('/^[a-z0-9-]{4,40}$/', $o['projectId'])
+            || !preg_match('/^[a-z0-9.-]{4,100}$/', $o['authDomain'])) {
+            if ($o['on']) $err = 'Please fill in apiKey, authDomain and projectId exactly as Firebase shows them.';
+            $o['on'] = false;
+        }
+        if (!$err) { write_json('otp.json', $o); admin_log('SMS OTP ' . ($o['on'] ? 'switched on' : 'switched off or changed')); $ok = 'SMS OTP settings saved.'; }
     } elseif ($a === 'cats') {
         $cats = [];
         foreach ($_POST['name'] ?? [] as $i => $n) {
@@ -143,7 +152,7 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
     $newOrders = count(array_filter(read_json('orders.json', []), fn($o) => $o['status'] !== 'done'));
     echo '<nav>';
     foreach (['orders' => "Orders ($newOrders new)", 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
-        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'cats' => 'Home categories', 'vids' => 'Videos', 'pw' => 'Password', 'log' => 'Activity log'] as $k => $l)
+        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'otp' => 'SMS OTP', 'cats' => 'Home categories', 'vids' => 'Videos', 'pw' => 'Password', 'log' => 'Activity log'] as $k => $l)
         echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
     echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
 
@@ -185,6 +194,18 @@ page('SOVAMART admin', function () use ($c, $enq, $tab) {
                 . '</fieldset>';
         }
         echo form('vids', $rows . '<button>Save videos</button>');
+    } elseif ($tab === 'otp') {
+        $o = read_json('otp.json', []) + ['on' => false, 'apiKey' => '', 'authDomain' => '', 'projectId' => ''];
+        echo '<p>When switched on, buyers must enter a 6-digit code sent by SMS (Firebase Phone Auth) before they can open a phone-required catalogue or send an order.</p>'
+            . '<ol class="muted"><li>Firebase console → your project → Build → Authentication → Sign-in method → enable <b>Phone</b>.</li>'
+            . '<li>Authentication → Settings → Authorized domains → add this website\'s domain.</li>'
+            . '<li>Authentication → Settings → SMS region policy → <b>Allow</b> only India, Nepal, Bhutan, Bangladesh (stops SMS fraud).</li>'
+            . '<li>Upgrade the project to the Blaze plan (SMS are paid per message).</li>'
+            . '<li>Project settings → Your apps → Web app → copy <code>apiKey</code>, <code>authDomain</code> and <code>projectId</code> below.</li></ol>'
+            . '<p class="muted">These three values are public (every visitor\'s browser receives them); they are not passwords.</p>';
+        echo form('otp', field('apiKey', 'apiKey', $o['apiKey']) . field('authDomain', 'authDomain (e.g. your-project.firebaseapp.com)', $o['authDomain'])
+            . field('projectId', 'projectId', $o['projectId'])
+            . '<label class="chk"><input type="checkbox" name="on" value="1"' . ($o['on'] ? ' checked' : '') . '> Require SMS code (OTP)</label><button>Save</button>');
     } elseif ($tab === 'log') {
         echo '<p class="muted">The last 2000 admin actions. The code identifies a device without storing its IP address.</p><table style="width:100%;font-size:.9rem">';
         foreach (read_json('audit-log.json', []) as $r) echo '<tr><td>' . h(date('d M Y, H:i', strtotime($r['t']))) . '</td><td>' . h($r['what']) . '</td><td class="muted">' . h($r['ip']) . '</td></tr>';
