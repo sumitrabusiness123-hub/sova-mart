@@ -54,7 +54,7 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1f262b">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/catalogue/app.css?v=2">
+<link rel="stylesheet" href="/catalogue/app.css?v=3">
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="/catalogue/app.js?v=2" defer></script>
 </head>
