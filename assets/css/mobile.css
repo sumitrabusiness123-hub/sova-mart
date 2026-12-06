@@ -76,3 +76,4 @@ html .slider.pic-hero .slide img { position: absolute; inset: 0; width: 100%; he
 html .slider.pic-hero .slide::before, html .slider.pic-hero .slide::after, html .slider.pic-hero::after { content: none !important; }
 html .slider.pic-hero .dots button { background: rgba(0, 0, 0, .25); }
 html .slider.pic-hero .dots button.on { background: var(--brand, #e8456b); }
+html .slider.pic-hero .dots { position: static; padding: 8px 0 6px; background: var(--bg, #0b0810); }
