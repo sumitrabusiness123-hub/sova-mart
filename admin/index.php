@@ -9,7 +9,7 @@ header('X-Robots-Tag: noindex');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
 
 const IDLE_LIMIT = 4 * 3600;  // log out after 4 hours without activity
 const ABS_LIMIT = 24 * 3600;  // and always after 24 hours
@@ -49,10 +49,10 @@ if (!$auth) {
             admin_login($auth);
         }
     }
-    page('Set up admin', fn() => form('setup', '<p>Create the admin password (10+ characters).</p>'
+    page('Set up admin', fn() => form('setup', '<div class="stack"><p>Create the admin password (10+ characters).</p>'
         . '<p class="muted">For safety you also need the <b>setup code</b>. Open Hostinger → File Manager → the <code>sovamart-data</code> folder (next to <code>public_html</code>) → <code>setup-code.txt</code>.</p>'
         . '<label>Setup code<input name="code" required autocomplete="off"></label>'
-        . pw('p', 'New password') . pw('p2', 'Repeat password') . '<button>Create</button>'), $err);
+        . pw('p', 'New password') . pw('p2', 'Repeat password') . '<button>Create</button></div>'), $err);
 }
 if ($post && $a === 'login') {
     // 5 wrong passwords per visitor and 30 for everyone per 15 minutes. A stranger can no longer
@@ -68,7 +68,7 @@ if ($a === 'logout' && $post) { $_SESSION = []; session_destroy(); header('Locat
 // Sessions end after inactivity, after 24 h, or when the password is changed.
 if (!empty($_SESSION['ok']) && (time() - ($_SESSION['seen'] ?? 0) > IDLE_LIMIT || time() - ($_SESSION['since'] ?? 0) > ABS_LIMIT
     || !hash_equals((string)($auth['v'] ?? ''), (string)($_SESSION['v'] ?? '')))) { $_SESSION = ['csrf' => bin2hex(random_bytes(16))]; $err = 'Please log in again.'; }
-if (empty($_SESSION['ok'])) page('Admin login', fn() => form('login', pw('p', 'Password') . '<button>Log in</button>'), $err);
+if (empty($_SESSION['ok'])) page('Admin login', fn() => form('login', '<div class="stack">' . pw('p', 'Password') . '<button>Log in</button></div>'), $err);
 $_SESSION['seen'] = time();
 
 // ---- Logged in ----
@@ -82,6 +82,17 @@ if ($post) {
         foreach (['address', 'phone', 'whatsapp', 'email', 'hours'] as $k) $c['shop'][$k] = trim(mb_substr($_POST[$k] ?? '', 0, 200));
         $c['shop']['whatsapp'] = preg_replace('/\D/', '', $c['shop']['whatsapp']);
         write_json('content.json', $c); admin_log('Changed shop details'); $ok = 'Shop details saved.';
+    } elseif ($a === 'theme') {
+        $t = theme(); $new = $t;
+        foreach (['primary', 'page', 'header', 'price'] as $k) { $v = strtolower((string)($_POST[$k] ?? '')); if (preg_match('/^#[0-9a-f]{6}$/', $v)) $new[$k] = $v; }
+        $new['name'] = trim(mb_substr((string)($_POST['name'] ?? ''), 0, 40)) ?: 'SOVAMART';
+        if (!empty($_POST['nologo']) && $t['logo']) { delete_image($t['logo']); $new['logo'] = null; }
+        $f = $_FILES['logo'] ?? null;
+        if ($f && ($f['error'] ?? 4) !== UPLOAD_ERR_NO_FILE) {
+            $img = ($f['error'] === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name'])) ? save_image($f['tmp_name']) : null;
+            if ($img) { if ($new['logo']) delete_image($new['logo']); $new['logo'] = $img; } else $err = 'The logo could not be read. Use a JPG, PNG or WebP picture.';
+        }
+        write_json('theme.json', $new); admin_log('Changed catalogue appearance'); if (!$err) $ok = 'Appearance saved. Open the catalogue to see it.';
     } elseif ($a === 'otp') {
         $o = ['on' => !empty($_POST['on']), 'apiKey' => trim((string)($_POST['apiKey'] ?? '')),
             'authDomain' => strtolower(trim((string)($_POST['authDomain'] ?? ''))), 'projectId' => strtolower(trim((string)($_POST['projectId'] ?? '')))];
@@ -132,97 +143,145 @@ if (($_GET['export'] ?? '') === 'csv') {
     exit;
 }
 
-$tab = $_GET['tab'] ?? 'orders';
-page('SOVAMART admin', function () use ($c, $enq, $tab) {
-    $open = count(array_filter($enq, fn($e) => !$e['done']));
-    $newOrders = count(array_filter(read_json('orders.json', []), fn($o) => $o['status'] !== 'done'));
-    echo '<nav>';
-    foreach (['orders' => "Orders ($newOrders new)", 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
-        'enq' => "Enquiries ($open new)", 'shop' => 'Shop details', 'otp' => 'SMS OTP', 'cats' => 'Home categories', 'pw' => 'Password', 'log' => 'Activity log'] as $k => $l)
-        echo '<a href="?tab=' . $k . '"' . ($tab === $k ? ' class="on"' : '') . '>' . h($l) . '</a>';
-    echo form('logout', '<button class="link">Log out</button>', true) . '</nav>';
-
-    if (in_array($tab, ['orders', 'products', 'catalogues', 'leads'], true)) {
-        catalog_tab($tab);
-    } elseif ($tab === 'shop') {
+const TAB_TITLES = ['dash' => 'Dashboard', 'orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
+    'enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log'];
+if (!$ok && !$err && isset($_GET['done'])) $ok = ['cat' => 'Catalogue saved.', 'prod' => 'Product saved.'][$_GET['done']] ?? '';
+if (!empty($_GET['bad'])) $err = (int)$_GET['bad'] . ' photo(s) could not be read. Use JPG, PNG or WebP files under 10 MB.';
+$tabs = ['dash', 'orders', 'products', 'catalogues', 'leads', 'enq', 'look', 'shop', 'cats', 'otp', 'pw', 'log'];
+$tab = in_array($_GET['tab'] ?? '', $tabs, true) ? $_GET['tab'] : 'dash';
+page(TAB_TITLES[$tab], function () use ($c, $enq, $tab) {
+    if (in_array($tab, ['orders', 'products', 'catalogues', 'leads', 'dash'], true)) { catalog_tab($tab, $enq); return; }
+    if ($tab === 'look') { look_tab(); return; }
+    if ($tab === 'shop') {
         $s = $c['shop'];
-        echo form('shop', field('address', 'Address', $s['address']) . field('phone', 'Phone (shown on site)', $s['phone'])
-            . field('whatsapp', 'WhatsApp number (with 91, digits only)', $s['whatsapp']) . field('email', 'Email', $s['email'])
-            . field('hours', 'Opening hours', $s['hours']) . '<button>Save</button>');
+        echo '<div class="card" style="max-width:720px">' . form('shop', '<div class="stack">' . field('address', 'Address', $s['address'])
+            . '<div class="grid2">' . field('phone', 'Phone (shown on the website)', $s['phone'])
+            . field('whatsapp', 'WhatsApp number (with 91, digits only)', $s['whatsapp']) . '</div><div class="grid2">' . field('email', 'Email', $s['email'])
+            . field('hours', 'Opening hours', $s['hours']) . '</div><div><button>Save shop details</button></div></div>') . '</div>';
     } elseif ($tab === 'cats') {
         $rows = '';
         foreach (array_merge($c['categories'], [['name' => '', 'desc' => '', 'icon' => '🎁', 'tag' => 'kids', 'color' => '#eeeeee']]) as $i => $x) {
             $new = $x['name'] === '';
-            $rows .= '<fieldset><legend>' . ($new ? 'Add new category' : h($x['name'])) . '</legend>'
-                . '<div class="row"><label>Icon<input name="icon[]" value="' . h($x['icon']) . '" class="sm"></label>'
+            $rows .= '<fieldset><legend>' . ($new ? '+ Add new category' : h($x['icon'] . ' ' . $x['name'])) . '</legend>'
+                . '<div class="row"><label>Icon<input name="icon[]" value="' . h($x['icon']) . '" class="sm-in"></label>'
                 . '<label>Colour<input type="color" name="color[]" value="' . h($x['color']) . '"></label>'
-                . '<label>Order<input type="number" name="order[]" value="' . $i . '" class="sm"></label>'
+                . '<label>Order<input type="number" name="order[]" value="' . $i . '" class="sm-in"></label>'
                 . '<label>Filter<select name="tag[]"><option value="kids"' . ($x['tag'] === 'kids' ? ' selected' : '') . '>For kids</option>'
                 . '<option value="occasion"' . ($x['tag'] === 'occasion' ? ' selected' : '') . '>Occasions</option></select></label></div>'
-                . '<label>Name<input name="name[]" value="' . h($x['name']) . '"></label>'
-                . '<label>Description<input name="desc[]" value="' . h($x['desc']) . '"></label>'
+                . '<div class="grid2"><label>Name<input name="name[]" value="' . h($x['name']) . '"></label>'
+                . '<label>Description<input name="desc[]" value="' . h($x['desc']) . '"></label></div>'
                 . ($new ? '' : '<label class="chk"><input type="checkbox" name="del[' . $i . ']" value="1"> Delete this category</label>')
                 . '</fieldset>';
         }
-        echo form('cats', $rows . '<button>Save categories</button>');
+        echo '<p class="muted">The category cards on the home page (<a href="../" target="_blank">sovamart website</a>).</p>'
+            . '<div class="card">' . form('cats', '<div class="stack">' . $rows . '<div><button>Save categories</button></div></div>') . '</div>';
+    } elseif ($tab === 'log') {
+        echo '<div class="card"><p class="muted" style="margin-top:0">The last 2000 admin actions. The code identifies a device without storing its IP address.</p><div class="scroll-x"><table class="table log"><tr><th>Time</th><th>Action</th><th>Device</th></tr>';
+        foreach (read_json('audit-log.json', []) as $r) echo '<tr><td>' . h(date('d M Y, H:i', strtotime($r['t']))) . '</td><td>' . h($r['what']) . '</td><td class="muted">' . h($r['ip']) . '</td></tr>';
+        echo '</table></div></div>';
+    } elseif ($tab === 'pw') {
+        echo '<div class="card" style="max-width:480px">' . form('pw', '<div class="stack">' . pw('old', 'Current password') . pw('p', 'New password (10+ characters)') . pw('p2', 'Repeat new password') . '<div><button>Change password</button></div></div>') . '</div>';
     } elseif ($tab === 'otp') {
         $o = read_json('otp.json', []) + ['on' => false, 'apiKey' => '', 'authDomain' => '', 'projectId' => ''];
-        echo '<p>When switched on, buyers must enter a 6-digit code sent by SMS (Firebase Phone Auth) before they can open a phone-required catalogue or send an order.</p>'
+        echo '<div class="card" style="max-width:820px"><p style="margin-top:0">' . ($o['on'] && otp_conf() ? '<span class="pill done">ON</span>' : '<span class="pill grey">OFF</span>')
+            . ' When switched on, buyers must enter a 6-digit code sent by SMS (Firebase Phone Auth) before they can open a phone-required catalogue or send an order.</p>'
             . '<ol class="muted"><li>Firebase console → your project → Build → Authentication → Sign-in method → enable <b>Phone</b>.</li>'
             . '<li>Authentication → Settings → Authorized domains → add this website\'s domain.</li>'
             . '<li>Authentication → Settings → SMS region policy → <b>Allow</b> only India, Nepal, Bhutan, Bangladesh (stops SMS fraud).</li>'
             . '<li>Upgrade the project to the Blaze plan (SMS are paid per message).</li>'
             . '<li>Project settings → Your apps → Web app → copy <code>apiKey</code>, <code>authDomain</code> and <code>projectId</code> below.</li></ol>'
-            . '<p class="muted">These three values are public (every visitor\'s browser receives them); they are not passwords.</p>';
-        echo form('otp', field('apiKey', 'apiKey', $o['apiKey']) . field('authDomain', 'authDomain (e.g. your-project.firebaseapp.com)', $o['authDomain'])
-            . field('projectId', 'projectId', $o['projectId'])
-            . '<label class="chk"><input type="checkbox" name="on" value="1"' . ($o['on'] ? ' checked' : '') . '> Require SMS code (OTP)</label><button>Save</button>');
-    } elseif ($tab === 'log') {
-        echo '<p class="muted">The last 2000 admin actions. The code identifies a device without storing its IP address.</p><table style="width:100%;font-size:.9rem">';
-        foreach (read_json('audit-log.json', []) as $r) echo '<tr><td>' . h(date('d M Y, H:i', strtotime($r['t']))) . '</td><td>' . h($r['what']) . '</td><td class="muted">' . h($r['ip']) . '</td></tr>';
-        echo '</table>';
-    } elseif ($tab === 'pw') {
-        echo form('pw', pw('old', 'Current password') . pw('p', 'New password') . pw('p2', 'Repeat new password') . '<button>Change password</button>');
-    } else {
-        echo '<p><a class="btn2" href="?export=csv">Download CSV</a></p>';
-        if (!$enq) echo '<p class="muted">No enquiries yet.</p>';
+            . '<p class="muted">These three values are public (every visitor\'s browser receives them); they are not passwords.</p>'
+            . form('otp', '<div class="stack">' . field('apiKey', 'apiKey', $o['apiKey']) . '<div class="grid2">' . field('authDomain', 'authDomain (e.g. your-project.firebaseapp.com)', $o['authDomain'])
+            . field('projectId', 'projectId', $o['projectId']) . '</div>'
+            . '<label class="chk"><input type="checkbox" name="on" value="1"' . ($o['on'] ? ' checked' : '') . '> Require SMS code (OTP)</label><div><button>Save</button></div></div>') . '</div>';
+    } else { // enquiries from the home page form
+        echo '<div class="toolbar"><a class="btn ghost" href="?export=csv">Download CSV</a></div><div class="enq-list">';
+        if (!$enq) echo '<div class="card empty"><b>No enquiries yet</b>Messages sent from the form on the home page appear here.</div>';
         foreach ($enq as $e) {
             $wa = 'https://wa.me/' . preg_replace('/\D/', '', strlen(preg_replace('/\D/', '', $e['phone'])) === 10 ? '91' . $e['phone'] : $e['phone']);
-            echo '<div class="enq' . ($e['done'] ? ' done' : '') . '"><b>' . h($e['name']) . '</b> · <a href="tel:' . h($e['phone']) . '">' . h($e['phone'])
-                . '</a> · <a href="' . h($wa) . '" target="_blank" rel="noopener">WhatsApp</a><br><small>' . h(date('d M Y, H:i', strtotime($e['time'])))
-                . ' · ' . h($e['item']) . '</small>' . ($e['msg'] !== '' ? '<p>' . nl2br(h($e['msg'])) . '</p>' : '')
-                . '<div class="row">' . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><button class="link">' . ($e['done'] ? 'Mark as new' : 'Mark as done') . '</button>', true)
+            echo '<div class="order' . ($e['done'] ? ' cancelled' : '') . '"><div class="order-top"><b>' . h($e['name']) . '</b>'
+                . ($e['done'] ? '<span class="pill done">Done</span>' : '<span class="pill new">New</span>') . '<span class="grow"></span>'
+                . '<small class="muted">' . h(date('d M Y, H:i', strtotime($e['time']))) . '</small></div>'
+                . '<p><a href="tel:' . h($e['phone']) . '">' . h($e['phone']) . '</a> · Looking for: <b>' . h($e['item']) . '</b></p>'
+                . ($e['msg'] !== '' ? '<p>' . nl2br(h($e['msg'])) . '</p>' : '')
+                . '<div class="order-actions"><a class="btn sm" href="' . h($wa) . '" target="_blank" rel="noopener">WhatsApp</a>'
+                . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><button class="sm ghost">' . ($e['done'] ? 'Mark as new' : 'Mark as done') . '</button>', true)
                 . form('enq', '<input type="hidden" name="id" value="' . h($e['id']) . '"><input type="hidden" name="do" value="delete"><button class="link danger" data-confirm="Delete this enquiry?">Delete</button>', true)
                 . '</div></div>';
         }
+        echo '</div>';
     }
-}, $err, $ok);
+}, $err, $ok, $tab);
+
+// ---- Appearance: colours, shop name and logo of the online catalogue ----
+function look_tab(): void {
+    $t = theme();
+    $presets = ['Night blue' => ['#2a333b', '#1f262b', '#506fd4', '#2f5ec6'], 'Clean white' => ['#f6f7fb', '#ffffff', '#3b5bdb', '#1c7ed6'],
+        'Forest green' => ['#1e2b24', '#14201a', '#2f9e44', '#2b8a3e'], 'Royal maroon' => ['#2d1b24', '#21121a', '#c2255c', '#a61e4d'],
+        'Sunny orange' => ['#fff8f0', '#ffffff', '#f76707', '#e8590c'], 'Purple' => ['#241f35', '#1a1628', '#7048e8', '#6741d9']];
+    $pb = '';
+    foreach ($presets as $n => [$pg, $hd, $pr, $pc]) $pb .= '<button type="button" class="preset" data-preset="' . h("$pg,$hd,$pr,$pc") . '"><span class="sw"><i style="background:' . $pg . '"></i><i style="background:' . $hd . '"></i><i style="background:' . $pr . '"></i></span>' . h($n) . '</button>';
+    $col = fn($k, $l, $d) => '<label><input type="color" name="' . $k . '" value="' . h($t[$k]) . '" data-var="' . $k . '"><span>' . $l . '<small class="muted">' . $d . '</small></span></label>';
+    $logo = $t['logo'] ? img_url($t['logo']) : '../assets/favicon.svg';
+    $form = '<div class="stack"><div class="card"><h2>Ready-made themes</h2><div class="presets">' . $pb . '</div></div>'
+        . '<div class="card"><h2>Colours</h2><div class="colors">' . $col('page', 'Background', 'Page behind the products') . $col('header', 'Top bar', 'Header on catalogue pages')
+        . $col('primary', 'Buttons', '“Add to list”, order bar') . $col('price', 'Price', 'Product prices') . '</div></div>'
+        . '<div class="card"><h2>Shop name &amp; logo</h2><div class="stack"><label>Shop name (shown on the catalogue)<input name="name" value="' . h($t['name']) . '" maxlength="40" data-name></label>'
+        . '<div class="row"><img src="' . h($logo) . '" alt="" class="th" style="width:64px;height:64px;background:#fff;border:1px solid var(--line);object-fit:contain" data-logo-prev>'
+        . '<label style="flex:1">New logo (square JPG, PNG or WebP)<input type="file" name="logo" accept="image/jpeg,image/png,image/webp" data-logo></label></div>'
+        . ($t['logo'] ? '<label class="chk"><input type="checkbox" name="nologo" value="1"> Use the default logo again</label>' : '') . '</div></div>'
+        . '<div class="savebar"><button>Save appearance</button><a class="btn ghost" href="../catalogue/" target="_blank">Open catalogue ↗</a></div></div>';
+    $prev = '<div class="phone-prev" id="pv"><div class="pv-bar">← Toys below ₹200</div><div class="pv-co"><img src="' . h($logo) . '" alt="" data-logo-img><b data-name-out>' . h($t['name']) . '</b><small>11 catalogues</small></div>'
+        . '<div class="pv-search">Search for products</div><div class="pv-grid"><div><i></i><p>Bubble wand</p><b>₹49</b></div><div><i></i><p>Pull-back car</p><b>₹99</b></div></div>'
+        . '<div class="pv-btn">2 items · ₹148 · Review list →</div></div><p class="muted" style="text-align:center">Live preview</p>';
+    echo '<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="theme">'
+        . '<div class="editor"><div>' . $form . '</div><div class="sticky">' . $prev . '</div></div></form>';
+}
 
 // ---- Helpers ----
+
 function form($a, $inner, $inline = false) {
     return '<form method="post"' . ($inline ? ' class="inline"' : '') . '><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="' . $a . '">' . $inner . '</form>';
 }
 function pw($n, $l) { return '<label>' . $l . '<input type="password" name="' . $n . '" required autocomplete="' . ($n === 'p' && !read_json('auth.json', null) ? 'new-password' : 'current-password') . '"></label>'; }
 function field($n, $l, $v) { return '<label>' . $l . '<input name="' . $n . '" value="' . h($v) . '"></label>'; }
-function page($title, $body, $err = '', $ok = '') {
+function icon(string $n): string {
+    $p = ['dash' => '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+        'orders' => '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+        'products' => '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+        'catalogues' => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+        'leads' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+        'enq' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        'look' => '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.6-.8 1.6-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.2-10-8.2z"/>',
+        'shop' => '<path d="M3 9l1-5h16l1 5M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-6h6v6"/>',
+        'cats' => '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+        'otp' => '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+        'pw' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'log' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
+}
+function page($title, $body, $err = '', $ok = '', $tab = null) {
+    $t = theme(); $logo = $t['logo'] ? img_url($t['logo']) : '../assets/favicon.svg';
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title><?= h($title) ?></title><link rel="icon" href="../assets/favicon.svg"><script src="admin.js" defer></script>
-<style>
-body{margin:0;font-family:system-ui,sans-serif;background:#fffdf8;color:#22263a}main{max-width:760px;margin:auto;padding:16px}
-h1{color:#2b3a67;font-size:1.4rem}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;align-items:center}
-nav a{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #ece6da;color:#22263a;text-decoration:none;font-weight:600;font-size:.9rem}
-nav a.on{background:#2b3a67;color:#fff}form{display:grid;gap:12px}form.inline{display:inline}label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
-input,select{font:inherit;padding:10px;border:1px solid #cfc8ba;border-radius:10px;background:#fff}input[type=color]{padding:2px;height:42px;width:60px}
-.sm{width:70px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.chk{display:flex;gap:6px;align-items:center;font-weight:400}
-button{font:inherit;font-weight:700;background:#2b3a67;color:#fff;border:0;border-radius:999px;padding:12px 20px;cursor:pointer}
-button.link{background:none;color:#2b3a67;padding:4px 0;text-decoration:underline}.danger{color:#c0392b!important}
-fieldset{border:1px solid #ece6da;border-radius:14px;display:grid;gap:10px;background:#fff}legend{font-weight:700;color:#2b3a67}
-.msg{padding:10px 14px;border-radius:10px;font-weight:600}.err{background:#fde2e0;color:#922}.ok{background:#e1f5e6;color:#1e6b33}
-.enq{background:#fff;border:1px solid #ece6da;border-radius:14px;padding:12px;margin-bottom:10px}.enq.done{opacity:.55}.enq p{margin:6px 0}
-.muted{color:#5d6478}.btn2{display:inline-block;padding:8px 14px;border:1px solid #2b3a67;border-radius:999px;color:#2b3a67;text-decoration:none;font-weight:600}
-</style></head><body><main><h1><?= h($title) ?></h1>
-<?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; if ($ok) echo '<p class="msg ok" role="status">' . h($ok) . '</p>';
-    $r = $body(); if (is_string($r)) echo $r; ?>
-<p class="muted"><a href="../">← View website</a> · <a href="../catalogue/">View catalogue</a></p></main></body></html><?php
+<meta name="robots" content="noindex"><title><?= h($title) ?> · <?= h($t['name']) ?> admin</title><link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="admin.css?v=3"><script src="admin.js?v=2" defer></script></head><body>
+<?php if ($tab === null) { // login and first-run setup ?>
+<div class="login"><div class="card"><div class="brand"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?> admin</div><h1><?= h($title) ?></h1>
+<?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; $r = $body(); if (is_string($r)) echo $r; ?></div></div></body></html><?php exit; }
+    $orders = read_json('orders.json', []); $newO = count(array_filter($orders, fn($o) => ($o['status'] ?? 'new') === 'new'));
+    $newE = count(array_filter(read_json('enquiries.json', []), fn($e) => !$e['done']));
+    $groups = ['' => ['dash' => 'Dashboard'], 'Shop' => ['orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads'],
+        'Website' => ['enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories'],
+        'Settings' => ['otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log']];
+    $badge = ['orders' => $newO, 'enq' => $newE];
+    ?><div class="app"><aside class="side" id="side"><a class="brand" href="./"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?></a>
+<?php foreach ($groups as $g => $items) { if ($g) echo '<h4>' . h($g) . '</h4>';
+        foreach ($items as $k => $l) echo '<a class="nav' . ($tab === $k ? ' on' : '') . '" href="?tab=' . $k . '">' . icon($k) . h($l) . (!empty($badge[$k]) ? '<span class="count">' . (int)$badge[$k] . '</span>' : '') . '</a>'; } ?>
+<h4>Links</h4><a class="nav" href="../catalogue/" target="_blank" rel="noopener"><?= icon('catalogues') ?>Open catalogue ↗</a><a class="nav" href="../" target="_blank" rel="noopener"><?= icon('shop') ?>Open website ↗</a>
+</aside><div class="main"><header class="top"><button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<h1><?= h($title) ?></h1><span class="grow"></span><a class="btn ghost sm view-cat" href="../catalogue/" target="_blank" rel="noopener">View catalogue ↗</a>
+<?= form('logout', '<button class="sm ghost">Log out</button>', true) ?></header><div class="content">
+<?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; if ($ok) echo '<p class="msg ok" role="status">' . h($ok) . '</p>'; $r = $body(); if (is_string($r)) echo $r; ?>
+</div></div></div></body></html><?php
     exit;
 }
