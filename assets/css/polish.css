@@ -1,0 +1,56 @@
+/* Sova Mart — polish pass (Impeccable audit, December 2026).
+ * Refinements only: readable small text, WCAG AA contrast, heading rhythm and balanced wraps.
+ * Loaded last; the cinematic look (dark stage, gold glow) is kept on purpose.
+ */
+
+/* headings wrap into even lines instead of leaving one word alone */
+h1, h2, h3, .card h3, .cat-label b { text-wrap: balance; }
+
+/* product badges: at least 11px, solid backgrounds so contrast holds on any card */
+.tag { font-size: 11px; line-height: 1.5; padding: .2em .65em; letter-spacing: .03em; }
+html.cinematic .tag-off { background: #123d2b; color: #8ff0c0; }
+html.cinematic .tag-new { background: #262a5c; color: #d2d6ff; }
+html.cinematic .tag-best { background: #3d2f0c; color: #ffe29a; }
+html.cinematic .tag-offer { background: #44240f; color: #ffc49b; }
+html.cinematic .tag-out { background: #2a2530; color: #cfc6da; }
+
+/* product cards: the name sits closer to its price than to the picture above it */
+.card-link { gap: 8px; }
+.card .tags { margin-top: 2px; }
+.card h3 { margin-top: 2px; }
+.card .price { margin-top: -2px; }
+
+/* promo cards: white copy needs darker grounds (AA 4.5:1); no purple-to-cyan gradient */
+.promo-a, html.playful .promo-a { background: linear-gradient(135deg, #b3123f, #c2410c); }
+.promo-b, html.playful .promo-b { background: linear-gradient(135deg, #166534, #14532d); }
+.promo-card p { color: #fff; }
+
+/* "S" logo badge: white letter on a solid, darker brand pink */
+.logo-mark, html.cinematic .logo-mark, html.playful .logo-mark {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, #c2255c, #9c1b4a) !important;
+  color: #fff; text-shadow: none;
+}
+
+/* category photo labels: stronger shade behind the name and the item count */
+html .cat-photo .cat-label { background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .55) 35%, rgba(0, 0, 0, .82)); }
+html .cat-photo .cat-label small { color: #fff !important; opacity: .92; }
+
+/* search box placeholder readable on the dark header */
+html.cinematic .search input::placeholder { color: #c4bacf; opacity: 1; }
+
+/* visible keyboard focus everywhere */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid #f2c14e; outline-offset: 2px; border-radius: 6px; }
+
+/* buttons: deep rose instead of pink-to-purple, white text passes AA (about 5.5:1) */
+html.cinematic .btn { background: linear-gradient(135deg, #c81d55, #a3123f); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+html.cinematic .btn:hover { box-shadow: 0 12px 28px rgba(0, 0, 0, .55); filter: brightness(1.08); }
+html.cinematic .promo-card .btn { background: #fff; color: #1f1628; }
+
+
+/* glass icons: neutral depth instead of a purple inner tint */
+.perk > span, .glass-icon, .icon-btn, .wish, .logo-mark, .qty button {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .6), inset 0 -8px 14px -6px rgba(0, 0, 0, .28), 0 6px 14px rgba(0, 0, 0, .3) !important;
+}
+
+/* scroll-in reveals never hide content when printing */
+@media print { .reveal { opacity: 1 !important; transform: none !important; } }

@@ -45,7 +45,7 @@ html.cinematic body::after {
 html.cinematic h1, html.cinematic h2, html.cinematic h3 { letter-spacing: -.015em; }
 html.cinematic .section-head h2, html.cinematic .page-head h1 {
   font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 700;
-  background: linear-gradient(180deg, #fff 0%, #f3e6c8 70%, var(--gold) 140%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: #f6ead2;
 }
 html.cinematic .section-head h2::after { content: ""; display: block; width: 56px; height: 2px; margin-top: 10px; background: linear-gradient(90deg, var(--gold), transparent); }
 html.cinematic a:hover { color: var(--gold-2); }

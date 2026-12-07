@@ -146,7 +146,7 @@ function render_page(string $page, string $html, array $d): string
         $html = set_head($html, ['title' => $title, 'description' => mb_substr($desc, 0, 300), 'canonical' => $url, 'image' => abs_url($base, $c['image'] ?? null) ?: $defaultImg,
             'robots' => $q !== '' ? 'noindex, follow' : $robotsAll, 'google' => $google, 'jsonld' => [$itemLd, breadcrumbs_ld($crumbs)]]);
         $h1 = '<h1 id="shopTitle">' . h($name) . '</h1>'; $html = preg_replace_callback('#<h1 id="shopTitle">.*?</h1>#s', fn() => $h1, $html, 1);
-        $grid = $list ? '<div class="grid">' . implode('', array_map('product_card_html', $list)) . '</div>' : '<div class="empty"><p>No products found.</p></div>';
+        $grid = $list ? '<h2 class="sr-only">Products</h2><div class="grid">' . implode('', array_map('product_card_html', $list)) . '</div>' : '<div class="empty"><p>No products found.</p></div>';
         return str_replace('<div id="shopGrid"></div>', '<div id="shopGrid">' . $grid . '</div>', $html);
     }
 
