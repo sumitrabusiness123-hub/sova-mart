@@ -149,7 +149,7 @@
   function home() {
     view.mode = "home"; view.token++;
     $("#home").hidden = false; $("#list-view").hidden = true; $("#bar").hidden = true;
-    document.title = "SOVAMART catalogue – toys & gifts, Dhupguri";
+    document.title = BOOT.shop.name + " catalogue – toys & gifts, Dhupguri";
     $("#q").value = "";
     const y = +sessionStorage.getItem("sm_scroll") || 0; sessionStorage.removeItem("sm_scroll");
     requestAnimationFrame(() => scrollTo(0, y));
@@ -172,7 +172,7 @@
     Object.assign(view, { mode: "cat", slug, page: 0, next: 0, token: view.token + 1 });
     setBarSearch(false);
     showList(meta ? meta.title : "Catalogue", meta ? `${meta.count} item${meta.count === 1 ? "" : "s"}` : "");
-    document.title = (meta ? meta.title : "Catalogue") + " – SOVAMART";
+    document.title = (meta ? meta.title : "Catalogue") + " – " + BOOT.shop.name;
     if (meta && meta.gated && !ME) return lock(meta);
     await loadMore();
   }
@@ -185,7 +185,7 @@
   async function openSearch(q) {
     Object.assign(view, { mode: "search", q, page: 0, next: 0, token: view.token + 1 });
     showList("", ""); setBarSearch(true, q);
-    document.title = `“${q}” – SOVAMART catalogue`;
+    document.title = `“${q}” – ${BOOT.shop.name} catalogue`;
     await loadMore();
   }
   function setBarSearch(on, q = "") {
