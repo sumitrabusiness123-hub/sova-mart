@@ -186,3 +186,8 @@ legend{font-weight:700;padding:0 6px}
 .login h1{margin-bottom:6px}.login .brand{color:var(--ink);padding:0 0 12px}
 .log td{font-size:.9rem}
 .enq-list .order p{margin:8px 0}
+@media(max-width:600px){
+  .top h1{font-size:1.15rem}.top .view-cat{display:none}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:12px 14px}.stat b{font-size:1.35rem}
+  .pgrid{grid-template-columns:1fr 1fr;gap:10px}.pcard .pa .btn,.pcard .pa button{font-size:.78rem;padding:5px 8px}
+}

@@ -35,7 +35,7 @@ function catalog_post(string $a): string {
         if ($img) { if (!empty($c['coverimg'])) delete_image($c['coverimg']); $c['coverimg'] = $img; }
         if ($i !== null) $cats[$i] = $c; else $cats[] = $c;
         $save(); admin_log(($i === null ? 'Added' : 'Edited') . ' catalogue "' . $title . '"');
-        return 'Catalogue saved.';
+        header('Location: ?tab=catalogues&done=cat'); exit;
     }
     if ($a === 'cat_catmove') {
         $i = $catIdx((string)($_POST['id'] ?? '')); $j = $i === null ? null : $i + (($_POST['dir'] ?? '') === 'up' ? -1 : 1);
@@ -99,8 +99,8 @@ function catalog_post(string $a): string {
         if ($idx !== null) $prods[$idx] = $p; else array_unshift($prods, $p);
         admin_log(($oldPrice === null ? 'Added' : 'Edited') . ' product "' . $name . '"' . ($oldPrice !== null && $oldPrice != $price ? " (price $oldPrice → $price)" : ''));
         $save();
-        if (($_POST['after'] ?? '') === 'new') { header('Location: ?tab=products&edit=new&saved=1'); exit; }
-        return 'Product saved.' . ($bad ? " $bad photo(s) could not be read (use JPG, PNG or WebP)." : '');
+        if (($_POST['after'] ?? '') === 'new') { header('Location: ?tab=products&edit=new&saved=1' . ($bad ? '&bad=' . $bad : '')); exit; }
+        header('Location: ?tab=products&edit=' . rawurlencode($p['id']) . '&done=prod' . ($bad ? '&bad=' . $bad : '')); exit;
     }
     if ($a === 'cat_cleardemo') {
         $prods = array_values(array_filter($prods, fn($p) => !str_starts_with($p['id'], 'd') || !str_starts_with($p['imgs'][0] ?? '', 'demo:')));
@@ -185,7 +185,7 @@ function catalog_tab(string $tab, array $enq = []): void {
         $leadsWeek = count(array_filter($leads, fn($l) => strtotime($l['first']) > time() - 7 * 86400));
         $inStock = count(array_filter($prods, fn($p) => ($p['stock'] ?? 'in') === 'in'));
         $stat = fn($label, $val, $sub, $href, $hl = false) => '<a class="stat' . ($hl ? ' hl' : '') . '" href="' . $href . '"><span>' . $label . '</span><b>' . $val . '</b><small>' . $sub . '</small></a>';
-        echo '<div class="stats">' . $stat('Sales this month', money_in(array_sum(array_column($oMonth, 'total'))), count($oMonth) . ' orders', '?tab=orders', true)
+        echo '<div class="stats">' . $stat('Sales this month', money_in(array_sum(array_column($oMonth, 'total'))), count($oMonth) . (count($oMonth) === 1 ? ' order' : ' orders'), '?tab=orders', true)
             . $stat('Orders today', count($oToday), money_in(array_sum(array_column($oToday, 'total'))), '?tab=orders')
             . $stat('New orders', $new, 'waiting for you', '?tab=orders&amp;st=new')
             . $stat('New leads', $leadsWeek, 'last 7 days · ' . count($leads) . ' total', '?tab=leads')
@@ -207,7 +207,7 @@ function catalog_tab(string $tab, array $enq = []): void {
         $openEnq = count(array_filter($enq, fn($e) => !$e['done']));
         echo '<div class="dash"><div class="card"><div class="card-head"><h2>Sales · last 14 days</h2><small class="muted">' . money_in(array_sum($days)) . '</small></div><div class="chart">' . $bars . '</div></div>'
             . '<div class="card"><h2>Quick actions</h2><div class="quick"><a href="?tab=products&amp;edit=new"><i>＋</i>Add a product</a><a href="?tab=catalogues&amp;edit=new"><i>▤</i>New catalogue</a>'
-            . '<a href="?tab=look"><i>◐</i>Change colours &amp; logo</a><a href="?tab=enq"><i>✉</i>Enquiries' . ($openEnq ? ' <span class="pill new">' . $openEnq . ' new</span>' : '') . '</a></div></div>'
+            . '<a href="?tab=look"><i>🎨</i>Change colours &amp; logo</a><a href="?tab=enq"><i>✉</i>Enquiries' . ($openEnq ? ' <span class="pill new">' . $openEnq . ' new</span>' : '') . '</a></div></div>'
             . '<div class="card"><div class="card-head"><h2>Recent orders</h2><a href="?tab=orders">View all →</a></div>'
             . ($recent ? '<div class="scroll-x"><table class="table"><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr>' . $recent . '</table></div>' : '<p class="muted">No orders yet. Orders sent from the catalogue appear here.</p>') . '</div>'
             . '<div class="card"><h2>Best sellers</h2>' . ($best ? '<table class="table">' . $best . '</table>' : '<p class="muted">Shown after your first orders.</p>') . '</div></div>';

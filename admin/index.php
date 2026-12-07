@@ -143,6 +143,10 @@ if (($_GET['export'] ?? '') === 'csv') {
     exit;
 }
 
+const TAB_TITLES = ['dash' => 'Dashboard', 'orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
+    'enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log'];
+if (!$ok && !$err && isset($_GET['done'])) $ok = ['cat' => 'Catalogue saved.', 'prod' => 'Product saved.'][$_GET['done']] ?? '';
+if (!empty($_GET['bad'])) $err = (int)$_GET['bad'] . ' photo(s) could not be read. Use JPG, PNG or WebP files under 10 MB.';
 $tabs = ['dash', 'orders', 'products', 'catalogues', 'leads', 'enq', 'look', 'shop', 'cats', 'otp', 'pw', 'log'];
 $tab = in_array($_GET['tab'] ?? '', $tabs, true) ? $_GET['tab'] : 'dash';
 page(TAB_TITLES[$tab], function () use ($c, $enq, $tab) {
@@ -235,8 +239,7 @@ function look_tab(): void {
 }
 
 // ---- Helpers ----
-const TAB_TITLES = ['dash' => 'Dashboard', 'orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
-    'enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log'];
+
 function form($a, $inner, $inline = false) {
     return '<form method="post"' . ($inline ? ' class="inline"' : '') . '><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="' . $a . '">' . $inner . '</form>';
 }
@@ -261,7 +264,7 @@ function page($title, $body, $err = '', $ok = '', $tab = null) {
     $t = theme(); $logo = $t['logo'] ? img_url($t['logo']) : '../assets/favicon.svg';
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title><?= h($title) ?> · <?= h($t['name']) ?> admin</title><link rel="icon" href="../assets/favicon.svg">
-<link rel="stylesheet" href="admin.css?v=2"><script src="admin.js?v=2" defer></script></head><body>
+<link rel="stylesheet" href="admin.css?v=3"><script src="admin.js?v=2" defer></script></head><body>
 <?php if ($tab === null) { // login and first-run setup ?>
 <div class="login"><div class="card"><div class="brand"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?> admin</div><h1><?= h($title) ?></h1>
 <?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; $r = $body(); if (is_string($r)) echo $r; ?></div></div></body></html><?php exit; }
@@ -274,8 +277,9 @@ function page($title, $body, $err = '', $ok = '', $tab = null) {
     ?><div class="app"><aside class="side" id="side"><a class="brand" href="./"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?></a>
 <?php foreach ($groups as $g => $items) { if ($g) echo '<h4>' . h($g) . '</h4>';
         foreach ($items as $k => $l) echo '<a class="nav' . ($tab === $k ? ' on' : '') . '" href="?tab=' . $k . '">' . icon($k) . h($l) . (!empty($badge[$k]) ? '<span class="count">' . (int)$badge[$k] . '</span>' : '') . '</a>'; } ?>
+<h4>Links</h4><a class="nav" href="../catalogue/" target="_blank" rel="noopener"><?= icon('catalogues') ?>Open catalogue ↗</a><a class="nav" href="../" target="_blank" rel="noopener"><?= icon('shop') ?>Open website ↗</a>
 </aside><div class="main"><header class="top"><button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-<h1><?= h($title) ?></h1><span class="grow"></span><a class="btn ghost sm" href="../catalogue/" target="_blank" rel="noopener">View catalogue ↗</a>
+<h1><?= h($title) ?></h1><span class="grow"></span><a class="btn ghost sm view-cat" href="../catalogue/" target="_blank" rel="noopener">View catalogue ↗</a>
 <?= form('logout', '<button class="sm ghost">Log out</button>', true) ?></header><div class="content">
 <?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; if ($ok) echo '<p class="msg ok" role="status">' . h($ok) . '</p>'; $r = $body(); if (is_string($r)) echo $r; ?>
 </div></div></div></body></html><?php
