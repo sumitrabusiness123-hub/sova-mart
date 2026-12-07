@@ -59,28 +59,29 @@ function reveals() {
   });
 }
 
-/* Work rows: the project cover follows the pointer (desktop with a mouse only). */
+/* Work rows: the project cover follows the pointer (desktop with a mouse only).
+   Visibility follows what is under the pointer, so it also hides when the page scrolls away. */
 function workPreview() {
   const box = document.querySelector<HTMLElement>('[data-preview]');
-  const rows = document.querySelectorAll<HTMLElement>('[data-row]');
-  if (!box || !rows.length || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (!box || !document.querySelector('[data-row]') || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const img = box.querySelector('img')!;
   const x = gsap.quickTo(box, 'x', { duration: 0.6, ease: EASE });
   const y = gsap.quickTo(box, 'y', { duration: 0.6, ease: EASE });
-  const move = (e: PointerEvent) => { x(e.clientX + 28); y(e.clientY - box.offsetHeight / 2); };
-  const enter = (e: Event) => {
-    const r = e.currentTarget as HTMLElement;
-    img.src = r.dataset.cover || '';
-    img.alt = '';
-    gsap.to(box, { opacity: 1, scale: 1, duration: 0.5, ease: EASE });
+  let shown: HTMLElement | null = null;
+  let px = -1, py = -1;
+  const sync = () => {
+    const hit = px < 0 ? null : (document.elementFromPoint(px, py)?.closest('[data-row]') as HTMLElement | null);
+    if (hit === shown) return;
+    shown = hit;
+    if (hit) { img.src = hit.dataset.cover || ''; gsap.to(box, { opacity: 1, scale: 1, duration: 0.5, ease: EASE, overwrite: true }); }
+    else gsap.to(box, { opacity: 0, scale: 0.96, duration: 0.35, ease: EASE, overwrite: true });
   };
-  const leave = () => gsap.to(box, { opacity: 0, scale: 0.96, duration: 0.4, ease: EASE });
+  const move = (e: PointerEvent) => { px = e.clientX; py = e.clientY; x(px + 28); y(py - box.offsetHeight / 2); sync(); };
+  const out = () => { px = py = -1; sync(); };
   window.addEventListener('pointermove', move);
-  rows.forEach((r) => { r.addEventListener('pointerenter', enter); r.addEventListener('pointerleave', leave); });
-  cleanups.push(() => {
-    window.removeEventListener('pointermove', move);
-    rows.forEach((r) => { r.removeEventListener('pointerenter', enter); r.removeEventListener('pointerleave', leave); });
-  });
+  document.addEventListener('pointerleave', out);
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: sync });
+  cleanups.push(() => { window.removeEventListener('pointermove', move); document.removeEventListener('pointerleave', out); });
 }
 
 /* The top frame steps aside while scrolling down and returns on scroll up. */

@@ -47,7 +47,7 @@ section { padding: clamp(72px, 12vw, 160px) var(--pad); }
 .form { position: relative; display: block; font-size: clamp(88px, 21vw, 330px); line-height: .9; letter-spacing: -.045em; white-space: nowrap; height: 1em; margin-left: -.05em; }
 .form__word { position: absolute; left: 0; bottom: 0; }
 .form__word[lang="bn"] { font-family: var(--bn); letter-spacing: 0; line-height: 1.05; bottom: -.08em; }
-.form__outline { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+.form__outline { color: var(--ground); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 .form__fill { position: absolute; inset: 0; color: var(--ink); clip-path: inset(0 100% 0 0); }
 .form__fill::after { content: ""; }
 .form__line { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--accent); left: 0; opacity: 0; }
@@ -67,7 +67,7 @@ section { padding: clamp(72px, 12vw, 160px) var(--pad); }
 .row { border-bottom: 1px solid var(--line); }
 .row a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 24px; padding: clamp(22px, 3vw, 36px) 0; text-decoration: none; position: relative; }
 .row__title { font-size: clamp(32px, 5.4vw, 84px); line-height: .98; letter-spacing: -.035em; font-weight: 700; position: relative; display: inline-block; }
-.row__title .o { color: transparent; -webkit-text-stroke: 1.2px var(--ink); }
+.row__title .o { color: var(--ground); -webkit-text-stroke: 2.4px var(--ink); paint-order: stroke fill; }
 .row__title .f { position: absolute; inset: 0; clip-path: inset(0 100% 0 0); transition: clip-path .7s var(--ease); color: var(--accent); }
 .row a:hover .row__title .f, .row a:focus-visible .row__title .f { clip-path: inset(0 0 0 0); }
 .row__short { grid-column: 1; color: var(--muted); max-width: 46ch; }
@@ -136,7 +136,7 @@ section { padding: clamp(72px, 12vw, 160px) var(--pad); }
 
 /* 404 */
 .lost { min-height: 100svh; display: grid; align-content: center; gap: 28px; }
-.lost h1 { font-size: clamp(64px, 16vw, 260px); line-height: .9; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+.lost h1 { font-size: clamp(64px, 16vw, 260px); line-height: .9; letter-spacing: -.05em; color: var(--ground); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 
 /* curtain for page changes */
 #curtain { position: fixed; inset: 0; z-index: 90; background: var(--accent); transform: scaleY(0); transform-origin: bottom; pointer-events: none; }
