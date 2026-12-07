@@ -21,3 +21,16 @@ A catalogue in the style of WhatsApp wholesale catalogues: a dark grid of catalo
 - **Orders** (admin → Orders): each order is saved with a number (SM-YYMMDD-XXXX) and opens WhatsApp with the item list for the buyer to send. Prices are always taken from the server. Both orders and leads download as CSV.
 - Until you add your own products, the catalogue shows **demo products** with emoji pictures (`data/catalogue-demo.json`). Use **Remove demo products** in the admin panel when you are ready.
 - **SMS OTP (optional):** admin → **SMS OTP**. Create a Firebase project (Blaze plan, SMS are paid per message), enable the Phone sign-in method, add the site domain under Authorized domains, set the SMS region policy to allow only India, Nepal, Bhutan and Bangladesh, then paste `apiKey`, `authDomain` and `projectId` and tick **Require SMS code**. The server only accepts numbers from a Google-signed Firebase token. Tests: `tests/otp_test.py` (server) and `tests/otp_ui_test.js` (browser).
+
+## Claude Code: SkillSpector
+
+This repo includes [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) (pinned at `aadffa3`) for checking AI agent skills before you install them:
+
+- `.claude/skills/skill-inspector/`: a skill that reviews whether an agent skill is safe to install (verdict `APPROVE` / `CAUTION` / `REJECT`).
+- `.mcp.json`: registers the `skillspector` MCP server (`scan_skill` tool).
+
+Install the CLI with:
+
+```bash
+uv tool install --python 3.13 'skillspector[mcp] @ git+https://github.com/NVIDIA/SkillSpector.git@aadffa3c4284877924df1b63e559ec3e8318281c'
+```
