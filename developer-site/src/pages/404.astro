@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../data/site';
+---
+<Base title="Not found" description="This page has not taken form yet.">
+  <section class="lost" aria-labelledby="lost-title">
+    <h1 id="lost-title">404</h1>
+    <p style="font-size:clamp(20px,2vw,28px);max-width:30ch">This page has not taken form yet. It is still an outline.</p>
+    <a class="btn" href={url('')}>Back to the work <span class="row__arrow" aria-hidden="true">→</span></a>
+  </section>
+</Base>

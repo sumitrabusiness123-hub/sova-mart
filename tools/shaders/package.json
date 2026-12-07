@@ -1,0 +1,7 @@
+{
+  "name": "sova-shaders-build",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs ../../assets/js/vendor/shaders-mesh.js" },
+  "devDependencies": { "esbuild": "^0.25.0", "shaders": "4.0.7" }
+}

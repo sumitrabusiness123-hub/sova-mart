@@ -1,23 +1,66 @@
-# SOVAMART website
-Static, mobile-first site for Sova Mart, a gift & toy shop in Dhupguri, Jalpaiguri, West Bengal.
-No build step: `index.html`, `404.html`, `assets/` (CSS, JS, favicon), `robots.txt`, `sitemap.xml`, `.htaccess`.
+# Sova Mart
 
-Before going live, replace the placeholders: `[Street address]`, `[PIN code]`, `[Email address]`, `[Opening hours]`.
-Preview locally: `python3 -m http.server 8080`, then open http://localhost:8080
+Online gift and toys store based in Dhupguri, West Bengal — **www.sovamart.in**
 
-## Admin panel (`/admin/`)
-Needs PHP (Hostinger shared hosting has it). Manage enquiries (mark done, delete, CSV export), shop details, product categories and the admin password.
-- **First visit to `/admin/` creates the password.** It also asks for a one-time **setup code**, saved in `sovamart-data/setup-code.txt` (Hostinger → File Manager), so a stranger cannot claim the panel first.
-- Data is stored in `sovamart-data/` *next to* `public_html` (outside the web root and Git), so auto-deploys never overwrite it.
-- Forgot password: delete `sovamart-data/auth.json` in Hostinger File Manager, then visit `/admin/` and use the new setup code.
-- Security: logins are limited per visitor and site-wide; browsers that logged in before keep their own allowance, so attackers cannot lock the owner out. Sessions end after 4 h idle / 24 h, and changing the password logs out other devices. Every admin change is listed under **Activity log**.
-- Local test: `php -S 127.0.0.1:8090` then open http://127.0.0.1:8090/admin/
-- Security tests (use a throw-away data folder, never the live one): start `PHP_CLI_SERVER_WORKERS=8 SOVAMART_DATA_DIR=/tmp/smtest php -S 127.0.0.1:8090`, then run `python3 tests/security_test.py http://127.0.0.1:8090 /tmp/smtest` and `SOVAMART_DATA_DIR=/tmp/smtest2 php tests/upload_test.php`.
+The public website and the **Sova Mart Control Centre** (admin dashboard at `/admin/`) share one PHP API and one MySQL database. Every change made in the admin — products, prices, stock, images, categories, banners, offers, design, SEO — is live on the website as soon as it is saved.
 
-## Online catalogue (`/catalogue/`)
-A catalogue in the style of WhatsApp wholesale catalogues: a dark grid of catalogue tiles, product search, product photos, "Add to list", and orders sent to the shop on WhatsApp.
-- **Catalogues** (admin → Catalogues): add, rename, reorder or hide. Tick **Phone required** to ask buyers for their mobile number before they can see the products. The server checks this, so the products are never sent before the number is given. Numbers are saved under **Leads**.
-- **Products** (admin → Products): name, price, optional MRP (shows "% OFF"), description, stock, the catalogues the product appears in, and up to 10 photos. Photos are resized to 400 px and 1000 px (WebP) and stored in `sovamart-data/img/`, outside Git.
-- **Orders** (admin → Orders): each order is saved with a number (SM-YYMMDD-XXXX) and opens WhatsApp with the item list for the buyer to send. Prices are always taken from the server. Both orders and leads download as CSV.
-- Until you add your own products, the catalogue shows **demo products** with emoji pictures (`data/catalogue-demo.json`). Use **Remove demo products** in the admin panel when you are ready.
-- **SMS OTP (optional):** admin → **SMS OTP**. Create a Firebase project (Blaze plan, SMS are paid per message), enable the Phone sign-in method, add the site domain under Authorized domains, set the SMS region policy to allow only India, Nepal, Bhutan and Bangladesh, then paste `apiKey`, `authDomain` and `projectId` and tick **Require SMS code**. The server only accepts numbers from a Google-signed Firebase token. Tests: `tests/otp_test.py` (server) and `tests/otp_ui_test.js` (browser).
+## What's included
+
+| Area | Highlights |
+| --- | --- |
+| Dashboard | Sales (total, today, month), orders, products, stock alerts, customers, visitors, inventory value; daily/weekly/monthly/yearly sales & profit chart; recent orders, top sellers, recently updated products |
+| Products | Add/edit/duplicate/delete, draft/publish/unpublish, scheduled publishing, featured/bestseller/new, bulk actions, spreadsheet-style bulk edit, Excel/CSV import & export, full history |
+| Media | Drag-and-drop uploads, automatic resizing & compression, thumbnails, folders, reorder product images, primary image, replace, video (MP4 or YouTube) |
+| Pricing | Purchase cost, expenses, landed cost, MRP, selling price, discount, profit, margin, markup; percentage/markup/MRP-discount/rounding bulk updates with preview; scheduled price changes; price history |
+| Categories | Unlimited categories and subcategories, images, emoji, colours, drag-to-reorder, menu visibility, SEO |
+| Inventory | Opening stock, purchase entries, stock in/out, damaged, returns, adjustments, stock audit, valuation, movement history; automatic deduction on order confirmation and restore on cancel/return |
+| Orders | 8-step status workflow, bulk status, invoices (print & PDF), payments with UTR references, password-authorised refunds, internal notes, WhatsApp link |
+| Customers | Auto-created from orders, order history, total spend, block/unblock, export; contact details hidden from roles without permission |
+| Website design | Logo, favicon, colours, font, announcement bar, menu links, footer, homepage section order, hero text, contact & WhatsApp, social links — draft → live preview (desktop/tablet/mobile) → publish |
+| Banners | Homepage slider, promotional and shop banners with schedules |
+| Offers & coupons | Festival, flash, campaign, category and product offers with start/end dates and badges; coupon codes with limits |
+| Payments | COD / UPI / online gateway switches, UPI ID & QR, delivery charges, payment ledger and reconciliation |
+| SEO & marketing | Site & product SEO, slugs, Open Graph image, live sitemap.xml & robots.txt, Google Analytics 4, Meta Pixel, Search Console verification |
+| Reports | Daily/monthly/annual sales, product & category sales, profit, inventory, low stock, orders, customers, discounts, payments, stock movements — export to Excel, CSV, PDF |
+| Team & security | Roles (Super Admin, Product, Inventory, Order, Content Manager, Accountant + custom) with per-permission control; Argon2id passwords; optional two-factor codes; CSRF protection; rate limiting & lockout; audit log of every change; login activity; error monitor; health checks; backups & restore; maintenance mode |
+
+## Project layout
+
+```
+index.html, shop.html, product.html, …   Public website (reads /api/store)
+assets/                                   Website CSS, JS and images
+admin/                                    Admin dashboard (single-page app)
+api/index.php                             API entry point (all /api/* requests)
+api/lib/                                  Core, auth & security, business logic, media, backups, installer
+api/routes/                               Public and admin endpoints by module
+api/migrations/                           Database schema (applied by the installer)
+api/install.php, api/cron.php             Installer/upgrader and scheduled jobs
+uploads/                                  Uploaded media (scripts can never run here)
+storage/                                  Private cache & backups (never served)
+docs/                                     Deployment, backup & admin guides
+dev/                                      Local development router and automated tests (not deployed)
+```
+
+## Documentation
+
+- [Deployment](docs/DEPLOYMENT.md): install on Hostinger, configure, upgrade, cron
+- [Backup & recovery](docs/BACKUP-AND-RECOVERY.md)
+- [Admin guide](docs/ADMIN-GUIDE.md): everyday tasks for the shop team
+
+## Local development
+
+Requires PHP 8.1+ (pdo_mysql, gd, fileinfo, zlib) and MySQL/MariaDB.
+
+```bash
+cp api/config.sample.php api/config.php        # fill in local DB details, set cookie_secure => false
+php api/install.php --name="Your Name" --email=you@example.com
+php -S 127.0.0.1:8800 -t . dev/router.php
+```
+
+Website: http://127.0.0.1:8800 · Admin: http://127.0.0.1:8800/admin/
+
+Automated tests (fresh database):
+
+```bash
+python3 dev/api_test.py http://127.0.0.1:8800 you@example.com 'YourTempPassword1'
+```
