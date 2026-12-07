@@ -21,3 +21,8 @@ A catalogue in the style of WhatsApp wholesale catalogues: a dark grid of catalo
 - **Orders** (admin → Orders): each order is saved with a number (SM-YYMMDD-XXXX) and opens WhatsApp with the item list for the buyer to send. Prices are always taken from the server. Both orders and leads download as CSV.
 - Until you add your own products, the catalogue shows **demo products** with emoji pictures (`data/catalogue-demo.json`). Use **Remove demo products** in the admin panel when you are ready.
 - **SMS OTP (optional):** admin → **SMS OTP**. Create a Firebase project (Blaze plan, SMS are paid per message), enable the Phone sign-in method, add the site domain under Authorized domains, set the SMS region policy to allow only India, Nepal, Bhutan and Bangladesh, then paste `apiKey`, `authDomain` and `projectId` and tick **Require SMS code**. The server only accepts numbers from a Google-signed Firebase token. Tests: `tests/otp_test.py` (server) and `tests/otp_ui_test.js` (browser).
+
+## Sova Studio — AI video editor & social publishing
+
+The [`video-studio/`](video-studio/) folder contains **Sova Studio**, a self-hosted AI video editing and social media publishing platform for Sova Mart's product videos. It handles auto-editing, Bengali/Hindi/English subtitles and voice-over, reels/shorts resizing, and YouTube/Facebook/Instagram/TikTok publishing. It runs separately from the static website and is not part of the website deployment.
+See [video-studio/README.md](video-studio/README.md) to get started (Windows: [installation guide](video-studio/docs/WINDOWS_INSTALL.md)).
