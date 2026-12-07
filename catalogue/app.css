@@ -20,7 +20,7 @@ svg{width:24px;height:24px;fill:currentColor}
 .company p{margin:0;font-size:16px}
 .search{position:relative;margin:24px 20px;max-width:1240px}
 @media(min-width:1280px){.search{margin:24px auto}}
-.search input,.bar-search input{width:100%;font:inherit;color:#f4f4f4;background:var(--search-bg);border:var(--search-border);border-radius:999px;padding:14px 52px 14px 22px}
+.search input,.bar-search input{width:100%;font:inherit;color:var(--search-text,#f4f4f4);background:var(--search-bg);border:var(--search-border);border-radius:999px;padding:14px 52px 14px 22px}
 .search input::placeholder,.bar-search input::placeholder{color:#b9c0c7}
 .search input:focus,.bar-search input:focus{outline:2px solid var(--primary)}
 .search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;padding:8px;cursor:pointer}
