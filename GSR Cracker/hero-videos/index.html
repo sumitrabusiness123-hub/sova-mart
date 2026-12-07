@@ -1,0 +1,291 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"variant","type":"number","label":"Theme (1 Golden Peony, 2 Royal Red & Gold, 3 Diwali Diyas, 4 Grand Finale)","default":1}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      /* GSR Fireworks homepage hero backgrounds: 1280x720, 10 s seamless loops, no text
+         (the website puts the headline on top). Brand: navy night sky, royal gold, festive red. */
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: #04060f; }
+      #root { position: relative; width: 1280px; height: 720px; }
+      #sky { position: absolute; inset: 0; width: 1280px; height: 720px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1280" data-height="720" data-fps="30">
+      <canvas id="sky" class="clip" width="1280" height="720" data-start="0" data-duration="10" data-track-index="0"></canvas>
+    </div>
+
+    <script>
+      /*
+       * Deterministic fireworks engine. Everything is a pure function of time t, so any frame can be
+       * rendered in any order (HyperFrames seeks frame by frame). Every effect repeats with period D,
+       * so the last frame flows into the first: the videos loop seamlessly on the website.
+       */
+      const W = 1280, H = 720, D = 10;
+      const SCALE = 1.3; // overall burst size
+      const vars = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
+      const VARIANT = Math.min(4, Math.max(1, Math.round(Number(vars.variant) || 1)));
+      const ctx = document.getElementById('sky').getContext('2d');
+
+      // ---------- helpers ----------
+      function rng(seed) { // mulberry32
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const mod = (a, n) => ((a % n) + n) % n;
+      const hash = (a, b) => { const r = rng((a * 73856093) ^ (b * 19349663)); return r(); };
+      const TAU = Math.PI * 2;
+      function hex(c) { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+      function mix(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+      const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+      const WHITE = [255, 250, 235], EMBER = [255, 120, 40];
+
+      // Position of a particle with drag k and gravity g after s seconds.
+      function pos(ox, oy, vx, vy, k, g, s) {
+        const e = (1 - Math.exp(-k * s)) / k;
+        return [ox + vx * e, oy + vy * e + (g / k) * (s - e)];
+      }
+
+      // ---------- scene description ----------
+      const P = {
+        gold: '#f3d27a', gold2: '#ffcf4a', amber: '#ffb347', red: '#e5283f', crimson: '#ff3355', white: '#fff6dc',
+        violet: '#c08bff', blue: '#6fc8ff', green: '#5ef0a0', pink: '#ff6fb5', teal: '#3fe0d0'
+      };
+      const scene = { bursts: [], fountains: [], diyas: [], skyline: false, sky: ['#02030a', '#070b1f', '#121a45'], glowColor: '#2a1340' };
+
+      function addBurst(o) {
+        scene.bursts.push(Object.assign({ type: 'peony', n: 150, speed: 300, k: 1.5, g: 75, life: 2.8, rise: 0.9, size: 1.9 }, o));
+      }
+
+      const R = rng(1000 + VARIANT);
+      if (VARIANT === 1) { // Golden Peony
+        scene.skyline = true;
+        const xs = [300, 900, 620, 180, 1080, 460, 780, 980, 380, 1120];
+        xs.forEach((x, i) => addBurst({ t0: i * 1.0 + R() * 0.25, x: x + (R() - .5) * 80, y: 140 + R() * 150, colors: [P.gold, i % 3 === 0 ? P.white : P.gold2], n: 160, speed: 300 + R() * 90, type: i % 4 === 3 ? 'ring' : (i % 4 === 1 ? 'chrys' : 'peony') }));
+      } else if (VARIANT === 2) { // Royal Red & Gold
+        scene.sky = ['#050208', '#14061a', '#2a0d22']; scene.glowColor = '#4a0c1f';
+        for (let i = 0; i < 11; i++) {
+          const red = i % 2 === 0;
+          addBurst({ t0: i * 0.9 + R() * 0.2, x: 160 + ((i * 397) % 960) + (R() - .5) * 60, y: 140 + R() * 170, colors: red ? [P.red, P.crimson] : [P.gold, P.gold2], n: 150, speed: 290 + R() * 90, type: i % 3 === 2 ? 'chrys' : 'peony' });
+        }
+      } else if (VARIANT === 3) { // Diwali Diyas
+        scene.sky = ['#03040c', '#0b0f2c', '#2a1636']; scene.glowColor = '#5a2a10';
+        for (let i = 0; i < 9; i++) scene.diyas.push({ x: 120 + i * 130, y: 676, seed: i });
+        [260, 1020].forEach((x, i) => scene.fountains.push({ x, y: 650, rate: 110, speed: 560, spread: 0.26, life: 1.6, color: P.gold2, seed: 50 + i }));
+        [0.4, 2.0, 3.6, 5.2, 6.8, 8.4].forEach((t0, i) => addBurst({ t0, x: [420, 860, 640, 330, 980, 560][i], y: 130 + R() * 90, colors: [P.gold, i % 2 ? P.pink : P.amber], n: 140, speed: 270, type: i % 3 === 2 ? 'willow' : 'peony', life: i % 3 === 2 ? 3.2 : 2.8, k: i % 3 === 2 ? 1.1 : 1.5, g: i % 3 === 2 ? 45 : 75 }));
+      } else { // Grand Finale
+        scene.skyline = true; scene.sky = ['#02030a', '#08092a', '#1d1448'];
+        const cols = [[P.red, P.gold], [P.blue, P.white], [P.green, P.gold2], [P.violet, P.pink], [P.gold, P.white], [P.teal, P.blue], [P.crimson, P.amber]];
+        for (let i = 0; i < 20; i++) {
+          const type = ['peony', 'chrys', 'ring', 'willow', 'crackle'][i % 5];
+          addBurst({ t0: i * 0.5 + R() * 0.15, x: 140 + R() * 1000, y: 110 + R() * 210, colors: cols[i % cols.length], n: type === 'willow' ? 110 : 150, speed: type === 'willow' ? 230 : 300 + R() * 80, type,
+            life: type === 'willow' ? 3.4 : 2.3, k: type === 'willow' ? 1.1 : 1.6, g: type === 'willow' ? 45 : 70 });
+        }
+      }
+
+      // Pre-compute particle directions for every burst (fixed per seed, so every frame agrees).
+      scene.bursts.forEach((b, bi) => {
+        const r = rng(9000 + VARIANT * 100 + bi);
+        b.parts = [];
+        b.speed *= SCALE;
+        for (let i = 0; i < b.n; i++) {
+          let a = (i / b.n) * TAU + r() * 0.12, sp;
+          if (b.type === 'ring') sp = b.speed * (0.96 + r() * 0.06);
+          else sp = b.speed * (0.2 + r() * 0.8); // filled sphere, not a ring
+          b.parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.92, c: hex(b.colors[r() < 0.7 ? 0 : 1]), w: b.size * (0.7 + r() * 0.7), seed: (bi * 1000 + i) });
+        }
+      });
+
+      // Skyline silhouette (rooftops and a temple dome), fixed shape.
+      const sky = [];
+      (function () {
+        const r = rng(77);
+        let x = 0;
+        while (x < W) {
+          const w = 40 + r() * 90, h = 30 + r() * 70;
+          sky.push({ x, w, h, lights: Math.floor(r() * 4) });
+          x += w;
+        }
+      })();
+
+      // Twinkling stars: each star's brightness cycles a whole number of times per D, so it loops.
+      const stars = [];
+      (function () { const r = rng(5); for (let i = 0; i < 140; i++) stars.push({ x: r() * W, y: r() * H * 0.7, s: 0.6 + r() * 1.3, n: 1 + Math.floor(r() * 3), ph: r() }); })();
+
+      // ---------- drawing ----------
+      function drawBackground(t) {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, scene.sky[0]); g.addColorStop(0.6, scene.sky[1]); g.addColorStop(1, scene.sky[2]);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const hg = ctx.createRadialGradient(W / 2, H + 120, 50, W / 2, H + 120, 700);
+        hg.addColorStop(0, scene.glowColor); hg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.7; ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+        for (const s of stars) {
+          const a = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(TAU * (s.n * t / D + s.ph)));
+          ctx.fillStyle = `rgba(255,246,220,${a.toFixed(3)})`; ctx.fillRect(s.x, s.y, s.s, s.s);
+        }
+      }
+
+      // Soft light on the sky from each burst, fading quickly.
+      function drawFlashes(t) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const b of scene.bursts) {
+          const s = mod(t - b.t0, D) - b.rise;
+          if (s < 0 || s > 1.2) continue;
+          const a = Math.exp(-s * 3.2) * 0.32;
+          const c = hex(b.colors[0]);
+          const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 380);
+          g.addColorStop(0, rgba(c, a)); g.addColorStop(1, rgba(c, 0));
+          ctx.fillStyle = g; ctx.fillRect(b.x - 380, b.y - 380, 760, 760);
+        }
+      }
+
+      function drawBursts(t) {
+        ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        for (const b of scene.bursts) {
+          const age = mod(t - b.t0, D);
+          if (age > b.rise + b.life) continue;
+          if (age < b.rise) { // rocket climbing
+            const f = age / b.rise, e = 1 - Math.pow(1 - f, 2.2);
+            const y0 = H + 10, y = y0 + (b.y - y0) * e, sway = Math.sin(f * 6 + b.x) * 6 * (1 - f);
+            const yPrev = y0 + (b.y - y0) * (1 - Math.pow(1 - Math.max(0, f - 0.12), 2.2));
+            const grd = ctx.createLinearGradient(b.x, yPrev, b.x, y);
+            grd.addColorStop(0, 'rgba(255,200,120,0)'); grd.addColorStop(1, 'rgba(255,230,170,0.95)');
+            ctx.strokeStyle = grd; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(b.x + sway * 0.5, yPrev); ctx.lineTo(b.x + sway, y); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,245,215,0.95)'; ctx.beginPath(); ctx.arc(b.x + sway, y, 2.6, 0, TAU); ctx.fill();
+            continue;
+          }
+          const s = age - b.rise, f = s / b.life;
+          const fade = f < 0.08 ? 1 : Math.pow(1 - (f - 0.08) / 0.92, 1.6);
+          const trail = b.type === 'willow' ? 0.55 : b.type === 'chrys' ? 0.22 : 0.12;
+          for (const p of b.parts) {
+            const [x, y] = pos(b.x, b.y, p.vx, p.vy, b.k, b.g, s);
+            const [x0, y0] = pos(b.x, b.y, p.vx, p.vy, b.k, b.g, Math.max(0, s - trail));
+            let c = f < 0.12 ? mix(WHITE, p.c, f / 0.12) : (f > 0.65 ? mix(p.c, EMBER, (f - 0.65) / 0.35) : p.c);
+            if (b.type === 'willow') c = mix([255, 214, 120], EMBER, f);
+            let a = fade;
+            if (b.type === 'crackle' && f > 0.45) a *= hash(p.seed, Math.floor(s * 24)) > 0.5 ? 1 : 0.1;
+            if (f > 0.6) a *= 0.75 + 0.25 * hash(p.seed, Math.floor(s * 18)); // gentle flicker as embers die
+            // soft halo, then the bright streak
+            ctx.strokeStyle = rgba(c, a * 0.16); ctx.lineWidth = p.w * 4;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+            ctx.strokeStyle = rgba(c, a * (b.type === 'willow' ? 0.6 : 0.9));
+            ctx.lineWidth = p.w * (b.type === 'willow' ? 1.2 : 1);
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+            ctx.fillStyle = rgba(mix(c, WHITE, 0.35), a);
+            ctx.beginPath(); ctx.arc(x, y, p.w * 0.9, 0, TAU); ctx.fill();
+          }
+        }
+      }
+
+      // Ground fountains (anar / flower pots): a steady stream of sparks. Particle i is emitted at i/rate.
+      function drawFountains(t) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const fo of scene.fountains) {
+          const total = Math.round(fo.rate * D);
+          const base = hex(fo.color);
+          for (let i = 0; i < total; i++) {
+            const age = mod(t - i / fo.rate, D);
+            if (age > fo.life) continue;
+            const r = rng(fo.seed * 100000 + i);
+            const a = -Math.PI / 2 + (r() - 0.5) * 2 * fo.spread, sp = fo.speed * (0.55 + r() * 0.45);
+            const vx = Math.cos(a) * sp, vy = Math.sin(a) * sp;
+            const [x, y] = pos(fo.x, fo.y, vx, vy, 0.9, 300, age);
+            const [x0, y0] = pos(fo.x, fo.y, vx, vy, 0.9, 300, Math.max(0, age - 0.06));
+            const f = age / fo.life, c = f < 0.15 ? mix(WHITE, base, f / 0.15) : mix(base, EMBER, Math.max(0, (f - 0.5) / 0.5));
+            ctx.strokeStyle = rgba(c, (1 - f) * 0.9); ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+          }
+          // hot core at the mouth of the pot
+          const g = ctx.createRadialGradient(fo.x, fo.y, 0, fo.x, fo.y, 60);
+          g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,60,0)');
+          ctx.fillStyle = g; ctx.fillRect(fo.x - 60, fo.y - 60, 120, 120);
+          // clay pot
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = '#5a2412'; ctx.beginPath(); ctx.moveTo(fo.x - 14, fo.y); ctx.lineTo(fo.x + 14, fo.y); ctx.lineTo(fo.x + 22, fo.y + 40); ctx.lineTo(fo.x - 22, fo.y + 40); ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'lighter';
+        }
+      }
+
+      function drawSkyline() {
+        if (!scene.skyline) return;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#03040b';
+        for (const b of sky) ctx.fillRect(b.x, H - b.h, b.w + 1, b.h);
+        // temple dome and spire near the centre
+        const cx = 700, base = H - 70;
+        ctx.beginPath(); ctx.moveTo(cx - 70, H); ctx.lineTo(cx - 70, base); ctx.quadraticCurveTo(cx, base - 120, cx + 70, base); ctx.lineTo(cx + 70, H); ctx.fill();
+        ctx.fillRect(cx - 3, base - 98, 6, 42); ctx.beginPath(); ctx.arc(cx, base - 100, 6, 0, TAU); ctx.fill();
+        // warm windows
+        const r = rng(91);
+        for (const b of sky) for (let i = 0; i < b.lights; i++) {
+          ctx.fillStyle = `rgba(255,${190 + (r() * 40) | 0},110,${(0.35 + r() * 0.4).toFixed(2)})`;
+          ctx.fillRect(b.x + 8 + r() * (b.w - 20), H - b.h + 10 + r() * (b.h - 24), 5, 7);
+        }
+      }
+
+      // Diyas: clay lamps with flickering flames. Flicker uses whole-number frequencies over D, so it loops.
+      function drawDiyas(t) {
+        if (!scene.diyas.length) return;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#0a0606'; ctx.fillRect(0, H - 34, W, 34);
+        for (const d of scene.diyas) {
+          const fl = 1 + 0.08 * Math.sin(TAU * (7 * t / D) + d.seed) + 0.05 * Math.sin(TAU * (13 * t / D) + d.seed * 2.3);
+          const sway = 2.2 * Math.sin(TAU * (5 * t / D) + d.seed * 1.7);
+          ctx.globalCompositeOperation = 'lighter';
+          const g = ctx.createRadialGradient(d.x, d.y - 22, 0, d.x, d.y - 22, 110 * fl);
+          g.addColorStop(0, 'rgba(255,190,90,0.55)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+          ctx.fillStyle = g; ctx.fillRect(d.x - 160, d.y - 190, 320, 320);
+          ctx.globalCompositeOperation = 'source-over';
+          // lamp body
+          ctx.fillStyle = '#8a3a14'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 30, 12, 0, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = '#b4521c'; ctx.beginPath(); ctx.ellipse(d.x, d.y, 30, 6, 0, 0, TAU); ctx.fill();
+          // flame
+          const fh = 40 * fl;
+          const fg = ctx.createLinearGradient(d.x, d.y - 4, d.x, d.y - 4 - fh);
+          fg.addColorStop(0, '#fff3c4'); fg.addColorStop(0.45, '#ffc247'); fg.addColorStop(1, 'rgba(255,90,20,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(d.x - 7, d.y - 4);
+          ctx.quadraticCurveTo(d.x - 8, d.y - fh * 0.55, d.x + sway, d.y - 4 - fh);
+          ctx.quadraticCurveTo(d.x + 8, d.y - fh * 0.55, d.x + 7, d.y - 4); ctx.fill();
+        }
+      }
+
+      function draw(t) {
+        t = mod(t, D);
+        drawBackground(t);
+        drawFlashes(t);
+        drawBursts(t);
+        drawFountains(t);
+        drawSkyline();
+        drawDiyas(t);
+        // gentle vignette so the website's headline always reads well
+        ctx.globalCompositeOperation = 'source-over';
+        const v = ctx.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 800);
+        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
+        ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.to(clock, { t: D, duration: D, ease: 'none', onUpdate: () => draw(clock.t) }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines['main'] = tl;
+      tl.seek(0);
+      draw(0);
+    </script>
+  </body>
+</html>
