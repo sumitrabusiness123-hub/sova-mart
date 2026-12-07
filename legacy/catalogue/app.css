@@ -68,7 +68,7 @@ svg{width:24px;height:24px;fill:currentColor}
 .card-body{padding:10px 12px;flex:1;display:flex;flex-direction:column;gap:2px;border-top:1px solid #eee}
 .card-name{margin:0;font-size:15px;text-transform:uppercase;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .price{margin:0;font-weight:700;font-size:20px;color:var(--ink)}
-.price s{font-weight:400;font-size:14px;color:#8a8f99;margin-left:6px}
+.price s{font-weight:400;font-size:14px;color:#6b7080;margin-left:6px}
 .add{font:inherit;font-weight:700;font-size:15px;letter-spacing:.06em;color:#fff;background:var(--btn,var(--primary));background-image:var(--primary-grad);border:0;padding:12px 8px;cursor:pointer;width:100%;text-transform:uppercase}
 .add:hover{background-image:var(--primary-hover)}
 .add:disabled{background:#d3d3d3;color:#666;cursor:not-allowed}
@@ -147,3 +147,28 @@ body.has-bar .foot{padding-bottom:72px}
 .foot a{color:#fff}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .rc-note{display:block;margin-top:10px;font-size:11px;color:#777}.rc-note a{color:inherit}
+
+/* Colour roles. Each catalogue gets one of 8 toy-box colours: its home tile caption, then the top bar and card
+   dividers inside it, so a buyer can tell where they are. The brand colour glows behind the shop header,
+   deals use a warm sunflower badge, and the primary colour stays reserved for "Add to list". */
+.cat-tile:nth-child(8n+1),body[data-hue="0"]{--hue:#c0392b}
+.cat-tile:nth-child(8n+2),body[data-hue="1"]{--hue:#b4530a}
+.cat-tile:nth-child(8n+3),body[data-hue="2"]{--hue:#b0306e}
+.cat-tile:nth-child(8n+4),body[data-hue="3"]{--hue:#1f6bb5}
+.cat-tile:nth-child(8n+5),body[data-hue="4"]{--hue:#2f7d32}
+.cat-tile:nth-child(8n+6),body[data-hue="5"]{--hue:#6a42c2}
+.cat-tile:nth-child(8n+7),body[data-hue="6"]{--hue:#8f6a00}
+.cat-tile:nth-child(8n+8),body[data-hue="7"]{--hue:#0b7a75}
+.cat-cap{background:var(--hue,var(--tile));color:#fff;gap:2px}
+.cat-tile:focus-visible{outline:3px solid var(--hue,var(--primary));outline-offset:3px}
+.company{background:radial-gradient(120% 100% at 50% 0%,color-mix(in srgb,var(--primary) 40%,transparent),transparent 72%)}
+.search input{border-color:color-mix(in srgb,var(--primary) 55%,transparent)}
+body[data-hue] .bar{border-bottom:3px solid var(--hue)}
+body[data-hue] .card-body{border-top:3px solid var(--hue)}
+.off{background:#ffc53d;color:#3d2c00;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.contact{background:color-mix(in srgb,var(--primary) 16%,var(--header));border-top:0}
+.pill:not(.wa){background:color-mix(in srgb,var(--primary) 32%,#2c333a);border-color:color-mix(in srgb,var(--primary) 55%,#3a444d);color:#fff}
+/* Secondary text follows the theme's text colour, so it stays readable on light themes too */
+.contact span{color:color-mix(in srgb,var(--text) 75%,var(--header))}
+.foot,.empty{color:color-mix(in srgb,var(--text) 78%,var(--page))}
+.foot a{color:var(--text)}

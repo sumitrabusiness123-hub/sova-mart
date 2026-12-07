@@ -99,7 +99,7 @@
     if (p.stock !== "in") imgBtn.append(el("span", "oos", "OUT OF STOCK"));
     imgBtn.onclick = () => openProduct(p);
     const body = el("div", "card-body");
-    body.append(el("h3", "card-name", p.name), priceEl(p));
+    body.append(el("h2", "card-name", p.name), priceEl(p));
     const act = el("div"); act.dataset.pid = p.id; renderAction(act);
     c.append(imgBtn, body, act);
     return c;
@@ -141,6 +141,7 @@
     const c = u.searchParams.get("c"), q = (u.searchParams.get("q") || "").trim();
     $$(".overlay").forEach((o) => { if (o.id !== "done") o.hidden = true; });
     document.body.classList.remove("noscroll");
+    document.body.removeAttribute("data-hue"); // a catalogue's colour only shows while it is open
     if (c) return openCatalogue(c);
     if (q) return openSearch(q);
     home();
@@ -171,6 +172,8 @@
     const meta = BOOT.catalogues.find((c) => c.slug === slug);
     Object.assign(view, { mode: "cat", slug, page: 0, next: 0, token: view.token + 1 });
     setBarSearch(false);
+    // Carry the colour of the catalogue's home tile into its page (same 8-colour cycle as app.css).
+    const idx = BOOT.catalogues.findIndex((c) => c.slug === slug); if (idx >= 0) document.body.dataset.hue = idx % 8;
     showList(meta ? meta.title : "Catalogue", meta ? `${meta.count} item${meta.count === 1 ? "" : "s"}` : "");
     document.title = (meta ? meta.title : "Catalogue") + " – " + BOOT.shop.name;
     if (meta && meta.gated && !ME) return lock(meta);
