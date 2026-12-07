@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { about, url } from '../data/site';
+---
+<Base title="About" description="About Rupak Mazumdar, developer and designer in Dhupguri, West Bengal." current="about" image={about.photo}>
+  <section class="about" aria-labelledby="about-title">
+    <h1 id="about-title" data-reveal>Hello, I’m Rupak.</h1>
+    <figure data-reveal>
+      <img src={url(about.photo)} alt={about.photoAlt} width="800" height="687" />
+      <figcaption>With my family at Christmas.</figcaption>
+    </figure>
+    <div class="about__text">
+      {about.paragraphs.map((t) => <p data-reveal>{t}</p>)}
+      <dl data-reveal>
+        {about.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+      </dl>
+    </div>
+  </section>
+</Base>
