@@ -1,0 +1,5 @@
+data-private/*
+!data-private/.htaccess
+assets/images/uploads/*
+!assets/images/uploads/.htaccess
+data/content.json.tmp
