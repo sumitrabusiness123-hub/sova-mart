@@ -1,5 +1,5 @@
 <?php
-// SOVAMART admin panel: shop details, categories, enquiries, password.
+// SOVAMART admin panel: shop details, categories, videos, enquiries, password.
 require dirname(__DIR__) . '/lib.php';
 session_name('sm_admin');
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => is_https(), 'path' => '/admin/']);
@@ -114,6 +114,20 @@ if ($post) {
         usort($cats, fn($x, $y) => $x['order'] <=> $y['order']);
         $c['categories'] = array_map(function ($x) { unset($x['order']); return $x; }, $cats);
         write_json('content.json', $c); admin_log('Changed home categories'); $ok = 'Categories saved.';
+    } elseif ($a === 'vids') {
+        $vids = []; $bad = [];
+        foreach ($_POST['src'] ?? [] as $i => $src) {
+            $src = trim($src);
+            if ($src === '' || !empty($_POST['del'][$i])) continue;
+            $v = parse_video($src);
+            if (!$v) { $bad[] = $src; continue; }
+            $vids[] = $v + ['title' => trim(mb_substr($_POST['title'][$i] ?? '', 0, 80)), 'order' => (int)($_POST['order'][$i] ?? $i)];
+        }
+        usort($vids, fn($x, $y) => $x['order'] <=> $y['order']);
+        $c['videos'] = array_map(function ($x) { unset($x['order']); return $x; }, $vids);
+        write_json('content.json', $c); admin_log('Changed videos');
+        if ($bad) $err = 'Not recognised (skipped): ' . implode(', ', array_map(fn($b) => mb_substr($b, 0, 60), $bad));
+        else $ok = 'Videos saved.';
     } elseif ($a === 'enq') {
         $id = (string)($_POST['id'] ?? ''); $del = ($_POST['do'] ?? '') === 'delete';
         $enq = update_json('enquiries.json', [], function (&$list) use ($id, $del) {
@@ -144,10 +158,10 @@ if (($_GET['export'] ?? '') === 'csv') {
 }
 
 const TAB_TITLES = ['dash' => 'Dashboard', 'orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads',
-    'enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log'];
+    'enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'vids' => 'Videos', 'otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log'];
 if (!$ok && !$err && isset($_GET['done'])) $ok = ['cat' => 'Catalogue saved.', 'prod' => 'Product saved.'][$_GET['done']] ?? '';
 if (!empty($_GET['bad'])) $err = (int)$_GET['bad'] . ' photo(s) could not be read. Use JPG, PNG or WebP files under 10 MB.';
-$tabs = ['dash', 'orders', 'products', 'catalogues', 'leads', 'enq', 'look', 'shop', 'cats', 'otp', 'pw', 'log'];
+$tabs = ['dash', 'orders', 'products', 'catalogues', 'leads', 'enq', 'look', 'shop', 'cats', 'vids', 'otp', 'pw', 'log'];
 $tab = in_array($_GET['tab'] ?? '', $tabs, true) ? $_GET['tab'] : 'dash';
 page(TAB_TITLES[$tab], function () use ($c, $enq, $tab) {
     if (in_array($tab, ['orders', 'products', 'catalogues', 'leads', 'dash'], true)) { catalog_tab($tab, $enq); return; }
@@ -175,6 +189,21 @@ page(TAB_TITLES[$tab], function () use ($c, $enq, $tab) {
         }
         echo '<p class="muted">The category cards on the home page (<a href="../" target="_blank">sovamart website</a>).</p>'
             . '<div class="card">' . form('cats', '<div class="stack">' . $rows . '<div><button>Save categories</button></div></div>') . '</div>';
+    } elseif ($tab === 'vids') {
+        $rows = '';
+        foreach (array_merge($c['videos'] ?? [], [['type' => '', 'id' => '', 'title' => '']]) as $i => $x) {
+            $new = $x['id'] === '';
+            $rows .= '<fieldset><legend>' . ($new ? '+ Add new video' : h($x['title'] !== '' ? $x['title'] : 'Video ' . ($i + 1))) . '</legend>'
+                . '<label>Link or file name<input name="src[]" value="' . h($new ? '' : video_src($x)) . '"></label>'
+                . '<div class="row"><label>Title (optional)<input name="title[]" value="' . h($x['title']) . '"></label>'
+                . '<label>Order<input type="number" name="order[]" value="' . $i . '" class="sm-in"></label></div>'
+                . ($new ? '' : '<label class="chk"><input type="checkbox" name="del[' . $i . ']" value="1"> Remove this video</label>')
+                . '</fieldset>';
+        }
+        echo '<p class="muted">Show your CapCut videos on the <a href="../#videos" target="_blank">website</a>. Paste a YouTube / YouTube Shorts link, an Instagram reel link, '
+            . 'or the file name of an MP4 in the <b>assets/videos/</b> folder of the GitHub repo (e.g. diwali-decor.mp4). '
+            . 'Vertical (9:16) videos look best. The section stays hidden while the list is empty.</p>'
+            . '<div class="card">' . form('vids', '<div class="stack">' . $rows . '<div><button>Save videos</button></div></div>') . '</div>';
     } elseif ($tab === 'log') {
         echo '<div class="card"><p class="muted" style="margin-top:0">The last 2000 admin actions. The code identifies a device without storing its IP address.</p><div class="scroll-x"><table class="table log"><tr><th>Time</th><th>Action</th><th>Device</th></tr>';
         foreach (read_json('audit-log.json', []) as $r) echo '<tr><td>' . h(date('d M Y, H:i', strtotime($r['t']))) . '</td><td>' . h($r['what']) . '</td><td class="muted">' . h($r['ip']) . '</td></tr>';
@@ -239,7 +268,17 @@ function look_tab(): void {
 }
 
 // ---- Helpers ----
-
+// Turn a pasted link / file name into ['type' => yt|ig|file, 'id' => ...], or null if not recognised.
+function parse_video(string $s): ?array {
+    if (preg_match('~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})~i', $s, $m)) return ['type' => 'yt', 'id' => $m[1]];
+    if (preg_match('~^(?:https?://)?(?:www\.)?instagram\.com/(?:[\w.]+/)?(?:reels?|p)/([\w-]{5,40})~i', $s, $m)) return ['type' => 'ig', 'id' => $m[1]];
+    $f = preg_replace('~^/?(?:assets/videos/)~', '', $s);
+    if (preg_match('/^[\w.-]+\.(mp4|webm)$/i', $f) && !str_contains($f, '..')) return ['type' => 'file', 'id' => $f];
+    return null;
+}
+function video_src(array $v): string {
+    return ['yt' => 'https://youtu.be/', 'ig' => 'https://www.instagram.com/reel/', 'file' => ''][$v['type']] . $v['id'];
+}
 function form($a, $inner, $inline = false) {
     return '<form method="post"' . ($inline ? ' class="inline"' : '') . '><input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '"><input type="hidden" name="a" value="' . $a . '">' . $inner . '</form>';
 }
@@ -255,6 +294,7 @@ function icon(string $n): string {
         'look' => '<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.6-.8 1.6-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.2-10-8.2z"/>',
         'shop' => '<path d="M3 9l1-5h16l1 5M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-6h6v6"/>',
         'cats' => '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+        'vids' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3z"/>',
         'otp' => '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
         'pw' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
         'log' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'];
@@ -271,7 +311,7 @@ function page($title, $body, $err = '', $ok = '', $tab = null) {
     $orders = read_json('orders.json', []); $newO = count(array_filter($orders, fn($o) => ($o['status'] ?? 'new') === 'new'));
     $newE = count(array_filter(read_json('enquiries.json', []), fn($e) => !$e['done']));
     $groups = ['' => ['dash' => 'Dashboard'], 'Shop' => ['orders' => 'Orders', 'products' => 'Products', 'catalogues' => 'Catalogues', 'leads' => 'Leads'],
-        'Website' => ['enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories'],
+        'Website' => ['enq' => 'Enquiries', 'look' => 'Appearance', 'shop' => 'Shop details', 'cats' => 'Home categories', 'vids' => 'Videos'],
         'Settings' => ['otp' => 'SMS OTP', 'pw' => 'Password', 'log' => 'Activity log']];
     $badge = ['orders' => $newO, 'enq' => $newE];
     ?><div class="app"><aside class="side" id="side"><a class="brand" href="./"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?></a>

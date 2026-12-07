@@ -23,6 +23,10 @@ h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:.3em 0;color:var(--br
 .ico{background:var(--c);aspect-ratio:1/.7;border-radius:12px;display:grid;place-items:center;font-size:2.6rem}
 .card h3{margin:10px 0 2px;font-size:1.05rem}.card p{margin:0 0 8px;color:var(--muted);font-size:.9rem}
 .card a{color:var(--accent);font-weight:700;text-decoration:none;font-size:.9rem}
+.vgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.vid{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.vid video,.vid iframe{display:block;width:100%;aspect-ratio:9/16;border:0;background:#000;object-fit:cover}
+.vid figcaption{padding:10px 12px;font-weight:600;font-size:.95rem}
 .about p{max-width:42em;font-size:1.05rem}.muted{color:var(--muted)}
 form{display:grid;gap:14px;max-width:520px}label{display:grid;gap:4px;font-weight:600}
 input,select,textarea{font:inherit;padding:12px;border:1px solid #cfc8ba;border-radius:12px;background:#fff}
@@ -32,5 +36,5 @@ input:focus,select:focus,textarea:focus{outline:3px solid #ffd2c4;border-color:v
 footer{text-align:center;padding:28px 16px 90px;color:var(--muted);font-size:.9rem}
 .wa-float{position:fixed;right:16px;bottom:16px;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:20}
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
-@media(min-width:720px){.menu-btn{display:none}nav{display:flex;position:static;flex-direction:row;gap:22px;align-items:center;padding:0;border:0;background:none}.grid{grid-template-columns:repeat(3,1fr)}.hero{padding:96px 16px 64px}}
+@media(min-width:720px){.menu-btn{display:none}nav{display:flex;position:static;flex-direction:row;gap:22px;align-items:center;padding:0;border:0;background:none}.grid{grid-template-columns:repeat(3,1fr)}.vgrid{grid-template-columns:repeat(4,1fr)}.hero{padding:96px 16px 64px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}

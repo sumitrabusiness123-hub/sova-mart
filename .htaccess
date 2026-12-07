@@ -18,7 +18,7 @@ Header set Referrer-Policy "strict-origin-when-cross-origin"
 Header set X-Frame-Options "SAMEORIGIN"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 <FilesMatch "\.html$">
-Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com https://www.instagram.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
 </FilesMatch>
 </IfModule>
 # Keep internals private
@@ -29,3 +29,7 @@ Require all denied
 Require all granted
 </FilesMatch>
 RedirectMatch 404 ^/(data|tests|\.git|\.github)(/|$)
+<IfModule mod_expires.c>
+ExpiresByType video/mp4 "access plus 30 days"
+ExpiresByType video/webm "access plus 30 days"
+</IfModule>
