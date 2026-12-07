@@ -30,7 +30,7 @@
     } else if (b.hasAttribute("data-cover")) box.prepend(p);
     else if (b.hasAttribute("data-remove")) {
       const del = $("[data-del]", p), on = !p.classList.contains("removed");
-      p.classList.toggle("removed", on); del.value = on ? "1" : ""; b.textContent = on ? "↺" : "✕";
+      p.classList.toggle("removed", on); del.value = on ? "1" : ""; b.setAttribute("aria-label", on ? "Undo remove" : "Remove"); b.title = b.getAttribute("aria-label");
     }
     renumber(); updatePreviewImg();
   });
@@ -79,10 +79,15 @@
   const pv = $("#pv");
   if (pv) {
     const light = (h) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6; };
+    // Same rule as hex_button() in lib.php: darken the primary until white text on it reaches 4.5:1.
+    const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    const lum = (h) => { const c = rgb(h).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const mixBlack = (h, a) => "#" + rgb(h).map((v) => Math.round(v * (1 - a)).toString(16).padStart(2, "0")).join("");
+    const btn = (h) => { let c = h; for (let i = 0; i < 20 && 1.05 / (lum(c) + 0.05) < 4.5; i++) c = mixBlack(h, (i + 1) * 0.05); return c; };
     const val = (k) => $(`[data-var="${k}"]`).value;
     const paint = () => {
       const s = pv.style;
-      s.setProperty("--pv-page", val("page")); s.setProperty("--pv-header", val("header")); s.setProperty("--pv-primary", val("primary"));
+      s.setProperty("--pv-page", val("page")); s.setProperty("--pv-header", val("header")); s.setProperty("--pv-primary", btn(val("primary")));
       s.setProperty("--pv-price", val("price")); s.setProperty("--pv-text", light(val("page")) ? "#22263a" : "#fff");
       s.setProperty("--pv-bar-text", light(val("header")) ? "#22263a" : "#fff"); s.setProperty("--pv-search", light(val("page")) ? "rgba(0,0,0,.06)" : "rgba(0,0,0,.3)");
     };

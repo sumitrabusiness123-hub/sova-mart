@@ -195,13 +195,30 @@ function hex_mix(string $h, string $with, float $amt): string {
     return sprintf('#%02x%02x%02x', round($r + ($r2 - $r) * $amt), round($g + ($g2 - $g) * $amt), round($b + ($b2 - $b) * $amt));
 }
 function hex_light(string $h): bool { [$r, $g, $b] = hex_rgb($h); return (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255 > 0.6; }
+// WCAG contrast ratio between two #rrggbb colours.
+function hex_contrast(string $a, string $b): float {
+    $lum = function (string $h): float {
+        $c = array_map(fn($v) => ($v /= 255) <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4, hex_rgb($h));
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+    };
+    [$x, $y] = [$lum($a), $lum($b)];
+    return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
+}
+
+// The chosen primary, darkened just enough that white button text stays readable (4.5:1).
+function hex_button(string $h): string {
+    for ($i = 0, $c = $h; $i < 20 && hex_contrast($c, '#ffffff') < 4.5; $i++) $c = hex_mix($h, '#000000', ($i + 1) * 0.05);
+    return $c;
+}
+
 function theme_css(array $t): string {
-    $lightPage = hex_light($t['page']);
+    $lightPage = hex_light($t['page']); $btn = hex_button($t['primary']);
     $v = ['--page' => $t['page'], '--header' => $t['header'], '--tile' => hex_mix($t['page'], $lightPage ? '#ffffff' : '#000000', .25),
         '--text' => $lightPage ? '#22263a' : '#ffffff', '--bar-text' => hex_light($t['header']) ? '#22263a' : '#ffffff',
         '--muted' => $lightPage ? '#5d6478' : '#8a96a3', '--primary' => $t['primary'], '--price' => $t['price'],
-        '--primary-grad' => 'linear-gradient(-179deg,' . hex_mix($t['primary'], '#ffffff', .22) . ' 3%,' . hex_mix($t['primary'], '#000000', .2) . ' 100%)',
-        '--primary-hover' => 'linear-gradient(-179deg,' . hex_mix($t['primary'], '#000000', .1) . ' 3%,' . hex_mix($t['primary'], '#ffffff', .1) . ' 100%)',
+        '--btn' => $btn,
+        '--primary-grad' => 'linear-gradient(-179deg,' . hex_mix($btn, '#ffffff', $btn === $t['primary'] ? .22 : .08) . ' 3%,' . hex_mix($btn, '#000000', .2) . ' 100%)',
+        '--primary-hover' => 'linear-gradient(-179deg,' . hex_mix($btn, '#000000', .1) . ' 3%,' . hex_mix($btn, '#ffffff', .1) . ' 100%)',
         '--search-bg' => $lightPage ? 'rgba(0,0,0,.06)' : 'rgba(0,0,0,.3)', '--search-text' => $lightPage ? '#22263a' : '#f4f4f4'];
     $css = ':root{'; foreach ($v as $k => $x) $css .= "$k:$x;"; return $css . '}.bar{color:var(--bar-text)}';
 }

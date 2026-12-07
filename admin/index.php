@@ -217,8 +217,8 @@ page(TAB_TITLES[$tab], function () use ($c, $enq, $tab) {
 function look_tab(): void {
     $t = theme();
     $presets = ['Night blue' => ['#2a333b', '#1f262b', '#506fd4', '#2f5ec6'], 'Clean white' => ['#f6f7fb', '#ffffff', '#3b5bdb', '#1c7ed6'],
-        'Forest green' => ['#1e2b24', '#14201a', '#2f9e44', '#2b8a3e'], 'Royal maroon' => ['#2d1b24', '#21121a', '#c2255c', '#a61e4d'],
-        'Sunny orange' => ['#fff8f0', '#ffffff', '#f76707', '#e8590c'], 'Purple' => ['#241f35', '#1a1628', '#7048e8', '#6741d9']];
+        'Forest green' => ['#1e2b24', '#14201a', '#2f9e44', '#237a35'], 'Royal maroon' => ['#2d1b24', '#21121a', '#c2255c', '#a61e4d'],
+        'Sunny orange' => ['#fff8f0', '#ffffff', '#f76707', '#c2410c'], 'Purple' => ['#241f35', '#1a1628', '#7048e8', '#6741d9']];
     $pb = '';
     foreach ($presets as $n => [$pg, $hd, $pr, $pc]) $pb .= '<button type="button" class="preset" data-preset="' . h("$pg,$hd,$pr,$pc") . '"><span class="sw"><i style="background:' . $pg . '"></i><i style="background:' . $hd . '"></i><i style="background:' . $pr . '"></i></span>' . h($n) . '</button>';
     $col = fn($k, $l, $d) => '<label><input type="color" name="' . $k . '" value="' . h($t[$k]) . '" data-var="' . $k . '"><span>' . $l . '<small class="muted">' . $d . '</small></span></label>';
@@ -257,6 +257,9 @@ function icon(string $n): string {
         'cats' => '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
         'otp' => '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
         'pw' => '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'plus' => '<path d="M12 5v14M5 12h14"/>', 'left' => '<path d="m15 18-6-6 6-6"/>', 'right' => '<path d="m9 18 6-6-6-6"/>',
+        'star' => '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/>', 'x' => '<path d="M18 6 6 18M6 6l12 12"/>',
+        'undo' => '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
         'log' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'];
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' . ($p[$n] ?? '') . '</svg>';
 }
@@ -264,7 +267,7 @@ function page($title, $body, $err = '', $ok = '', $tab = null) {
     $t = theme(); $logo = $t['logo'] ? img_url($t['logo']) : '../assets/favicon.svg';
     ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title><?= h($title) ?> · <?= h($t['name']) ?> admin</title><link rel="icon" href="../assets/favicon.svg">
-<link rel="stylesheet" href="admin.css?v=3"><script src="admin.js?v=2" defer></script></head><body>
+<link rel="stylesheet" href="admin.css?v=4"><script src="admin.js?v=3" defer></script></head><body>
 <?php if ($tab === null) { // login and first-run setup ?>
 <div class="login"><div class="card"><div class="brand"><img src="<?= h($logo) ?>" alt=""><?= h($t['name']) ?> admin</div><h1><?= h($title) ?></h1>
 <?php if ($err) echo '<p class="msg err" role="alert">' . h($err) . '</p>'; $r = $body(); if (is_string($r)) echo $r; ?></div></div></body></html><?php exit; }

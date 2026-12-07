@@ -206,8 +206,8 @@ function catalog_tab(string $tab, array $enq = []): void {
         foreach (array_slice($sold, 0, 5, true) as $n => $q) $best .= '<tr><td>' . h($n) . '</td><td style="text-align:right"><b>' . (int)$q . '</b> sold</td></tr>';
         $openEnq = count(array_filter($enq, fn($e) => !$e['done']));
         echo '<div class="dash"><div class="card"><div class="card-head"><h2>Sales · last 14 days</h2><small class="muted">' . money_in(array_sum($days)) . '</small></div><div class="chart">' . $bars . '</div></div>'
-            . '<div class="card"><h2>Quick actions</h2><div class="quick"><a href="?tab=products&amp;edit=new"><i>＋</i>Add a product</a><a href="?tab=catalogues&amp;edit=new"><i>▤</i>New catalogue</a>'
-            . '<a href="?tab=look"><i>🎨</i>Change colours &amp; logo</a><a href="?tab=enq"><i>✉</i>Enquiries' . ($openEnq ? ' <span class="pill new">' . $openEnq . ' new</span>' : '') . '</a></div></div>'
+            . '<div class="card"><h2>Quick actions</h2><div class="quick"><a href="?tab=products&amp;edit=new"><i>' . icon('plus') . '</i>Add a product</a><a href="?tab=catalogues&amp;edit=new"><i>' . icon('catalogues') . '</i>New catalogue</a>'
+            . '<a href="?tab=look"><i>' . icon('look') . '</i>Change colours &amp; logo</a><a href="?tab=enq"><i>' . icon('enq') . '</i>Enquiries' . ($openEnq ? ' <span class="pill new">' . $openEnq . ' new</span>' : '') . '</a></div></div>'
             . '<div class="card"><div class="card-head"><h2>Recent orders</h2><a href="?tab=orders">View all →</a></div>'
             . ($recent ? '<div class="scroll-x"><table class="table"><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr>' . $recent . '</table></div>' : '<p class="muted">No orders yet. Orders sent from the catalogue appear here.</p>') . '</div>'
             . '<div class="card"><h2>Best sellers</h2>' . ($best ? '<table class="table">' . $best . '</table>' : '<p class="muted">Shown after your first orders.</p>') . '</div></div>';
@@ -245,7 +245,7 @@ function catalog_tab(string $tab, array $enq = []): void {
         $n = count($cats);
         foreach ($cats as $i => $c) {
             $mv = fn($dir, $lbl) => form('cat_catmove', '<input type="hidden" name="id" value="' . h($c['id']) . '"><input type="hidden" name="dir" value="' . $dir . '"><button class="sm ghost" aria-label="Move ' . $dir . '">' . $lbl . '</button>', true);
-            echo '<div class="ccard"><div class="cv">' . $cover($c) . '</div><div class="cb"><h3>' . h($c['title']) . '</h3><div class="chips">'
+            echo '<div class="ccard"><div class="cv">' . $cover($c) . '</div><div class="cb"><h2>' . h($c['title']) . '</h2><div class="chips">'
                 . '<span class="pill">' . ($count[$c['id']] ?? 0) . ' items</span>' . (!empty($c['gated']) ? '<span class="pill new">Phone required</span>' : '')
                 . (!empty($c['hidden']) ? '<span class="pill grey">Hidden</span>' : '') . '</div></div><div class="ca">'
                 . '<a class="btn sm" href="?tab=catalogues&amp;edit=' . h(rawurlencode($c['id'])) . '">Edit</a>'
@@ -269,8 +269,9 @@ function catalog_tab(string $tab, array $enq = []): void {
             if (!empty($_GET['dup'])) echo '<p class="msg ok">Copy made (hidden until you save it as “In stock”). Change the name and add photos.</p>';
             $photos = '';
             foreach ($p['imgs'] as $i => $f) $photos .= '<div class="photo" data-photo>' . thumb($f) . '<input type="hidden" name="imgorder[' . $i . ']" value="' . $i . '" data-order>'
-                . '<input type="hidden" name="delimg[' . $i . ']" value="" data-del><div class="tools"><button type="button" data-move="-1" aria-label="Move left">◀</button>'
-                . '<button type="button" data-cover title="Make cover">★</button><button type="button" data-remove aria-label="Remove">✕</button><button type="button" data-move="1" aria-label="Move right">▶</button></div></div>';
+                . '<input type="hidden" name="delimg[' . $i . ']" value="" data-del><div class="tools"><button type="button" data-move="-1" aria-label="Move left" title="Move left">' . icon('left') . '</button>'
+                . '<button type="button" data-cover aria-label="Make cover" title="Make cover">' . icon('star') . '</button><button type="button" data-remove aria-label="Remove" title="Remove">' . icon('x') . icon('undo') . '</button>'
+                . '<button type="button" data-move="1" aria-label="Move right" title="Move right">' . icon('right') . '</button></div></div>';
             $cb = '';
             foreach ($cats as $c) $cb .= '<label><input type="checkbox" name="cats[]" value="' . h($c['id']) . '"' . (in_array($c['id'], $p['cats'] ?? [], true) ? ' checked' : '') . '> ' . h($c['title']) . '</label>';
             $st = '';
@@ -287,7 +288,7 @@ function catalog_tab(string $tab, array $enq = []): void {
                 . ($photos ? '<div class="photos" data-photos>' . $photos . '</div>' : '')
                 . '<label class="drop" data-drop><input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-multi-preview><b>Drop photos here or tap to choose</b><small>JPG, PNG or WebP · they are resized automatically</small></label><div class="new-previews" data-new-previews></div></div>'
                 . '<div class="card stack"><h2>Show in catalogues</h2><div class="catbox">' . ($cb ?: '<span class="muted">No catalogues yet.</span>') . '</div></div></div>'
-                . '<div class="sticky"><div class="card"><h2>Preview</h2><div class="preview-card"><div class="pv-img" data-pv-img>' . ($first ? thumb($first, '') : '📦') . '</div>'
+                . '<div class="sticky"><div class="pv-wrap"><h2>Preview <small class="muted">· how buyers see it</small></h2><div class="preview-card"><div class="pv-img" data-pv-img>' . ($first ? thumb($first, '') : '📦') . '</div>'
                 . '<div class="pv-b"><b data-pv-out="name">' . h($p['name'] ?: 'Product name') . '</b><div class="price"><span data-pv-out="price">' . ($p['price'] ? money_in((float)$p['price']) : '₹0') . '</span><s data-pv-out="mrp">' . (!empty($p['mrp']) ? money_in((float)$p['mrp']) : '') . '</s></div></div></div></div></div></div>'
                 . '<div class="savebar"><button>Save product</button>' . ($p['id'] ? '' : '<button class="ghost" name="after" value="new">Save &amp; add another</button>') . '<a class="btn ghost" href="?tab=products">Cancel</a></div></form>';
             if ($p['id'] !== '') echo '<div class="row" style="margin-top:12px">'
