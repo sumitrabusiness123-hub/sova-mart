@@ -9,6 +9,9 @@ ExpiresActive On
 ExpiresByType text/css "access plus 7 days"
 ExpiresByType application/javascript "access plus 7 days"
 ExpiresByType image/svg+xml "access plus 30 days"
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType image/webp "access plus 30 days"
+ExpiresByType image/jpeg "access plus 30 days"
 </IfModule>
 # Security headers for every response (PHP pages may set stricter ones themselves)
 <IfModule mod_headers.c>
@@ -28,4 +31,9 @@ Require all denied
 <FilesMatch "^robots\.txt$">
 Require all granted
 </FilesMatch>
+# Dynamic sitemap (lists every visible catalogue); sitemap.xml stays as a fallback
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+</IfModule>
 RedirectMatch 404 ^/(data|tests|\.git|\.github)(/|$)

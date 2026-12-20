@@ -1,6 +1,6 @@
 # SOVAMART website
 Static, mobile-first site for Sova Mart, a gift & toy shop in Dhupguri, Jalpaiguri, West Bengal.
-No build step: `index.html`, `404.html`, `assets/` (CSS, JS, favicon), `robots.txt`, `sitemap.xml`, `.htaccess`.
+No build step: `index.html`, `404.html`, `assets/` (CSS, JS, favicon, `og-image.png` share picture), `robots.txt`, `sitemap.php` (served as `/sitemap.xml`; `sitemap.xml` is the fallback), `.htaccess`.
 
 Before going live, replace the placeholders: `[Street address]`, `[PIN code]`, `[Email address]`, `[Opening hours]`.
 Preview locally: `python3 -m http.server 8080`, then open http://localhost:8080
