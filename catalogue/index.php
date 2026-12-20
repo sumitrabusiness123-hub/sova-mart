@@ -44,7 +44,7 @@ $desc = $current ? $current['count'] . ' items in ' . $current['title'] . '. Add
 $host = preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/i', $_SERVER['HTTP_HOST'] ?? '') ? strtolower($_SERVER['HTTP_HOST']) : 'www.sovamart.in';
 $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($current['slug']) : '');
 ?><!doctype html>
-<html lang="en">
+<html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,8 +54,29 @@ $canon = 'https://' . $host . '/catalogue/' . ($current ? '?c=' . rawurlencode($
 <meta property="og:title" content="<?= h($title) ?>">
 <meta property="og:description" content="<?= h($desc) ?>">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="<?= h($name) ?>">
+<meta property="og:locale" content="en_IN">
+<meta property="og:url" content="<?= h($canon) ?>">
+<meta property="og:image" content="https://<?= h($host) ?>/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="<?= h($name) ?> logo – Gift &amp; Toy Shop, Dhupguri">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<?= h($title) ?>">
+<meta name="twitter:description" content="<?= h($desc) ?>">
+<meta name="twitter:image" content="https://<?= h($host) ?>/assets/og-image.png">
 <meta name="theme-color" content="#1f262b">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $title, 'description' => $desc, 'url' => $canon,
+    'isPartOf' => ['@id' => 'https://www.sovamart.in/#site'],
+    'breadcrumb' => ['@type' => 'BreadcrumbList', 'itemListElement' => array_values(array_filter([
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => 'https://' . $host . '/'],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Catalogue', 'item' => 'https://' . $host . '/catalogue/'],
+        $current ? ['@type' => 'ListItem', 'position' => 3, 'name' => $current['title'], 'item' => $canon] : null]))]],
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <link rel="stylesheet" href="/catalogue/app.css?v=6">
 <link rel="stylesheet" href="/catalogue/theme.php?v=<?= substr(md5(json_encode($theme)), 0, 8) ?>">
 <script type="application/json" id="boot"><?= json_encode($boot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
