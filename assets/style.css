@@ -34,3 +34,10 @@ footer{text-align:center;padding:28px 16px 90px;color:var(--muted);font-size:.9r
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 @media(min-width:720px){.menu-btn{display:none}nav{display:flex;position:static;flex-direction:row;gap:22px;align-items:center;padding:0;border:0;background:none}.grid{grid-template-columns:repeat(3,1fr)}.hero{padding:96px 16px 64px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+/* 3D gift-box hero (assets/hero3d.js). The icon shows until WebGL is ready, and stays if it isn't available. */
+.hero{display:grid;gap:28px;align-items:center}
+.hero-stage{position:relative;aspect-ratio:4/3;border-radius:28px;overflow:hidden;background:radial-gradient(70% 60% at 50% 38%,rgba(255,255,255,.16),transparent 70%),linear-gradient(#3d5196,#1f2a4d);box-shadow:0 18px 40px rgba(31,42,77,.25)}
+.hero-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s;touch-action:pan-y;cursor:pointer}
+.hero-fallback{position:absolute;inset:0;margin:auto;width:56%;height:auto;transition:opacity .6s}
+.hero-stage.is-3d canvas{opacity:1}.hero-stage.is-3d .hero-fallback{opacity:0}
+@media(min-width:860px){.hero{max-width:1120px;grid-template-columns:1.05fr 1fr;gap:48px}.hero-stage{aspect-ratio:1/1}}

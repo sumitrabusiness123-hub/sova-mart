@@ -5,6 +5,12 @@ No build step: `index.html`, `404.html`, `assets/` (CSS, JS, favicon), `robots.t
 Before going live, replace the placeholders: `[Street address]`, `[PIN code]`, `[Email address]`, `[Opening hours]`.
 Preview locally: `python3 -m http.server 8080`, then open http://localhost:8080
 
+## 3D gift box on the homepage
+The hero shows an animated 3D gift box (`assets/hero3d.js`) in a navy panel beside the headline. Visitors can tilt it with the mouse and click or tap it to pop the lid.
+- three.js is stored in `vendor/` and loaded from the site itself, so it works with the Content-Security-Policy in `.htaccess` (no inline scripts, no CDN).
+- If the browser has no WebGL, the gift-box icon (`assets/icon.svg`) shows instead. Visitors who turn on "reduce motion" get one still frame.
+- It only animates while it is on screen and the tab is open.
+
 ## Admin panel (`/admin/`)
 Needs PHP (Hostinger shared hosting has it). Manage enquiries (mark done, delete, CSV export), shop details, product categories and the admin password.
 - **First visit to `/admin/` creates the password.** It also asks for a one-time **setup code**, saved in `sovamart-data/setup-code.txt` (Hostinger → File Manager), so a stranger cannot claim the panel first.
