@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "npx --yes hyperframes@0.10.58 preview",
     "check": "npx --yes hyperframes@0.10.58 check",
-    "render": "npx --yes hyperframes@0.10.58 render",
+    "render": "npx --yes hyperframes@0.10.58 render --sdr",
     "share": "npx --yes hyperframes@0.10.58 share"
   }
 }
