@@ -1,0 +1,17 @@
+{
+  "shop": {
+    "address": "[Street address], Dhupguri, Jalpaiguri, West Bengal [PIN code]",
+    "phone": "+91 93325 00230",
+    "whatsapp": "919332500230",
+    "email": "[Email address]",
+    "hours": "[Opening hours]"
+  },
+  "categories": [
+    {"name": "Soft toys", "desc": "Cuddly friends for every age.", "icon": "🧸", "tag": "kids", "color": "#ffd6e0"},
+    {"name": "Learning toys", "desc": "Play that builds skills.", "icon": "🔤", "tag": "kids", "color": "#d6f0ff"},
+    {"name": "Games & puzzles", "desc": "For family nights and quiet afternoons.", "icon": "🧩", "tag": "kids", "color": "#e3ffd6"},
+    {"name": "Personalised gifts", "desc": "Made to say something special.", "icon": "🎁", "tag": "occasion", "color": "#fff1c9"},
+    {"name": "Festive decor", "desc": "Brighten up every celebration.", "icon": "🪔", "tag": "occasion", "color": "#ffe0cc"},
+    {"name": "Party supplies", "desc": "Everything for the big day.", "icon": "🎈", "tag": "occasion", "color": "#eadcff"}
+  ]
+}
