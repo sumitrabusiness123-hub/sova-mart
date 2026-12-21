@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sova Mart | Toys and gifts, Dhupguri</title>
+  <meta name="description" content="Sova Mart toys and gifts: pick a collection, see it spin, add it to your cart. Cash on Delivery in Dhupguri.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F03700">
+  <link rel="icon" href="../favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@1,62..125,900&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="landing.css?v=3">
+</head>
+<body class="pre">
+  <!-- Design: "Figgo" (MotionSites, toy-crowd), restyled for Sova Mart. -->
+  <div id="flood" aria-hidden="true"></div>
+
+  <main id="stage" aria-label="Sova Mart collections">
+    <div id="word" aria-hidden="true"></div>
+    <div id="far" aria-hidden="true"></div>
+    <div id="crowd"></div>
+  </main>
+
+  <header class="ui top">
+    <div class="top__left"><span id="clock">10:00 AM</span><svg class="sig" viewBox="0 0 20 12" aria-hidden="true"><path d="M2 11L6 1M8 11L12 1M14 11L18 1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>TOYS &amp; GIFTS · DHUPGURI</span></div>
+    <a class="logo" href="../">SOVA MART<sup>®</sup></a>
+    <div class="top__right"><span class="cod">CASH ON DELIVERY</span><a id="bag" class="bag" href="../cart.html">CART (<b id="bagn">0</b>)</a></div>
+  </header>
+  <a class="ui qr" href="../" aria-label="Open the Sova Mart shop"><img src="assets/qr.svg" alt="QR code for www.sovamart.in" width="57" height="57"></a>
+
+  <div class="ui toggle" role="group" aria-label="View">
+    <span class="knob" aria-hidden="true"></span>
+    <button type="button" data-mode="crowd" aria-pressed="true"><span>FIGURES</span></button>
+    <button type="button" data-mode="grid" aria-pressed="false"><span>SETS</span></button>
+  </div>
+
+  <footer class="ui bottom">
+    <div class="idx">
+      <div class="idx__row"><span id="count">02 / 08</span><button id="more" type="button" aria-label="Open this collection">···</button></div>
+      <div class="idx__mask"><div id="name" class="idx__name">TOYS</div></div>
+    </div>
+    <div id="chips" class="chips"></div>
+    <div class="shop"><a id="shopLink" href="../shop.html">SHOP THIS</a><button id="plus" type="button" aria-label="Add the first item of this collection to your cart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  </footer>
+
+  <aside id="rc" aria-label="Collection receipt">
+    <div class="rc__logo">SOVA MART<sup>®</sup></div>
+    <div id="rcMeta" class="rc__meta">DROP 02 · TOYS SERIES · DHUPGURI</div>
+    <ol id="rcList" class="rc__list"></ol>
+    <div class="rc__line"><span>SUBTOTAL</span><span id="rcSub">₹0</span></div>
+    <div class="rc__line"><span id="rcShipLabel">DELIVERY</span><span id="rcShip">FREE</span></div>
+    <div class="rc__total"><span>TOTAL</span><span id="rcTotal">₹0</span></div>
+    <button id="rcAdd" class="rc__btn" type="button">ADD ALL TO CART →</button>
+    <div class="rc__bars" aria-hidden="true"></div>
+    <p class="rc__thanks">THANK YOU FOR SHOPPING AT SOVA MART.</p>
+  </aside>
+
+  <button id="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#111" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div id="hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 4 0 0 0 18 0M21 12l-3-2M21 12l-2 3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>DRAG TO ROTATE · 360°</div>
+  <div id="pill" aria-hidden="true">VIEW</div>
+  <div id="live" class="sr" aria-live="polite"></div>
+
+  <script src="landing.js?v=3"></script>
+</body>
+</html>
