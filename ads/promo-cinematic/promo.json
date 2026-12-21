@@ -1,0 +1,42 @@
+{
+  "_note": "Edit this file, then run: python3 build.py && npx --yes hyperframes@0.10.58 render --sdr -o promo.mp4. Shot in/out times are seconds in source.mp4 (Img 2453.mp4 rescaled, see README).",
+  "source": "source.mp4",
+  "source_has_audio": true,
+  "music": null,
+  "music_volume": 0.35,
+
+  "hook": {
+    "kicker": "NEW ARRIVAL",
+    "line1": "KARAOKE",
+    "line2": "SPEAKER",
+    "bn": "ওয়্যারলেস মাইক সহ"
+  },
+
+  "shots": [
+    { "in": 30.35, "out": 34.3,  "move": "push" },
+    { "in": 3.15,  "out": 5.85,  "move": "drift", "caption": "আমি রূপক, সোভা মার্টে আপনাকে স্বাগত" },
+    { "in": 20.55, "out": 25.5,  "move": "push",  "feature": "BLUETOOTH SPEAKER", "caption": "ব্লুটুথ স্পিকার — নিজের গান চালান" },
+    { "in": 39.3,  "out": 42.0, "move": "pull",  "feature": "WIRELESS MIC", "caption": "এই দুটো চেপে ধরলে — হ্যালো!" },
+    { "in": 49.3,  "out": 51.55, "move": "push",  "feature": "INBUILT RECORDING", "caption": "স্পিকারে ইনবিল্ট রেকর্ডিং" },
+    { "in": 72.5,  "out": 76.45, "move": "drift", "feature": "MANY DESIGNS", "caption": "টয়েস ডিজাইন, ক্যামেরা ডিজাইন" },
+    { "in": 78.05, "out": 80.75, "move": "push",  "caption": "এটা ক্যামেরা না — এটা স্পিকার!" },
+    { "in": 52.0,  "out": 57.0,  "move": "pull",  "feature": "PERFECT GIFT FOR KIDS", "caption": "বাচ্চাদের গিফটও দিতে পারবেন" }
+  ],
+
+  "offer": {
+    "show": false,
+    "label": "SPECIAL PRICE",
+    "price": "₹ ---",
+    "note": "সীমিত স্টক"
+  },
+  "offer_seconds": 2.8,
+
+  "endcard": {
+    "seconds": 4.0,
+    "name": "SOVAMART",
+    "tag": "Gift & Toy Shop · Dhupguri, Jalpaiguri",
+    "bn": "আজই চলে আসুন সোভা মার্টে!",
+    "whatsapp": "93325 00230",
+    "foot": "Order on WhatsApp · Visit our store"
+  }
+}

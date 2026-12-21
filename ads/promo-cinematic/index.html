@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Hind Siliguri"; font-weight: 700; src: url(fonts/hind-bn-700.woff2) format("woff2"); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC; }
+      @font-face { font-family: "Hind Siliguri"; font-weight: 700; src: url(fonts/hind-latin-700.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Poppins"; font-weight: 600; src: url(fonts/poppins-600.woff2) format("woff2"); }
+      @font-face { font-family: "Poppins"; font-weight: 800; src: url(fonts/poppins-800.woff2) format("woff2"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      body { font-family: "Poppins", "Hind Siliguri", sans-serif; color: #fff; }
+      .clip { position: absolute; inset: 0; overflow: hidden; }
+      /* Cinematic grade: a touch more contrast, warmth and saturation */
+      .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+        filter: contrast(1.08) saturate(1.12) brightness(0.98) sepia(0.06); transform-origin: 50% 45%; }
+
+      /* Overlays: teal/orange split tone, vignette, grain, letterbox, light leak */
+      #grade { z-index: 10; background: linear-gradient(180deg, rgba(20,40,70,0.22), rgba(0,0,0,0) 35%, rgba(0,0,0,0) 60%, rgba(255,122,89,0.10)); mix-blend-mode: soft-light; }
+      #vig { z-index: 11; background: radial-gradient(ellipse 75% 60% at 50% 48%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.62) 100%); }
+      #grain { z-index: 12; opacity: 0.09; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+      #leak { z-index: 13; opacity: 0; mix-blend-mode: screen;
+        background: radial-gradient(ellipse 60% 45% at 85% 30%, rgba(255,170,110,0.9), rgba(255,122,89,0.35) 45%, rgba(0,0,0,0) 75%); }
+      .bar { position: absolute; left: 0; right: 0; height: 230px; background: #000; z-index: 40; }
+      .bar.t { top: 0; } .bar.b { bottom: 0; }
+
+      /* Hook */
+      #hook { z-index: 30; }
+      .hk { position: absolute; left: 120px; right: 120px; top: 600px; text-align: center; }
+      .hkbg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 45% at 50% 42%, rgba(10,14,30,0.72), rgba(10,14,30,0.25) 70%, rgba(0,0,0,0)); }
+      .hk .k { display: inline-block; font-weight: 600; font-size: 30px; letter-spacing: 12px; color: #ffd24d;
+        padding: 10px 0 10px 12px; border-top: 2px solid rgba(255,210,77,0.7); border-bottom: 2px solid rgba(255,210,77,0.7); }
+      .hk .l1 { margin-top: 40px; font-weight: 800; font-size: 64px; letter-spacing: 14px; color: #fffdf8; }
+      .hk .l2 { font-weight: 800; font-size: 138px; line-height: 0.95; letter-spacing: 2px; color: #fff;
+        text-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+      .hk .bn { margin-top: 30px; font-family: "Hind Siliguri", sans-serif; font-weight: 700; font-size: 50px; color: #fffdf8; }
+      .hk .sweep { position: absolute; inset: -40px -200px; background: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 60%); mix-blend-mode: overlay; }
+
+      /* Brand bug (top-right, inside the Reels safe zone) */
+      #bug { z-index: 31; }
+      .bg { position: absolute; top: 300px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
+        font-weight: 800; font-size: 30px; letter-spacing: 6px; color: rgba(255,255,255,0.92); }
+      .bg img { width: 54px; height: 54px; border-radius: 14px; }
+
+      /* Feature titles */
+      .feat { z-index: 32; }
+      .ft { position: absolute; left: 0; right: 0; top: 820px; display: flex; align-items: center; justify-content: center; gap: 26px; }
+      .ft span { font-weight: 800; font-size: 52px; letter-spacing: 6px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8), 0 8px 30px rgba(0,0,0,0.7); white-space: nowrap; }
+      .ft i { display: block; width: 44px; height: 4px; background: #ff7a59; }
+
+      /* Captions */
+      .cap { z-index: 33; }
+      .cap span { position: absolute; left: 140px; right: 140px; top: 1020px; text-align: center; padding: 10px 26px; border-radius: 20px; background: rgba(10,14,30,0.55);
+        font-family: "Hind Siliguri", sans-serif; font-weight: 700; font-size: 56px; line-height: 1.3; color: #fff;
+        text-shadow: 0 3px 0 rgba(0,0,0,0.5), 0 8px 26px rgba(0,0,0,0.75); }
+
+      /* Offer */
+      #offer { z-index: 34; }
+      .ofr { position: absolute; left: 170px; right: 170px; top: 1040px; padding: 34px 30px 38px; text-align: center;
+        background: rgba(20,27,52,0.82); border: 2px solid rgba(255,210,77,0.55); border-radius: 30px; box-shadow: 0 30px 70px rgba(0,0,0,0.5); }
+      .ofr .ol { font-weight: 600; font-size: 30px; letter-spacing: 10px; color: #ffd24d; }
+      .ofr .op { font-weight: 800; font-size: 120px; line-height: 1.05; color: #fff; }
+      .ofr .on { font-family: "Hind Siliguri", sans-serif; font-weight: 700; font-size: 40px; color: #ff7a59; }
+
+      /* End card */
+      #endcard { z-index: 35; }
+      #vend { z-index: 34;  filter: blur(26px) brightness(0.55) saturate(1.2); transform: scale(1.2); }
+      .escrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(43,58,103,0.55), rgba(20,27,52,0.94)); }
+      .card { position: absolute; left: 140px; right: 140px; top: 430px; text-align: center; }
+      .card img { width: 170px; height: 170px; border-radius: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+      .card .nm { margin-top: 34px; font-weight: 800; font-size: 92px; letter-spacing: 8px; line-height: 1; }
+      .card .rule { width: 120px; height: 4px; background: #ff7a59; margin: 30px auto 0; }
+      .card .tg { margin-top: 26px; font-weight: 600; font-size: 28px; letter-spacing: 1px; color: rgba(255,253,248,0.8); }
+      .card .bn { margin-top: 40px; font-family: "Hind Siliguri", sans-serif; font-weight: 700; font-size: 60px; color: #fffdf8; }
+      .card .wa { display: inline-flex; align-items: center; gap: 18px; margin-top: 40px; padding: 24px 50px;
+        background: #128c4a; color: #fff; border-radius: 999px; font-weight: 800; font-size: 50px; box-shadow: 0 14px 34px rgba(18,140,74,0.5); }
+      .card .wa svg { width: 58px; height: 58px; }
+      .card .ft2 { margin-top: 28px; font-weight: 600; font-size: 30px; color: rgba(255,253,248,0.7); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="30.1" data-width="1080" data-height="1920">
+      <video id="v0" class="shot" src="source.mp4" playsinline data-start="0" data-duration="3.95" data-media-start="30.35" data-track-index="0" data-has-audio="true" data-fade-in="0" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v1" class="shot" src="source.mp4" playsinline data-start="3.65" data-duration="2.7" data-media-start="3.15" data-track-index="1" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v2" class="shot" src="source.mp4" playsinline data-start="6.05" data-duration="4.95" data-media-start="20.55" data-track-index="0" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v3" class="shot" src="source.mp4" playsinline data-start="10.7" data-duration="2.7" data-media-start="39.3" data-track-index="1" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v4" class="shot" src="source.mp4" playsinline data-start="13.1" data-duration="2.25" data-media-start="49.3" data-track-index="0" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v5" class="shot" src="source.mp4" playsinline data-start="15.05" data-duration="3.95" data-media-start="72.5" data-track-index="1" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v6" class="shot" src="source.mp4" playsinline data-start="18.7" data-duration="2.7" data-media-start="78.05" data-track-index="0" data-has-audio="true" data-fade-in="0.3" data-fade-out="0.3" data-layout-allow-overflow></video>
+      <video id="v7" class="shot" src="source.mp4" playsinline data-start="21.1" data-duration="5" data-media-start="52" data-track-index="1" data-has-audio="true" data-fade-in="0.3" data-fade-out="0" data-layout-allow-overflow></video>
+
+      <div id="grade" class="clip" data-start="0" data-duration="30.1" data-track-index="10"></div>
+      <div id="vig" class="clip" data-start="0" data-duration="30.1" data-track-index="11"></div>
+      <div id="grain" class="clip" data-start="0" data-duration="30.1" data-track-index="12"></div>
+      <div id="leak" class="clip" data-start="0" data-duration="30.1" data-track-index="13"></div>
+      <div id="bars" class="clip" data-layout-allow-overflow data-start="0" data-duration="30.1" data-track-index="14"><div class="bar t"></div><div class="bar b"></div></div>
+
+      <div id="hook" class="clip" data-start="0" data-duration="2.6" data-track-index="2">
+        <div class="hkbg"></div><div class="hk"><div class="k">NEW ARRIVAL</div><div class="l1">KARAOKE</div><div class="l2">SPEAKER</div><div class="bn">ওয়্যারলেস মাইক সহ</div><div class="sweep" data-layout-allow-overflow></div></div>
+      </div>
+
+      <div id="bug" class="clip" data-start="2.6" data-duration="23.5" data-track-index="6">
+        <div class="bg"><img src="logo.svg" alt="" />SOVAMART</div>
+      </div>
+
+      <div id="f2" class="clip feat" data-start="6.35" data-duration="4.35" data-track-index="3"><div class="ft"><i></i><span>BLUETOOTH SPEAKER</span><i></i></div></div>
+      <div id="f3" class="clip feat" data-start="11" data-duration="2.1" data-track-index="3"><div class="ft"><i></i><span>WIRELESS MIC</span><i></i></div></div>
+      <div id="f4" class="clip feat" data-start="13.4" data-duration="1.65" data-track-index="3"><div class="ft"><i></i><span>INBUILT RECORDING</span><i></i></div></div>
+      <div id="f5" class="clip feat" data-start="15.35" data-duration="3.35" data-track-index="3"><div class="ft"><i></i><span>MANY DESIGNS</span><i></i></div></div>
+      <div id="f7" class="clip feat" data-start="21.4" data-duration="4.6" data-track-index="3"><div class="ft"><i></i><span>PERFECT GIFT FOR KIDS</span><i></i></div></div>
+
+      <div id="c1" class="clip cap" data-start="3.8" data-duration="2.25" data-track-index="4"><span>আমি রূপক, সোভা মার্টে আপনাকে স্বাগত</span></div>
+      <div id="c2" class="clip cap" data-start="6.2" data-duration="4.5" data-track-index="4"><span>ব্লুটুথ স্পিকার — নিজের গান চালান</span></div>
+      <div id="c3" class="clip cap" data-start="10.85" data-duration="2.25" data-track-index="4"><span>এই দুটো চেপে ধরলে — হ্যালো!</span></div>
+      <div id="c4" class="clip cap" data-start="13.25" data-duration="1.8" data-track-index="4"><span>স্পিকারে ইনবিল্ট রেকর্ডিং</span></div>
+      <div id="c5" class="clip cap" data-start="15.2" data-duration="3.5" data-track-index="4"><span>টয়েস ডিজাইন, ক্যামেরা ডিজাইন</span></div>
+      <div id="c6" class="clip cap" data-start="18.85" data-duration="2.25" data-track-index="4"><span>এটা ক্যামেরা না — এটা স্পিকার!</span></div>
+      <div id="c7" class="clip cap" data-start="21.25" data-duration="4.75" data-track-index="4"><span>বাচ্চাদের গিফটও দিতে পারবেন</span></div>
+      
+
+      <video id="vend" class="shot eb" src="source.mp4" playsinline muted data-start="26.1" data-duration="4" data-media-start="53" data-track-index="8" data-has-audio="false" data-layout-allow-overflow></video>
+      <div id="endcard" class="clip" data-start="26.1" data-duration="4" data-track-index="7">
+        <div class="escrim"></div>
+        <div class="card">
+          <img src="logo.svg" alt="" />
+          <div class="nm">SOVAMART</div>
+          <div class="rule"></div>
+          <div class="tg">Gift &amp; Toy Shop · Dhupguri, Jalpaiguri</div>
+          <div class="bn">আজই চলে আসুন সোভা মার্টে!</div>
+          <div class="wa"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>93325 00230</div>
+          <div class="ft2">Order on WhatsApp · Visit our store</div>
+        </div>
+      </div>
+      
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Letterbox opens after the hook, closes again for the end card
+      tl.fromTo(".bar.t", {y: 0}, {y: -230, duration: 0.9, ease: "power3.inOut"}, 2.2);
+      tl.fromTo(".bar.b", {y: 0}, {y: 230, duration: 0.9, ease: "power3.inOut"}, 2.2);
+      tl.to(".bar.t", {y: -120, duration: 0.8, ease: "power3.inOut"}, 25.9);
+      tl.to(".bar.b", {y: 120, duration: 0.8, ease: "power3.inOut"}, 25.9);
+      // Grain shimmer (deterministic)
+      tl.to("#grain", {backgroundPosition: "300px 900px", duration: 30.1, ease: "steps(361)"}, 0);
+      // Hook
+      tl.from("#hook .k", {opacity: 0, scale: 1.2, duration: 0.6, ease: "power3.out"}, 0.1);
+      tl.from("#hook .l1", {opacity: 0, y: 30, filter: "blur(8px)", duration: 0.6, ease: "power3.out"}, 0.3);
+      tl.from("#hook .l2", {opacity: 0, scale: 1.35, filter: "blur(18px)", duration: 0.8, ease: "expo.out"}, 0.45);
+      tl.from("#hook .bn", {opacity: 0, y: 24, duration: 0.5, ease: "power3.out"}, 0.9);
+      tl.fromTo("#hook .sweep", {x: -900}, {x: 900, duration: 1.0, ease: "power2.inOut"}, 0.9);
+      tl.to("#hook .hk", {opacity: 0, scale: 1.06, filter: "blur(10px)", duration: 0.4, ease: "power2.in"}, 2.2);
+      // Brand bug
+      tl.from("#bug .bg", {opacity: 0, x: 40, duration: 0.6, ease: "power3.out"}, 2.6);
+      // Shots, features, captions, offer
+      tl.fromTo("#v0", {scale: 1.0, x: 0}, {scale: 1.12, x: 0, duration: 3.95, ease: "none"}, 0);
+      tl.fromTo("#v1", {scale: 1.08, x: -30}, {scale: 1.08, x: 30, duration: 2.7, ease: "none"}, 3.65);
+      tl.from("#v1", {opacity: 0, duration: 0.3, ease: "none"}, 3.65);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 3.6);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 3.815);
+      tl.fromTo("#v2", {scale: 1.0, x: 0}, {scale: 1.12, x: 0, duration: 4.95, ease: "none"}, 6.05);
+      tl.from("#v2", {opacity: 0, duration: 0.3, ease: "none"}, 6.05);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 6);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 6.215);
+      tl.fromTo("#v3", {scale: 1.14, x: 0}, {scale: 1.02, x: 0, duration: 2.7, ease: "none"}, 10.7);
+      tl.from("#v3", {opacity: 0, duration: 0.3, ease: "none"}, 10.7);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 10.65);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 10.865);
+      tl.fromTo("#v4", {scale: 1.0, x: 0}, {scale: 1.12, x: 0, duration: 2.25, ease: "none"}, 13.1);
+      tl.from("#v4", {opacity: 0, duration: 0.3, ease: "none"}, 13.1);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 13.05);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 13.265);
+      tl.fromTo("#v5", {scale: 1.08, x: -30}, {scale: 1.08, x: 30, duration: 3.95, ease: "none"}, 15.05);
+      tl.from("#v5", {opacity: 0, duration: 0.3, ease: "none"}, 15.05);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 15);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 15.215);
+      tl.fromTo("#v6", {scale: 1.0, x: 0}, {scale: 1.12, x: 0, duration: 2.7, ease: "none"}, 18.7);
+      tl.from("#v6", {opacity: 0, duration: 0.3, ease: "none"}, 18.7);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 18.65);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 18.865);
+      tl.fromTo("#v7", {scale: 1.14, x: 0}, {scale: 1.02, x: 0, duration: 5, ease: "none"}, 21.1);
+      tl.from("#v7", {opacity: 0, duration: 0.3, ease: "none"}, 21.1);
+      tl.fromTo("#leak", {opacity: 0, x: -200}, {opacity: 0.55, x: 0, duration: 0.18, ease: "sine.out", immediateRender: false}, 21.05);
+      tl.to("#leak", {opacity: 0, x: 200, duration: 0.3, ease: "sine.in"}, 21.265);
+      tl.from("#c1 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 3.8);
+      tl.to("#c1 span", {opacity: 0, duration: 0.2}, 5.85);
+      tl.from("#f2 .ft span", {scale: 1.25, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "power3.out"}, 6.35);
+      tl.from("#f2 .ft i", {scaleX: 0, duration: 0.6, ease: "power3.out"}, 6.5);
+      tl.to("#f2 .ft", {opacity: 0, y: -16, duration: 0.3, ease: "power2.in"}, 10.4);
+      tl.from("#c2 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 6.2);
+      tl.to("#c2 span", {opacity: 0, duration: 0.2}, 10.5);
+      tl.from("#f3 .ft span", {scale: 1.25, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "power3.out"}, 11);
+      tl.from("#f3 .ft i", {scaleX: 0, duration: 0.6, ease: "power3.out"}, 11.15);
+      tl.to("#f3 .ft", {opacity: 0, y: -16, duration: 0.3, ease: "power2.in"}, 12.8);
+      tl.from("#c3 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 10.85);
+      tl.to("#c3 span", {opacity: 0, duration: 0.2}, 12.9);
+      tl.from("#f4 .ft span", {scale: 1.25, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "power3.out"}, 13.4);
+      tl.from("#f4 .ft i", {scaleX: 0, duration: 0.6, ease: "power3.out"}, 13.55);
+      tl.to("#f4 .ft", {opacity: 0, y: -16, duration: 0.3, ease: "power2.in"}, 14.75);
+      tl.from("#c4 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 13.25);
+      tl.to("#c4 span", {opacity: 0, duration: 0.2}, 14.85);
+      tl.from("#f5 .ft span", {scale: 1.25, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "power3.out"}, 15.35);
+      tl.from("#f5 .ft i", {scaleX: 0, duration: 0.6, ease: "power3.out"}, 15.5);
+      tl.to("#f5 .ft", {opacity: 0, y: -16, duration: 0.3, ease: "power2.in"}, 18.4);
+      tl.from("#c5 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 15.2);
+      tl.to("#c5 span", {opacity: 0, duration: 0.2}, 18.5);
+      tl.from("#c6 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 18.85);
+      tl.to("#c6 span", {opacity: 0, duration: 0.2}, 20.9);
+      tl.from("#f7 .ft span", {scale: 1.25, opacity: 0, filter: "blur(10px)", duration: 0.7, ease: "power3.out"}, 21.4);
+      tl.from("#f7 .ft i", {scaleX: 0, duration: 0.6, ease: "power3.out"}, 21.55);
+      tl.to("#f7 .ft", {opacity: 0, y: -16, duration: 0.3, ease: "power2.in"}, 25.7);
+      tl.from("#c7 span", {y: 24, opacity: 0, duration: 0.4, ease: "power3.out"}, 21.25);
+      tl.to("#c7 span", {opacity: 0, duration: 0.2}, 25.8);
+      // End card
+      tl.from("#endcard, #vend", {opacity: 0, duration: 0.5, ease: "none"}, 26.1);
+      tl.from("#endcard .card img", {scale: 0.6, opacity: 0, duration: 0.6, ease: "back.out(2)"}, 26.3);
+      tl.from("#endcard .nm", {opacity: 0, scale: 1.2, filter: "blur(10px)", duration: 0.8, ease: "power3.out"}, 26.45);
+      tl.from("#endcard .rule", {scaleX: 0, duration: 0.5, ease: "power3.out"}, 26.8);
+      tl.from("#endcard .tg, #endcard .bn", {opacity: 0, y: 24, duration: 0.5, stagger: 0.12, ease: "power3.out"}, 26.9);
+      tl.from("#endcard .wa", {scale: 0.6, opacity: 0, duration: 0.45, ease: "back.out(3)"}, 27.25);
+      tl.from("#endcard .ft2", {opacity: 0, duration: 0.4}, 27.5);
+      tl.to("#endcard .wa", {scale: 1.06, duration: 0.4, yoyo: true, repeat: 3, ease: "sine.inOut"}, 27.8);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
