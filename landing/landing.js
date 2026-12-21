@@ -103,7 +103,7 @@
     el.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;z-index:${10 + Math.round(f.bottom)}`;
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", `${f.label} collection figure`);
-    el.innerHTML = `<div class="b"><div class="im" style="background-image:url(assets/${f.id}.webp);background-position:${-f.x}px ${-f.y}px"></div></div>
+    el.innerHTML = `<div class="b"><div class="im" style="background-image:url(/landing/assets/${f.id}.webp);background-position:${-f.x}px ${-f.y}px"></div></div>
       <button class="hit" type="button" aria-label="Open the ${f.label} collection"></button><span class="lab"></span>`;
     crowd.appendChild(el);
     f.el = el;
@@ -152,7 +152,7 @@
   let barIdx = -1;
   const money = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
   function chipHTML(p) {
-    const th = p.images && p.images[0] ? `<img src="../${p.images[0].thumb || p.images[0].src}" alt="">` : (p.emoji || "🎁");
+    const th = p.images && p.images[0] ? `<img src="/${p.images[0].thumb || p.images[0].src}" alt="">` : (p.emoji || "🎁");
     return `<button class="chip" type="button" data-id="${p.id}" aria-label="Add ${p.name} to cart, ${money(p.price)}"><span class="th">${th}</span><span><b>${p.name}</b><em>${money(p.price)}</em></span></button>`;
   }
   function setBar(i, dir) {
@@ -181,7 +181,7 @@
       [...chipsEl.children].forEach((c, k) => { c.classList.add("out"); c.style.transitionDelay = k * 0.05 + "s"; });
       requestAnimationFrame(() => requestAnimationFrame(() => [...chipsEl.children].forEach((c) => c.classList.remove("out"))));
     }, old.length ? 180 : 0);
-    shopLink.href = `../shop.html?cat=${encodeURIComponent(f.cat)}`;
+    shopLink.href = `/shop.html?cat=${encodeURIComponent(f.cat)}`;
     shopLink.setAttribute("aria-label", `Shop the ${f.label} collection`);
     if (phone) layout();
   }
@@ -357,7 +357,7 @@
     if (videos[g]) return videos[g];
     const v = document.createElement("video");
     v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto"; v.crossOrigin = "anonymous";
-    v.src = `assets/${g}.mp4`;
+    v.src = `/landing/assets/${g}.mp4`;
     v.addEventListener("error", () => { vidState[g] = "error"; FIGS.forEach((f) => { if (f.g === g && f.i === open) body.classList.remove("can-spin"); }); });
     v.addEventListener("loadeddata", () => { vidState[g] = "ready"; });
     videos[g] = v;
@@ -497,8 +497,8 @@
     layout();
     addEventListener("resize", layout);
     countCart();
-    const imgs = FIGS.map((f) => `assets/${f.id}.webp`).concat("assets/far.webp").map((src) => { const i = new Image(); i.src = src; return i.decode ? i.decode().catch(() => {}) : Promise.resolve(); });
-    const data = fetch("../api/store", { credentials: "same-origin" }).then((r) => r.json()).then((d) => {
+    const imgs = FIGS.map((f) => `/landing/assets/${f.id}.webp`).concat("/landing/assets/far.webp").map((src) => { const i = new Image(); i.src = src; return i.decode ? i.decode().catch(() => {}) : Promise.resolve(); });
+    const data = fetch("/api/store", { credentials: "same-origin" }).then((r) => r.json()).then((d) => {
       store.products = d.products || [];
       if (d.settings && d.settings.shipping) store.shipping = d.settings.shipping;
     }).catch(() => {});

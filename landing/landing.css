@@ -19,7 +19,7 @@ body.phone #stage { transition: transform .8s var(--ease); }
 #word .w span { display: inline-block; transition: transform .7s cubic-bezier(.7,0,.2,1); will-change: transform; }
 
 /* crowd */
-#far { position: absolute; inset: 0; background: url(assets/far.webp) 0 0 / 1600px 900px no-repeat; will-change: transform; transition: opacity .5s; }
+#far { position: absolute; inset: 0; background: url(/landing/assets/far.webp) 0 0 / 1600px 900px no-repeat; will-change: transform; transition: opacity .5s; }
 .fig { position: absolute; will-change: transform; transition: opacity .45s, transform .9s cubic-bezier(.7,0,.15,1); }
 .fig .b { position: absolute; inset: 0; }
 .fig .im { position: absolute; inset: 0; background-size: 1600px 900px; background-repeat: no-repeat; }

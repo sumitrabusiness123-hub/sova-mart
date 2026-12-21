@@ -154,7 +154,7 @@ function render_page(string $page, string $html, array $d): string
     $g = $s['general'];
     $siteLd = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $store, 'url' => $base,
         'potentialAction' => ['@type' => 'SearchAction', 'target' => $base . 'shop.html?q={search_term_string}', 'query-input' => 'required name=search_term_string']];
-    $html = set_head($html, ['title' => $g['site_title'], 'description' => $g['site_description'], 'canonical' => $base, 'image' => $defaultImg, 'robots' => $robotsAll,
+    $html = set_head($html, ['title' => $g['site_title'], 'description' => $g['site_description'], 'canonical' => $base . 'index.html', 'image' => $defaultImg, 'robots' => $robotsAll,
         'google' => $google, 'jsonld' => [$orgLd, $siteLd]]);
     $top = array_values(array_filter($d['categories'], fn($c) => !$c['parent']));
     $feat = array_slice(array_values(array_filter($d['products'], fn($p) => $p['featured'] || $p['bestseller'])) ?: $d['products'], 0, 12);
