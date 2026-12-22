@@ -19,8 +19,9 @@ RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
 # Old catalogue links open the shop (temporary redirect, so it can be changed later).
 RewriteRule ^catalog(ue)?(/|$) /shop.html [R=302,L,QSD]
 
-# The homepage (/) is the animated Figgo landing page; the classic store home stays at /index.html.
-RewriteRule ^$ landing/index.html [L]
+# The homepage (/) is the store home. The old animated landing page is retired; its addresses go to the homepage.
+RewriteRule ^landing(/|$) / [R=302,L]
+RewriteRule ^$ api/render.php?page=index [L,QSA]
 # Shop and product pages (and the classic home) are served with their real content and SEO data already in the HTML.
 RewriteRule ^(index|shop|product)\.html$ api/render.php?page=$1 [L,QSA]
 
