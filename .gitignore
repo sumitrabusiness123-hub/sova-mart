@@ -1,3 +1,14 @@
+# Secrets and runtime data
+api/config.php
+storage/*
+!storage/.htaccess
+!storage/.gitkeep
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+sovamart-update.zip
+
+# Shobha Mart business app (Node.js)
 node_modules/
 data/*.db
 data/*.db-*
