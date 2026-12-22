@@ -32,6 +32,10 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 - Take a backup first (*System & backups → Back up now*).
 - After updating, *System & backups → Clear website cache*.
 
+### The test site (new.sovamart.in)
+
+This site is deployed automatically from the `main` branch, which can replace all of `public_html`. Its config is therefore kept one folder above, in `domains/new.sovamart.in/sovamart-config.php`, and it uses its own database, separate from the live store. Product photos uploaded there (`uploads/`) can still be lost on a deployment.
+
 ## Security checklist
 
 - `api/config.php`, `api/lib`, `api/routes`, `api/migrations`, `storage/` and `dev/` are blocked by `.htaccess` (the server returns 403 Forbidden for them). Check that `https://www.sovamart.in/api/config.php` and `https://www.sovamart.in/storage/` return 403.
