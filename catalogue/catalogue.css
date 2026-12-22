@@ -1,4 +1,11 @@
 /* Sova Mart catalogue: visual tiles by price and type. Data comes from /api/store. */
+/* Fonts are served from this site: no extra connections to Google. */
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("/assets/fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("/assets/fonts/poppins-500.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("/assets/fonts/poppins-600.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("/assets/fonts/poppins-700.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 800; font-display: swap; src: url("/assets/fonts/poppins-800.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-weight: 600 800; font-display: swap; src: url("/assets/fonts/baloo2-600-800.woff2") format("woff2"); }
 :root {
   --page: #2b2347; --tile: #1c1630; --line: #453a69; --text: #fff; --soft: #c9c1e2;
   --paper: #fff; --ink: #241d3a; --ink-soft: #665f7c; --paper-line: #e6e2f0;

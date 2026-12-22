@@ -645,9 +645,11 @@
   }
 
   /* ---------- hero slider ---------- */
+  // The built-in banners also exist in smaller sizes for phones (api/render.php preloads the first one).
+  const bannerSizes = (src) => { const m = /^\/?(assets\/img\/banners\/sova-banner-[12])\.webp$/.exec(src || ""); return m ? `srcset="${m[1]}-800.webp 800w, ${m[1]}-1200.webp 1200w, ${m[1]}.webp 1820w" sizes="100vw"` : ""; };
   function slider(list, cls = "") {
     return `<section class="slider ${cls}" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.pic ? `
-      <a class="slide pic-slide ${i === 0 ? "on" : ""}" href="${esc(safeUrl(b.link_url))}"><img src="${esc(asset(b.image))}" alt="${esc(S.general.store_name)} offer ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
+      <a class="slide pic-slide ${i === 0 ? "on" : ""}" href="${esc(safeUrl(b.link_url))}"><img src="${esc(asset(b.image))}" ${bannerSizes(b.image)} alt="${esc(S.general.store_name)} offer ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
       <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
         ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>

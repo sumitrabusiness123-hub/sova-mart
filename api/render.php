@@ -156,12 +156,25 @@ function render_page(string $page, string $html, array $d): string
         'potentialAction' => ['@type' => 'SearchAction', 'target' => $base . 'shop.html?q={search_term_string}', 'query-input' => 'required name=search_term_string']];
     $html = set_head($html, ['title' => $g['site_title'], 'description' => $g['site_description'], 'canonical' => $base, 'image' => $defaultImg, 'robots' => $robotsAll,
         'google' => $google, 'jsonld' => [$orgLd, $siteLd]]);
+    $html = str_replace('</head>', home_preloads($s['home']) . "</head>", $html);
     $top = array_values(array_filter($d['categories'], fn($c) => !$c['parent'] && $c['count'] > 0));
     $feat = array_slice(array_values(array_filter($d['products'], fn($p) => $p['featured'] || $p['bestseller'])) ?: $d['products'], 0, 12);
     $body = '<section class="hero"><div class="container"><div><h1>' . h($s['home']['hero_title']) . ' <span>' . h($s['home']['hero_highlight']) . '</span></h1><p>' . h($s['home']['hero_text']) . '</p><a href="shop.html" class="btn">Shop now</a></div></div></section>'
         . '<section><div class="container"><div class="section-head"><h2>Shop by category</h2></div><div class="cats">' . implode('', array_map(fn($c) => '<a class="cat" href="shop.html?cat=' . h(rawurlencode($c['id'])) . '"><span>' . h($c['name']) . '</span></a>', $top)) . '</div></div></section>'
         . '<section><div class="container"><div class="section-head"><h2>Featured</h2></div><div class="grid">' . implode('', array_map('product_card_html', $feat)) . '</div></div></section>';
     return preg_replace_callback('#<div id="home">.*?</div></div></div>#s', fn() => '<div id="home">' . $body . '</div>', $html, 1);
+}
+
+/** Start the store data and the first banner downloading before the scripts run. */
+function home_preloads(array $home): string
+{
+    $out = '  <link rel="preload" href="api/store" as="fetch" crossorigin="anonymous">' . "\n";
+    $img = ltrim((string) ($home['hero_banner_1'] ?? ''), '/');
+    $hero = array_column($home['sections'] ?? [], 'enabled', 'key')['hero'] ?? true;
+    if (!$img || !$hero || empty($home['hero_only_banners']) || !preg_match('/\.(webp|jpe?g|png)$/i', $img)) return $out;
+    $set = preg_match('#^(assets/img/banners/sova-banner-[12])\.webp$#', $img, $m)
+        ? ' imagesrcset="' . h("$m[1]-800.webp 800w, $m[1]-1200.webp 1200w, $img 1820w") . '" imagesizes="100vw"' : '';
+    return $out . '  <link rel="preload" as="image" href="' . h($img) . '"' . $set . ' fetchpriority="high">' . "\n";
 }
 
 function breadcrumbs_ld(array $crumbs): array
