@@ -5,6 +5,7 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $root = dirname(__DIR__);
 if (preg_match('#^/(storage|api/(lib|routes|migrations)|api/config\.php|dev)(/|$)#', $path)) { http_response_code(403); exit('Forbidden'); }
 if (preg_match('#^/uploads/.*\.php#i', $path)) { http_response_code(403); exit('Forbidden'); }
+if (preg_match('#^/catalog(ue)?(/|$)#', $path)) { header('Location: /shop.html', true, 302); return true; }
 if ($path === '/sitemap.xml' || $path === '/robots.txt') { $_GET['__path'] = ltrim($path, '/'); require $root . '/api/index.php'; return true; }
 if (preg_match('#^/([a-f0-9]{32})\.txt$#', $path, $m)) { $_GET['__path'] = 'indexnow-key/' . $m[1]; require $root . '/api/index.php'; return true; }
 if ($path === '/') { header('Content-Type: text/html; charset=utf-8'); readfile($root . '/landing/index.html'); return true; }   // homepage = landing page
