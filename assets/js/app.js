@@ -377,7 +377,9 @@
           ? `<div class="empty"><p>No “${esc(params.get("q"))}” products are listed online yet — we may have them in the shop!</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, do you have ${params.get("q")} items?`)}">💬 Ask us on WhatsApp</a> <a href="shop.html" class="btn btn-ghost">Browse all products</a></div>`
           : `<h2 class="sr-only">Products</h2>${grid(list)}`;
       };
-      const maxAll = Math.max(100, ...PRODUCTS.map((p) => Math.ceil(p.price)));
+      // Round up to the slider's step: the browser would snap ₹999 down to ₹950 and hide the dearest products.
+      const step = Number($("#maxPrice").step) || 1;
+      const maxAll = Math.ceil(Math.max(100, ...PRODUCTS.map((p) => p.price)) / step) * step;
       $("#maxPrice").max = maxAll;
       $("#maxPrice").value = maxAll;
       ["#sort", "#catFilter", "#maxPrice", "#inStock"].forEach((s) => $(s).addEventListener("input", render));
