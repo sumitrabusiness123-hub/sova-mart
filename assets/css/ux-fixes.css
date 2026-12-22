@@ -1,0 +1,99 @@
+/* Sova Mart usability fixes, loaded after polish.css. Checked against the UI/UX Pro Max guidelines
+ * (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill, MIT): contrast 4.5:1, touch targets, calm motion, content never hidden. */
+
+/* Readability: the dots stay as a faint, still pattern so they no longer compete with text */
+html.playful body::before { opacity: .16; animation: none; }
+html.playful .topbar { background: #7a1064; animation: none; border-bottom: 3px solid; border-image: linear-gradient(90deg, #ff4f8b, #ff8a3d, #ffc93c, #2fd39a, #34c6ff) 1; }
+
+/* Contrast */
+html.playful .btn-alt { background: #0a6c98; box-shadow: 0 5px 0 #074e6e, 0 10px 20px rgba(10, 108, 152, .22); }
+html.playful .btn-alt:hover { background: #0a6c98; box-shadow: 0 7px 0 #074e6e, 0 14px 24px rgba(10, 108, 152, .28); }
+html.playful .btn:disabled { color: #4a4360; }
+html.playful .badge { background: #a81482; box-shadow: 0 2px 0 #7a1064; font-size: 12px; }
+html.playful .main-nav a.active, html.playful .main-nav a:nth-child(5n+1):hover { color: #b3154f; }
+html.playful .main-nav a:nth-child(5n+2):hover { color: #7d5600; }
+html.playful .main-nav a:nth-child(5n+3):hover { color: #0b6489; }
+html.playful .main-nav a:nth-child(5n+4):hover { color: #0c6545; }
+html.playful .section-head a { color: #6433c9; }
+html.playful .section-head a:hover { color: #fff; background: #6433c9; }
+html.playful .tag { font-size: 12px; }
+html.playful .tag-off { color: #0b6243; }
+html .cat-photo .cat-label small { font-size: 12px; opacity: 1; }
+html.playful :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #4b2bb0; outline-offset: 2px; }
+html.playful .site-footer :is(a, button):focus-visible { outline-color: #fff; }
+
+/* Shopping content shows at once instead of waiting for a scroll animation */
+html.playful :is(.product-layout > *, .form-card, .summary, .line, .perk).reveal { opacity: 1; transform: none; transition: none; }
+
+/* Layout */
+html { scroll-padding-top: 160px; }
+.wish.inline { top: auto; right: auto; width: 46px; height: 46px; }
+html.playful .wa-float { animation: none; }
+@media (min-width: 981px) and (max-width: 1420px) {
+  html.playful .main-nav .container { gap: 0; justify-content: space-between; }
+  html.playful .main-nav a { padding-inline: .6em; font-size: .92em; }
+}
+
+/* Touch screens: finger-sized controls */
+@media (max-width: 980px), (pointer: coarse) {
+  .card .wish { width: 44px; height: 44px; top: 14px; right: 14px; }
+  .btn-small { min-height: 44px; }
+  .qty button { min-width: 44px; min-height: 44px; }
+  .qty.small button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .line .link { min-height: 44px; padding: 0 8px; }
+  .section-head a { display: inline-flex; align-items: center; min-height: 44px; }
+  .main-nav a { display: flex; align-items: center; min-height: 44px; }
+  .footer-grid > div > a:not(.logo):not(.g-review) { padding: 11px 0; }
+  .footer-grid p a, .wa-link { display: inline-block; padding: 11px 0; }
+  .wa-link { margin-top: 6px; }
+  input[type=range] { height: 44px; }
+  .filters label.check { min-height: 44px; gap: 10px; }
+}
+@media (max-width: 760px) {
+  html .topbar { font-size: 12px; line-height: 1.35; padding-inline: 8px; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  html.playful .wa-float { width: 48px; height: 48px; right: 12px; bottom: 12px; font-size: 1.35em; }
+  /* the four promises fit in two rows, so products come up sooner */
+  html .perks-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  html .perk { padding: 10px; gap: 9px; align-items: center; }
+  html .perk > span { width: 38px; height: 38px; font-size: 1.15em; flex: none; border-radius: 12px; }
+  html .perk b { font-size: .84rem; line-height: 1.2; display: block; }
+  html .perk small { font-size: .75rem; line-height: 1.25; display: block; }
+  html .perks-band { padding-block: 16px; }
+}
+
+/* ---------- UI UX Pro Max audit (December 2026) ---------- */
+/* line icons instead of emoji: same look on every phone */
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+.icon-btn .ic { width: 22px; height: 22px; }
+.search button .ic { width: 20px; height: 20px; }
+.wish .ic { width: 20px; height: 20px; }
+.wish.on { color: #d6245f; }
+.perk > span .ic { width: 26px; height: 26px; }
+.perk:nth-child(4n+1) > span { color: #b0174f; } .perk:nth-child(4n+2) > span { color: #0f766e; }
+.perk:nth-child(4n+3) > span { color: #a15c07; } .perk:nth-child(4n+4) > span { color: #0369a1; }
+.wa-float { color: #fff; } .wa-float .ic { width: 28px; height: 28px; }
+.btn .ic, .wa-link .ic, .pay-option .ic { margin-right: .35em; }
+
+/* the logo: big enough to read "SOVA MART" */
+.logo-img { height: 54px; max-width: 200px; }
+@media (max-width: 760px) { .logo-img { height: 50px; } }
+
+/* Google review stars: darker gold, readable on the white button (about 5:1) */
+.g-review__stars { color: #946200; }
+
+/* shop: "Show more products" under the grid */
+.show-more { display: flex; justify-content: center; margin: 26px 0 8px; }
+.show-more .btn { width: auto; min-width: 260px; }
+
+/* touch screens: every button and link at least 44 x 44 px (finger size) */
+@media (pointer: coarse) {
+  .icon-btn, html .icon-btn { width: 44px; height: 44px; }
+  .wish { width: 44px; height: 44px; }
+  .wish.inline { width: 46px; height: 46px; }
+  .btn-small, .btn, html .slider .btn { min-height: 44px; }
+  .site-footer .logo, .g-review, html .sova-hero .sh-btn { min-height: 44px; }
+  .crumbs a { display: inline-block; padding: 12px 2px; }
+  .filters input[type="checkbox"], .pay-option input { width: 22px; height: 22px; }
+  .thumb-btn { min-width: 44px; min-height: 44px; }
+}
