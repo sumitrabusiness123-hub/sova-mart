@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sova Mart catalogue — toys & gifts, Dhupguri</title>
+  <meta name="description" content="Browse Sova Mart's toy and gift catalogues by price or type, make a list and send it to the shop on WhatsApp.">
+  <meta name="theme-color" content="#211a38">
+  <link rel="canonical" href="https://www.sovamart.in/catalogue/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sova Mart">
+  <meta property="og:title" content="Sova Mart catalogue — toys & gifts, Dhupguri">
+  <meta property="og:description" content="Browse by price or type, make a list and send it to the shop on WhatsApp.">
+  <meta property="og:image" content="https://www.sovamart.in/assets/img/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="/api/store" as="fetch" crossorigin="anonymous">
+  <link rel="stylesheet" href="/catalogue/catalogue.css?v=1">
+</head>
+<body>
+  <header id="top"></header>
+  <form id="search" class="search" role="search">
+    <input id="q" type="search" placeholder="Search for products" aria-label="Search for products" autocomplete="off" enterkeyhint="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+  </form>
+  <main id="view" aria-live="polite" aria-busy="true"><p class="status">Loading the catalogue…</p></main>
+  <noscript><p class="status">This catalogue needs JavaScript. <a href="/shop.html">Open the shop instead</a>.</p></noscript>
+  <footer id="foot"></footer>
+
+  <button id="listBar" class="list-bar" type="button" hidden></button>
+  <dialog id="product" class="sheet" aria-label="Product details"></dialog>
+  <dialog id="list" class="sheet" aria-label="My list"></dialog>
+  <div id="toast" role="status"></div>
+  <script src="/catalogue/catalogue.js?v=1" defer></script>
+</body>
+</html>

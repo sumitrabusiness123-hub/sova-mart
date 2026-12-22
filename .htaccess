@@ -16,8 +16,8 @@ RewriteRule ^sitemap\.xml$ api/index.php?__path=sitemap.xml [L,QSA]
 RewriteRule ^robots\.txt$ api/index.php?__path=robots.txt [L,QSA]
 RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
 
-# Old catalogue links open the shop (temporary redirect, so it can be changed later).
-RewriteRule ^catalog(ue)?(/|$) /shop.html [R=302,L,QSD]
+# The visual catalogue lives in catalogue/ and reads the same products as the shop.
+RewriteRule ^catalog/?$ /catalogue/ [R=302,L]
 
 # The homepage (/) is the store home. The old animated landing page is retired; its addresses go to the homepage.
 RewriteRule ^landing(/|$) / [R=302,L]
