@@ -33,6 +33,7 @@ try {
     $path = '/' . trim((string) ($_GET['__path'] ?? parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)), '/');
     $path = preg_replace('#^/api#', '', $path) ?: '/';
     if ($path === '') $path = '/';
+    protect_uploads();
     run_scheduler();
 
     $matched = null; $allowed = [];

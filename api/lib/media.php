@@ -114,7 +114,7 @@ function delete_media_files(string $path, ?string $thumb): void
         $inUse = (int) val('SELECT COUNT(*) FROM product_images WHERE path = ? OR thumb_path = ?', [$p, $p])
             + (int) val('SELECT COUNT(*) FROM media WHERE path = ? OR thumb_path = ?', [$p, $p]);
         if ($inUse === 0) {
-            $full = realpath(ROOT_DIR . '/' . $p);
+            $full = realpath(upload_file($p));
             if ($full && str_starts_with($full, realpath(UPLOAD_DIR))) @unlink($full);
         }
     }

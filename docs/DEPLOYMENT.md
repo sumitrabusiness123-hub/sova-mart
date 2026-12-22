@@ -34,7 +34,7 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 
 ### The test site (new.sovamart.in)
 
-This site is deployed automatically from the `main` branch, which can replace all of `public_html`. Its config is therefore kept one folder above, in `domains/new.sovamart.in/sovamart-config.php`, and it uses its own database, separate from the live store. Product photos uploaded there (`uploads/`) can still be lost on a deployment.
+This site is deployed automatically from the `main` branch, which can replace all of `public_html`. Its config is therefore kept one folder above, in `domains/new.sovamart.in/sovamart-config.php`, and it uses its own database, separate from the live store. Uploaded photos and videos are kept outside `public_html` too: the config has `'upload_dir' => __DIR__ . '/sovamart-uploads'`. Their addresses stay `/uploads/…` and `api/upload.php` serves them. Files found in `public_html/uploads/` are moved there on the next API request; nothing is overwritten. Do not remove `upload_dir` from the config without first copying the files back to `public_html/uploads/`.
 
 ## Security checklist
 
