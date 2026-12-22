@@ -126,7 +126,7 @@ route('GET', '/robots.txt', function () {
     $base = rtrim((string) config('site_url', 'https://www.sovamart.in'), '/');
     header('Content-Type: text/plain; charset=utf-8');
     echo "User-agent: *\n";
-    echo $seo['robots_index'] ? "Allow: /\nDisallow: /admin/\nDisallow: /api/\nAllow: /api/sitemap.xml\nDisallow: /cart.html\nDisallow: /checkout.html\nDisallow: /order-success.html\n" : "Disallow: /\n";
+    echo $seo['robots_index'] ? "Allow: /\nDisallow: /admin/\nDisallow: /api/\nAllow: /api/sitemap.xml\nAllow: /api/store\nDisallow: /cart.html\nDisallow: /checkout.html\nDisallow: /order-success.html\n" : "Disallow: /\n";
     if (trim((string) $seo['robots_extra']) !== '') echo trim(str_replace("\r", '', (string) $seo['robots_extra'])) . "\n";
     echo "\nSitemap: $base/sitemap.xml\n";
     return null;
