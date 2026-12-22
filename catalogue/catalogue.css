@@ -54,6 +54,9 @@ button { cursor: pointer; }
 .item a::after { content: ""; position: absolute; inset: 0; }
 .price { margin: 4px 0 10px; font-weight: 600; font-size: 17px; }
 .price s { color: var(--soft); font-weight: 400; font-size: 13px; margin-left: 6px; }
+.act a.btn { display: flex; align-items: center; justify-content: center; }
+.price.ask { font-size: 14px; color: var(--soft); }
+.sheet .price.ask { font-size: 20px; color: var(--ink-soft); }
 .act { margin-top: auto; position: relative; z-index: 1; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: var(--brand); color: #fff; font-weight: 600; text-decoration: none; text-align: center; }

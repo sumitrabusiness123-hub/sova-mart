@@ -189,6 +189,12 @@ check("server prices cart with coupon (1350 − 100 cap, free delivery)", s == 2
 s, d = P.req("POST", "/coupons/validate", {"code": "NOPE", "items": [{"id": pid, "qty": 1}]}, csrf=False)
 check("invalid coupon rejected", s == 422, d)
 
+s, noprice = A.req("POST", "/admin/products", {"name": "No Price Yet Toy", "sku": "NP-1", "category_id": 1, "status": "published", "selling_price": 0, "stock": 5})
+check("product without a price can be published", s == 200, noprice)
+s, d = P.req("POST", "/cart/price", {"items": [{"id": noprice.get("id"), "qty": 1}]}, csrf=False)
+check("product without a price can't be ordered", s == 409 and "WhatsApp" in d.get("error", ""), d)
+A.req("POST", "/admin/products/bulk", {"ids": [noprice.get("id")], "action": "draft"})
+
 print("== Orders, stock & payments")
 before_stock = next(x for x in store()["products"] if x["pid"] == pid)["stock"]
 order_body = {"name": "Riya Sen", "phone": "9876543210", "email": "riya@example.com", "address": "12 Station Road", "city": "Dhupguri", "state": "West Bengal", "pincode": "735210", "payment": "UPI", "coupon": "WELCOME10", "items": [{"id": pid, "qty": 2, "price": 1}]}

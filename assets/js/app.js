@@ -25,7 +25,10 @@
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const catById = (id) => CATEGORIES.find((c) => c.id === id);
   const inCat = (p, cat) => p.category === cat || p.subcategory === cat;
-  const off = (p) => (p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
+  /* No selling price yet: shown as "Price on request" with a WhatsApp button, and never sold online (the server refuses it too). */
+  const onRequest = (p) => !(p.regular_price > 0);
+  const askPrice = (p, cls) => `<a class="${cls}" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, what is the price of "${p.name}" (${p.sku})?\n${new URL("product.html?id=" + encodeURIComponent(p.id), document.baseURI)}`)}">Ask price on WhatsApp</a>`;
+  const off = (p) => (!onRequest(p) && p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0);
   const api = async (path, opts = {}) => {
     const res = await fetch("api" + path, { credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, ...opts });
     const data = await res.json().catch(() => ({}));
@@ -38,11 +41,11 @@
 
   /* ---------- cart & wishlist ---------- */
   const Cart = {
-    items() { return load(CART_KEY).filter((i) => byId(i.id)); },
+    items() { return load(CART_KEY).filter((i) => { const p = byId(i.id); return p && !onRequest(p); }); },
     count() { return this.items().reduce((n, i) => n + i.qty, 0); },
     add(id, qty = 1) {
       const p = byId(id);
-      if (!p || p.stock <= 0) return;
+      if (!p || p.stock <= 0 || onRequest(p)) return;
       const items = this.items();
       const line = items.find((i) => i.id === id);
       if (line) line.qty = Math.min(line.qty + qty, p.stock);
@@ -240,7 +243,8 @@
 
   function badges(p) {
     const b = [];
-    if (p.stock <= 0) b.push(`<span class="tag tag-out">Out of stock</span>`);
+    if (onRequest(p)) { /* stock is told on WhatsApp */ }
+    else if (p.stock <= 0) b.push(`<span class="tag tag-out">Out of stock</span>`);
     else if (off(p)) b.push(`<span class="tag tag-off">${off(p)}% OFF</span>`);
     if (p.offer && p.offer.badge) b.push(`<span class="tag tag-offer">${esc(p.offer.badge)}</span>`);
     if (p.new) b.push(`<span class="tag tag-new">New</span>`);
@@ -249,6 +253,7 @@
   }
 
   function priceHtml(p) {
+    if (onRequest(p)) return `<div class="price"><b>Price on request</b></div>`;
     return `<div class="price"><b>${money(p.price)}</b>${p.mrp && p.mrp > p.price ? `<s>${money(p.mrp)}</s>` : ""}</div>`;
   }
 
@@ -262,7 +267,7 @@
       </a>
       <button class="wish ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
       ${priceHtml(p)}
-      <button class="btn btn-small" data-add="${esc(p.id)}" ${p.stock <= 0 ? "disabled" : ""}>${p.stock <= 0 ? "Sold out" : "Add to cart"}</button>
+      ${onRequest(p) ? askPrice(p, "btn btn-small") : `<button class="btn btn-small" data-add="${esc(p.id)}" ${p.stock <= 0 ? "disabled" : ""}>${p.stock <= 0 ? "Sold out" : "Add to cart"}</button>`}
     </article>`;
   }
 
@@ -361,11 +366,11 @@
           (!wishOnly || Wish.has(p.id)) &&
           (!offersOnly || p.offer || off(p) > 0) &&
           (!inStock || p.stock > 0) &&
-          p.price <= max &&
+          (onRequest(p) ? max >= Number($("#maxPrice").max) : p.price <= max) &&
           (!q || [p.name, p.description, p.brand, p.sku, ...(p.tags || []), (catById(p.category) || {}).name, (catById(p.subcategory) || {}).name].join(" ").toLowerCase().includes(q)));
         const sorters = {
           popular: (a, b) => (b.bestseller - a.bestseller) || (b.featured - a.featured),
-          low: (a, b) => a.price - b.price,
+          low: (a, b) => (onRequest(a) - onRequest(b)) || (a.price - b.price),
           high: (a, b) => b.price - a.price,
           discount: (a, b) => off(b) - off(a),
           name: (a, b) => a.name.localeCompare(b.name),
@@ -416,20 +421,20 @@
             ${priceHtml(p)}
             ${off(p) ? `<p class="save">You save ${money(p.mrp - p.price)} (${off(p)}%)</p>` : ""}
             ${p.offer ? `<p class="offer-note">🔥 ${esc(p.offer.name)}${p.offer.ends_at ? ` — ends ${new Date(p.offer.ends_at.replace(" ", "T")).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}</p>` : ""}
-            <p class="muted">Inclusive of all taxes</p>
+            ${onRequest(p) ? "" : `<p class="muted">Inclusive of all taxes</p>`}
             <div class="desc">${esc(p.description || "").replace(/\n/g, "<br>")}</div>
             <ul class="facts">
               <li><b>Category:</b> ${esc(cat.name)}${sub ? " › " + esc(sub.name) : ""}</li>
               ${p.age ? `<li><b>Suitable for:</b> ${esc(p.age)}</li>` : ""}
               ${p.weight ? `<li><b>Weight:</b> ${p.weight >= 1000 ? (p.weight / 1000).toFixed(2) + " kg" : p.weight + " g"}</li>` : ""}
               ${p.dimensions ? `<li><b>Size:</b> ${esc(p.dimensions)}</li>` : ""}
-              <li><b>Availability:</b> ${p.stock > 0 ? (p.stock < 5 ? `Only ${p.stock} left` : "In stock") : "Out of stock"}</li>
+              <li><b>Availability:</b> ${onRequest(p) ? "Ask us on WhatsApp" : p.stock > 0 ? (p.stock < 5 ? `Only ${p.stock} left` : "In stock") : "Out of stock"}</li>
               <li><b>SKU:</b> ${esc(p.sku)}</li>
             </ul>
             <div class="buy-row">
-              <div class="qty"><button type="button" id="qMinus" aria-label="Decrease">−</button><input id="qty" type="number" min="1" max="${p.stock}" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="Increase">+</button></div>
+              ${onRequest(p) ? askPrice(p, "btn") : `<div class="qty"><button type="button" id="qMinus" aria-label="Decrease">−</button><input id="qty" type="number" min="1" max="${p.stock}" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="Increase">+</button></div>
               <button class="btn" id="addBtn" ${p.stock <= 0 ? "disabled" : ""}>Add to cart</button>
-              <button class="btn btn-alt" id="buyBtn" ${p.stock <= 0 ? "disabled" : ""}>Buy now</button>
+              <button class="btn btn-alt" id="buyBtn" ${p.stock <= 0 ? "disabled" : ""}>Buy now</button>`}
               <button class="wish inline ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
             </div>
             <div class="perks">
@@ -442,6 +447,7 @@
           </div>
         </div>`;
       $$("[data-img]").forEach((b) => b.addEventListener("click", () => { $("#mainImg").innerHTML = visual(p, "large", Number(b.dataset.img)); $$("[data-img]").forEach((x) => x.classList.toggle("on", x === b)); }));
+      if (!onRequest(p)) {
       const qty = $("#qty");
       const clamp = () => { qty.value = Math.max(1, Math.min(p.stock || 1, Number(qty.value) || 1)); };
       $("#qMinus").onclick = () => { qty.value = Number(qty.value) - 1; clamp(); };
@@ -449,6 +455,7 @@
       qty.onchange = clamp;
       $("#addBtn").onclick = () => { Cart.add(p.id, Number(qty.value)); track("add_to_cart", { currency: "INR", value: p.price * Number(qty.value) }); };
       $("#buyBtn").onclick = () => { Cart.add(p.id, Number(qty.value)); location.href = "checkout.html"; };
+      }
       track("view_item", { currency: "INR", value: p.price, items: [{ item_id: p.sku, item_name: p.name }] });
 
       const related = PRODUCTS.filter((x) => (x.category === p.category) && x.id !== p.id).slice(0, 4);
@@ -736,7 +743,7 @@
   function setSeo(p, cat) {
     const site = location.origin + location.pathname.replace(/[^/]*$/, "");
     const url = `${site}product.html?id=${encodeURIComponent(p.id)}`;
-    const desc = (p.seo.description || `${p.name} for ${money(p.price)} at ${S.general.store_name}, ${S.contact.city}. ${p.description || ""}`).slice(0, 300);
+    const desc = (p.seo.description || `${p.name}${onRequest(p) ? "" : ` for ${money(p.price)}`} at ${S.general.store_name}, ${S.contact.city}. ${p.description || ""}`).slice(0, 300);
     const image = p.seo.image || (p.images[0] && p.images[0].src) || S.seo.og_image;
     setMeta("name", "description", desc);
     if (p.seo.keywords) setMeta("name", "keywords", p.seo.keywords);
@@ -748,7 +755,7 @@
     const ld = document.createElement("script"); ld.type = "application/ld+json";
     ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: p.description, category: cat.name,
       image: image ? site + asset(image) : undefined, brand: { "@type": "Brand", name: p.brand || S.general.store_name },
-      offers: { "@type": "Offer", url, priceCurrency: "INR", price: p.price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", seller: { "@type": "Organization", name: S.general.store_name } } });
+      offers: onRequest(p) ? undefined : { "@type": "Offer", url, priceCurrency: "INR", price: p.price, availability: p.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", seller: { "@type": "Organization", name: S.general.store_name } } });
     document.head.appendChild(ld);
   }
 
