@@ -16,6 +16,10 @@ RewriteRule ^sitemap\.xml$ api/index.php?__path=sitemap.xml [L,QSA]
 RewriteRule ^robots\.txt$ api/index.php?__path=robots.txt [L,QSA]
 RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
 
+# Uploaded media kept outside public_html (config upload_dir) is served by PHP.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^uploads/(.+)$ api/upload.php?f=$1 [L]
+
 # The visual catalogue lives in catalogue/ and reads the same products as the shop.
 RewriteRule ^catalog/?$ /catalogue/ [R=302,L]
 

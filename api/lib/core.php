@@ -8,7 +8,6 @@ declare(strict_types=1);
 const APP_VERSION = '1.0.0';
 define('ROOT_DIR', dirname(__DIR__, 2));          // public_html
 define('STORAGE_DIR', ROOT_DIR . '/storage');     // private: cache, backups (web access denied)
-define('UPLOAD_DIR', ROOT_DIR . '/uploads');      // public media
 
 final class HttpError extends Exception
 {
@@ -41,6 +40,36 @@ function config(?string $key = null, $default = null)
         $node = $node[$part];
     }
     return $node;
+}
+
+/**
+ * Public media, always addressed as /uploads/…. With `upload_dir` set in the config the files live
+ * outside public_html, where a deployment cannot delete them, and api/upload.php serves them.
+ */
+define('UPLOAD_DIR', (function (): string {
+    try { $dir = (string) config('upload_dir', ''); } catch (HttpError $e) { $dir = ''; }
+    if ($dir === '') return ROOT_DIR . '/uploads';
+    $dir = rtrim($dir, '/');
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) return ROOT_DIR . '/uploads';
+    return $dir;
+})());
+
+/** File on disk for a stored "uploads/…" path. */
+function upload_file(string $path): string { return UPLOAD_DIR . '/' . substr($path, strlen('uploads/')); }
+
+/** Move files still in public_html/uploads to the protected folder. Never overwrites or deletes a file. */
+function protect_uploads(): void
+{
+    $old = ROOT_DIR . '/uploads';
+    if (UPLOAD_DIR === $old || !is_dir($old)) return;
+    $move = function (string $from, string $to) use (&$move): void {
+        if (!file_exists($to)) { @rename($from, $to); return; }
+        if (is_dir($from) && is_dir($to)) {
+            foreach (array_diff(scandir($from) ?: [], ['.', '..']) as $n) $move("$from/$n", "$to/$n");
+            @rmdir($from); // only succeeds when empty
+        }
+    };
+    foreach (glob($old . '/[0-9]*', GLOB_ONLYDIR) ?: [] as $year) $move($year, UPLOAD_DIR . '/' . basename($year));
 }
 
 function db(): PDO

@@ -5,7 +5,7 @@
 | Data | Where it lives | How it is backed up |
 | --- | --- | --- |
 | Products, prices, stock, orders, customers, payments, settings, users, audit log | MySQL database | Admin backups (below) + Hostinger daily backups |
-| Product photos, banners, media | `public_html/uploads/` | Hostinger daily file backups; download the folder occasionally |
+| Product photos, banners, media | `public_html/uploads/`, or the `upload_dir` folder if the config sets one | Hostinger daily file backups; download the folder occasionally |
 | Configuration (database password, keys) | `api/config.php` | Keep a copy in a password manager |
 | Website & admin code | GitHub repository | Every change is committed |
 
