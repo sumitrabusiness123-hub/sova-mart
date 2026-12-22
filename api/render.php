@@ -144,7 +144,7 @@ function render_page(string $page, string $html, array $d): string
         $itemLd = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $name, 'itemListElement' => array_map(fn($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => $base . product_link($p), 'name' => $p['name']], array_slice($list, 0, 50), array_keys(array_slice($list, 0, 50)))];
         $crumbs = [['Home', $base], ['Shop', $base . 'shop.html']]; if ($c) $crumbs[] = [$c['name'], $url];
         $html = set_head($html, ['title' => $title, 'description' => mb_substr($desc, 0, 300), 'canonical' => $url, 'image' => abs_url($base, $c['image'] ?? null) ?: $defaultImg,
-            'robots' => $q !== '' ? 'noindex, follow' : $robotsAll, 'google' => $google, 'jsonld' => [$itemLd, breadcrumbs_ld($crumbs)]]);
+            'robots' => ($q !== '' || ($c && !$list)) ? 'noindex, follow' : $robotsAll, 'google' => $google, 'jsonld' => [$itemLd, breadcrumbs_ld($crumbs)]]);
         $h1 = '<h1 id="shopTitle">' . h($name) . '</h1>'; $html = preg_replace_callback('#<h1 id="shopTitle">.*?</h1>#s', fn() => $h1, $html, 1);
         $grid = $list ? '<h2 class="sr-only">Products</h2><div class="grid">' . implode('', array_map('product_card_html', $list)) . '</div>' : '<div class="empty"><p>No products found.</p></div>';
         return str_replace('<div id="shopGrid"></div>', '<div id="shopGrid">' . $grid . '</div>', $html);
@@ -154,9 +154,9 @@ function render_page(string $page, string $html, array $d): string
     $g = $s['general'];
     $siteLd = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $store, 'url' => $base,
         'potentialAction' => ['@type' => 'SearchAction', 'target' => $base . 'shop.html?q={search_term_string}', 'query-input' => 'required name=search_term_string']];
-    $html = set_head($html, ['title' => $g['site_title'], 'description' => $g['site_description'], 'canonical' => $base . 'index.html', 'image' => $defaultImg, 'robots' => $robotsAll,
+    $html = set_head($html, ['title' => $g['site_title'], 'description' => $g['site_description'], 'canonical' => $base, 'image' => $defaultImg, 'robots' => $robotsAll,
         'google' => $google, 'jsonld' => [$orgLd, $siteLd]]);
-    $top = array_values(array_filter($d['categories'], fn($c) => !$c['parent']));
+    $top = array_values(array_filter($d['categories'], fn($c) => !$c['parent'] && $c['count'] > 0));
     $feat = array_slice(array_values(array_filter($d['products'], fn($p) => $p['featured'] || $p['bestseller'])) ?: $d['products'], 0, 12);
     $body = '<section class="hero"><div class="container"><div><h1>' . h($s['home']['hero_title']) . ' <span>' . h($s['home']['hero_highlight']) . '</span></h1><p>' . h($s['home']['hero_text']) . '</p><a href="shop.html" class="btn">Shop now</a></div></div></section>'
         . '<section><div class="container"><div class="section-head"><h2>Shop by category</h2></div><div class="cats">' . implode('', array_map(fn($c) => '<a class="cat" href="shop.html?cat=' . h(rawurlencode($c['id'])) . '"><span>' . h($c['name']) . '</span></a>', $top)) . '</div></div></section>'

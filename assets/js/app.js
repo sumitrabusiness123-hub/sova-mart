@@ -144,7 +144,7 @@
     const page = document.body.dataset.page;
     const g = S.general, d = S.design;
     const link = (href, label, key) => `<a href="${esc(href)}" class="${page === key ? "active" : ""}">${esc(label)}</a>`;
-    const menuCats = CATEGORIES.filter((c) => !c.parent && c.menu);
+    const menuCats = CATEGORIES.filter((c) => !c.parent && c.menu && c.count > 0);
     const ann = [d.announcement_enabled ? d.announcement : "", ...OFFERS.filter((o) => o.banner).map((o) => o.banner)].filter(Boolean);
     const logo = d.logo ? `<img src="${esc(asset(d.logo))}" alt="${esc(g.store_name)}" class="logo-img">` : `<span class="logo-mark">${esc((g.store_name || "S").slice(0, 1))}</span><span>${esc(g.store_name.split(" ")[0])}<b>${esc(g.store_name.split(" ").slice(1).join(" "))}</b></span>`;
     return `
@@ -188,7 +188,7 @@
         </div>
         <div>
           <h4>Shop</h4>
-          ${CATEGORIES.filter((x) => !x.parent).slice(0, 9).map((x) => `<a href="shop.html?cat=${esc(x.id)}">${esc(x.name)}</a>`).join("")}
+          ${CATEGORIES.filter((x) => !x.parent && x.count > 0).slice(0, 9).map((x) => `<a href="shop.html?cat=${esc(x.id)}">${esc(x.name)}</a>`).join("")}
         </div>
         <div>
           <h4>Help</h4>
@@ -292,7 +292,7 @@
       // Picture-only top slider (admin: Homepage → "Top slider shows only the banner pictures").
       const picHero = h.hero_only_banners ? [1, 2, 3].filter((n) => h["hero_banner_" + n]).map((n) => ({ pic: true, image: h["hero_banner_" + n], link_url: h["hero_banner_" + n + "_link"] || "shop.html" })) : [];
       const promos = BANNERS.filter((b) => b.placement === "promo");
-      const topCats = CATEGORIES.filter((c) => !c.parent);
+      const topCats = CATEGORIES.filter((c) => !c.parent && c.count > 0);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
         hero: () => picHero.length ? slider(picHero, "pic-hero") : (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
@@ -315,8 +315,8 @@
             <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
               <span class="glass-icon"><span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span></span>
               <span>${esc(c.name)}</span><small>${c.count} item${c.count === 1 ? "" : "s"}</small></a>`}`).join("")}</div>`) : "",
-        characters: () => sec("Shop by character", "", `<div class="chars">${CHARACTERS.map(([slug, name, q]) => `
-            <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><span class="char-pic"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"></span><span>${esc(name)}</span></a>`).join("")}</div>`),
+        characters: () => { const l = CHARACTERS.filter(([, , q]) => PRODUCTS.some((p) => [p.name, p.description, p.brand, ...(p.tags || [])].join(" ").toLowerCase().includes(q))); return l.length < 3 ? "" : sec("Shop by character", "", `<div class="chars">${l.map(([slug, name, q]) => `
+            <a class="char" href="shop.html?q=${encodeURIComponent(q)}" title="${esc(name)}"><span class="char-pic"><img src="assets/img/characters/${slug}.jpg" alt="${esc(name)}" loading="lazy" width="210" height="210"></span><span>${esc(name)}</span></a>`).join("")}</div>`); },
         featured: () => { const l = PRODUCTS.filter((p) => p.featured).slice(0, per); return l.length ? sec("Featured", "shop.html", grid(l)) : ""; },
         offers: () => OFFERS.length ? sec("Current offers", "shop.html?offers=1", `<div class="offer-strip">${OFFERS.map((o) => `<a class="offer-card" href="shop.html?offers=1"><b>${esc(o.name)}</b><span>${o.type === "percent" ? `${o.value}% OFF` : `${money(o.value)} OFF`}</span>${o.ends_at ? `<small>Ends ${new Date(o.ends_at.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>` : ""}</a>`).join("")}</div>`) : "",
         bestsellers: () => { const l = PRODUCTS.filter((p) => p.bestseller).slice(0, per); return l.length ? sec("Bestsellers", "shop.html?sort=popular", grid(l)) : ""; },
@@ -327,7 +327,7 @@
       };
       const order = (h.sections || []).slice();
       if (!order.some((x) => x.key === "characters")) { const at = order.findIndex((x) => x.key === "categories"); order.splice(at + 1, 0, { key: "characters", enabled: true }); }
-      $("#home").innerHTML = order.filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
+      $("#home").innerHTML = (picHero.length ? `<h1 class="sr-only">${esc(S.general.site_title || S.general.store_name)}</h1>` : "") + order.filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
       startSlider();
       heroShader();
     },
@@ -346,7 +346,7 @@
       if (catBanner && !wishOnly && !q) $("#shopBanner").innerHTML = `<div class="container"><div class="shop-banner" style="${catBanner.image ? `background:url('${esc(asset(catBanner.image))}') center/cover` : `background:${esc(catBanner.bg_color || "var(--brand)")}`}"><b>${esc(catBanner.title)}</b>${catBanner.subtitle ? `<span>${esc(catBanner.subtitle)}</span>` : ""}${catBanner.button_text ? `<a class="btn btn-small" style="width:auto;background:#fff;color:#111" href="${esc(safeUrl(catBanner.link_url))}">${esc(catBanner.button_text)}</a>` : ""}</div></div>`;
 
       $("#catFilter").innerHTML = `<option value="">All categories</option>` +
-        CATEGORIES.filter((x) => !x.parent).map((p) => `<option value="${esc(p.id)}" ${p.id === cat ? "selected" : ""}>${esc(p.name)}</option>` +
+        CATEGORIES.filter((x) => !x.parent && (x.count > 0 || x.id === cat)).map((p) => `<option value="${esc(p.id)}" ${p.id === cat ? "selected" : ""}>${esc(p.name)}</option>` +
           CATEGORIES.filter((x) => x.parent === p.id).map((x) => `<option value="${esc(x.id)}" ${x.id === cat ? "selected" : ""}>— ${esc(x.name)}</option>`).join("")).join("");
       if (params.get("sort")) $("#sort").value = params.get("sort");
 
