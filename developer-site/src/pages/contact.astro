@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(site.whatsappText)}`;
+---
+<Base title="Contact" description="Start a project with Rupak Mazumdar: message on WhatsApp." current="contact">
+  <section class="cta" style="min-height:80svh;align-content:center;padding-top:140px" aria-labelledby="contact-title">
+    <h1 id="contact-title" class="cta-title" data-reveal style="font-size:clamp(44px,8vw,128px);line-height:.95;letter-spacing:-.045em;max-width:12ch">Tell me about your shop.</h1>
+    <p data-reveal style="max-width:48ch;color:var(--muted);font-size:clamp(17px,1.4vw,20px)">A short WhatsApp message is enough: what you sell, where, and what you want customers to be able to do online. I reply the same day.</p>
+    <a class="btn" href={wa} target="_blank" rel="noopener" data-reveal>Message on WhatsApp <span class="row__arrow" aria-hidden="true">→</span></a>
+  </section>
+</Base>
