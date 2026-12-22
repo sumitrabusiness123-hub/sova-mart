@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, url } from '../../data/site';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { p, next: projects[(i + 1) % projects.length] } }));
+}
+const { p, next } = Astro.props;
+---
+<Base title={p.title} description={p.summary} image={p.cover} current="work">
+  <section class="case-hero" aria-labelledby="case-title">
+    <h1 id="case-title" data-reveal>{p.title}</h1>
+    <p class="case-hero__summary" data-reveal>{p.summary}</p>
+    <dl data-reveal>
+      <div><dt>Year</dt><dd>{p.year}</dd></div>
+      <div><dt>Role</dt><dd>{p.role}</dd></div>
+      <div><dt>Built with</dt><dd>{p.stack}</dd></div>
+      {p.live && <div><dt>Live</dt><dd><a class="inline" href={p.live} target="_blank" rel="noopener">{p.live.replace(/^https:\/\//, '').replace(/\/$/, '')}</a></dd></div>}
+    </dl>
+  </section>
+  <div class="cover" data-reveal><img src={url(p.cover)} alt={p.coverAlt} width="1440" height="900" fetchpriority="high" /></div>
+  {p.sections.map((s) => (
+    <section class="chapter" aria-label={s.heading}>
+      <h2 data-reveal>{s.heading}</h2>
+      <p data-reveal>{s.text}</p>
+      {s.media && (
+        <figure class:list={[{ wide: s.media.wide, tall: s.media.src.includes('mobile') }]} data-reveal>
+          {s.media.kind === 'video'
+            ? <video src={url(s.media.src)} poster={s.media.poster ? url(s.media.poster) : undefined} controls muted playsinline preload="none" aria-label={s.media.alt} width="1920" height="720"></video>
+            : <img src={url(s.media.src)} alt={s.media.alt} loading="lazy" width="1440" height="900" />}
+        </figure>
+      )}
+    </section>
+  ))}
+  <a class="next" href={url(`work/${next.slug}/`)}><span>Next project</span><strong>{next.title}</strong></a>
+</Base>

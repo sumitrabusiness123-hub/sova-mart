@@ -1,0 +1,20 @@
+== chart.js-4.4.1
+The MIT License (MIT)
+
+Copyright (c) 2014-2022 Chart.js Contributors
+== jspdf-2.5.1
+Copyright
+(c) 2010-2021 James Hall, https://github.com/MrRio/jsPDF
+(c) 2015-2021 yWorks GmbH, https://www.yworks.com/
+== jspdf-autotable-3.8.2
+The MIT License (MIT)
+
+Copyright (c) 2014 Simon Bengtsson, https://github.com/simonbengtsson/jspdf-autotable
+== qrcodejs-1.0.0
+The MIT License (MIT)
+---------------------
+Copyright (c) 2012 davidshimjs
+== xlsx-0.18.5
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
