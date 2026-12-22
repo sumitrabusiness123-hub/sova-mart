@@ -83,6 +83,10 @@
     },
   };
 
+  /* Google review link: the admin's link, or a Google Maps search for the shop until one is set. */
+  const reviewUrl = () => (S.social && S.social.google_review) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${S.general.store_name} ${S.contact.city || ""}`.trim())}`;
+  const reviewButton = (label = "Review us on Google") => `<a class="g-review" href="${esc(safeUrl(reviewUrl()))}" target="_blank" rel="noopener"><span class="g-review__stars" aria-hidden="true">★★★★★</span><span>${label}</span></a>`;
+
   /* ---------- theme from admin design settings ---------- */
   // "playful" | "cinematic" | "classic"; older saves only had the cinematic on/off switch.
   const themeOf = (d) => (["playful", "cinematic", "classic"].includes(d.theme) ? d.theme : d.cinematic === false ? "classic" : "cinematic");
@@ -180,6 +184,7 @@
           <a href="index.html" class="logo"><span class="logo-mark">${esc(g.store_name.slice(0, 1))}</span><span>${esc(g.store_name)}</span></a>
           <p>${esc(g.tagline)}. ${esc(S.design.footer_text)}</p>
           ${social.length ? `<div class="social">${social.map(([n, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : ""}
+          ${reviewButton()}
         </div>
         <div>
           <h4>Shop</h4>
@@ -567,7 +572,8 @@
         <p>Total: <b>${money(o.total)}</b> · Payment: <b>${esc(o.payment === "COD" ? "Cash on Delivery" : o.payment)}</b></p>
         ${o.payment === "UPI" ? upiPay(o) : ""}
         <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">💬 Send order on WhatsApp</a></p>
-        <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>`;
+        <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>
+        <div class="review-ask"><p>Happy with Sova Mart? A quick Google review helps other families in Dhupguri find us.</p>${reviewButton("Rate us on Google")}</div>`;
     },
 
     contact() {

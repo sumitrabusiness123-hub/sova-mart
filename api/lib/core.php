@@ -261,7 +261,7 @@ function settings_defaults(): array
             'address' => 'Dhupguri, Jalpaiguri, West Bengal 735210', 'city' => 'Dhupguri, West Bengal',
             'hours' => 'Open every day, 10:00 AM – 9:00 PM', 'whatsapp_button' => true,
         ],
-        'social' => ['instagram' => '', 'facebook' => '', 'youtube' => ''],
+        'social' => ['instagram' => '', 'facebook' => '', 'youtube' => '', 'google_review' => ''],
         'design' => [
             'theme' => 'cinematic', 'cinematic' => true, 'logo' => '', 'favicon' => '', 'brand_color' => '#e8456b', 'accent_color' => '#ffb400', 'ink_color' => '#1f2235',
             'font' => 'Poppins', 'announcement' => '🚚 Free delivery on orders above ₹499 · Cash on Delivery available',

@@ -501,6 +501,7 @@
     const data = fetch("/api/store", { credentials: "same-origin" }).then((r) => r.json()).then((d) => {
       store.products = d.products || [];
       if (d.settings && d.settings.shipping) store.shipping = d.settings.shipping;
+      if (d.settings && d.settings.social && d.settings.social.google_review) $("#rcReview").href = d.settings.social.google_review;
     }).catch(() => {});
     // The giant word must be measured in Archivo itself, so load that face before fitting.
     const fontLoad = document.fonts ? Promise.all([document.fonts.load('italic 900 100px Archivo', 'TOYS'), document.fonts.load('italic 800 20px "Barlow Condensed"')]).catch(() => {}) : null;
