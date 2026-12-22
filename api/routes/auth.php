@@ -1,0 +1,101 @@
+<?php
+/** Admin sign-in, sign-out, profile, password and two-factor authentication. */
+declare(strict_types=1);
+
+function me_payload(array $a): array
+{
+    return ['user' => ['id' => (int) $a['id'], 'name' => $a['name'], 'email' => $a['email'], 'role' => $a['role_name'], 'role_slug' => $a['role_slug'],
+        'totp_enabled' => (bool) $a['totp_enabled'], 'must_change_password' => (bool) $a['must_change_password']],
+        'permissions' => $a['permissions'], 'csrf' => $a['csrf_token'], 'version' => APP_VERSION];
+}
+
+route('POST', '/auth/login', function () {
+    rate_limit('login:' . client_ip(), 30, 900);
+    $in = validate(body(), ['email' => 'email|required', 'password' => 'text|required|max:200', 'code' => 'str|max:10']);
+    assert_not_locked($in['email']);
+    $u = one('SELECT * FROM admin_users WHERE email = ?', [$in['email']]);
+    // Verify against a dummy hash when the user doesn't exist so timing doesn't reveal valid emails.
+    $hash = $u['password_hash'] ?? password_hash(random_bytes(12), PASSWORD_BCRYPT, ['cost' => 12]);
+    if (!password_verify($in['password'], $hash) || !$u) {
+        record_login($in['email'], $u['id'] ?? null, false, $u ? 'wrong_password' : 'unknown_email');
+        $fails = (int) val('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND success = 0 AND created_at > NOW() - INTERVAL 15 MINUTE', [$in['email']]);
+        if ($fails >= 3) notify('security', 'Repeated failed sign-ins', "$fails failed attempts for {$in['email']} from " . client_ip(), '#/audit', 'audit.view', 'fail:' . $in['email'] . ':' . date('YmdH'));
+        throw new HttpError(401, 'Email or password is incorrect.');
+    }
+    if ($u['status'] !== 'active') { record_login($in['email'], (int) $u['id'], false, 'disabled'); throw new HttpError(403, 'This account is disabled.'); }
+    if ($u['totp_enabled']) {
+        if (empty($in['code'])) return ['two_factor_required' => true];
+        if (!totp_verify($u['totp_secret'], $in['code'])) { record_login($in['email'], (int) $u['id'], false, 'wrong_2fa'); throw new HttpError(401, 'The 6-digit code is incorrect.'); }
+    }
+    if (password_needs_rehash($u['password_hash'], defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT)) {
+        update('admin_users', ['password_hash' => hash_password($in['password'])], 'id = ?', [$u['id']]);
+    }
+    record_login($in['email'], (int) $u['id'], true, 'ok');
+    update('admin_users', ['last_login_at' => now(), 'last_login_ip' => client_ip()], 'id = ?', [$u['id']]);
+    start_session($u);
+    $GLOBALS['__admin'] = ['id' => (int) $u['id'], 'name' => $u['name']];
+    audit('auth.login', 'admin', $u['id'], "{$u['name']} signed in");
+    unset($GLOBALS['__admin']);
+    return ['ok' => true];
+});
+
+route('POST', '/auth/logout', function () {
+    $a = load_session();
+    if ($a) audit('auth.logout', 'admin', $a['id'], "{$a['name']} signed out");
+    end_session();
+    return ['ok' => true];
+});
+
+route('GET', '/auth/me', function () {
+    $a = load_session();
+    if (!$a) throw new HttpError(401, 'Please sign in.');
+    if (can('system.manage')) maybe_auto_backup();
+    return me_payload($a);
+});
+
+route('POST', '/auth/password', function () {
+    $a = require_perm('self');
+    $in = validate(body(), ['current' => 'text|required|max:200', 'password' => 'text|required|max:200']);
+    $u = one('SELECT password_hash FROM admin_users WHERE id = ?', [$a['id']]);
+    if (!password_verify($in['current'], $u['password_hash'])) throw new HttpError(422, 'Current password is incorrect.', ['errors' => ['current' => 'Incorrect']]);
+    check_password_strength($in['password']);
+    update('admin_users', ['password_hash' => hash_password($in['password']), 'must_change_password' => 0], 'id = ?', [$a['id']]);
+    q('DELETE FROM admin_sessions WHERE admin_id = ? AND id <> ?', [$a['id'], $a['sid']]);
+    audit('auth.password_change', 'admin', $a['id'], "{$a['name']} changed their password");
+    return ['ok' => true];
+});
+
+route('PUT', '/auth/profile', function () {
+    $a = require_perm('self');
+    $in = validate(body(), ['name' => 'str|required|max:120']);
+    update('admin_users', ['name' => $in['name']], 'id = ?', [$a['id']]);
+    return ['ok' => true];
+});
+
+route('POST', '/auth/2fa/setup', function () {
+    $a = require_perm('self');
+    $secret = base32_encode(random_bytes(20));
+    update('admin_users', ['totp_secret' => $secret, 'totp_enabled' => 0], 'id = ?', [$a['id']]);
+    $issuer = rawurlencode('Sova Mart Admin');
+    return ['secret' => $secret, 'otpauth' => "otpauth://totp/$issuer:" . rawurlencode($a['email']) . "?secret=$secret&issuer=$issuer&digits=6&period=30"];
+});
+
+route('POST', '/auth/2fa/enable', function () {
+    $a = require_perm('self');
+    $in = validate(body(), ['code' => 'str|required|max:10']);
+    $u = one('SELECT totp_secret FROM admin_users WHERE id = ?', [$a['id']]);
+    if (!$u['totp_secret'] || !totp_verify($u['totp_secret'], $in['code'])) throw new HttpError(422, 'The code is incorrect. Check the time on your phone and try again.');
+    update('admin_users', ['totp_enabled' => 1], 'id = ?', [$a['id']]);
+    audit('auth.2fa_enable', 'admin', $a['id'], "{$a['name']} turned on two-factor sign-in");
+    return ['ok' => true];
+});
+
+route('POST', '/auth/2fa/disable', function () {
+    $a = require_perm('self');
+    $in = validate(body(), ['password' => 'text|required|max:200']);
+    $u = one('SELECT password_hash FROM admin_users WHERE id = ?', [$a['id']]);
+    if (!password_verify($in['password'], $u['password_hash'])) throw new HttpError(422, 'Password is incorrect.');
+    update('admin_users', ['totp_enabled' => 0, 'totp_secret' => null], 'id = ?', [$a['id']]);
+    audit('auth.2fa_disable', 'admin', $a['id'], "{$a['name']} turned off two-factor sign-in");
+    return ['ok' => true];
+});

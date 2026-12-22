@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, intro, process, projects, url } from '../data/site';
+const wa = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(site.whatsappText)}`;
+---
+<Base current="work">
+  <section class="hero" aria-labelledby="hero-title">
+    <p class="hero__kicker" data-reveal>Developer and designer in Dhupguri. I give real businesses their form online.</p>
+    <div class="form" aria-hidden="true">
+      {site.forms.map((w, i) => (
+        <span class="form__word" data-form-word lang={i === 0 ? 'bn' : 'en'}>
+          <span class="form__outline">{w}</span>
+          <span class="form__fill">{w}</span>
+          <span class="form__line"></span>
+        </span>
+      ))}
+    </div>
+    <div class="hero__meta">
+      <h1 id="hero-title">Rupak Mazumdar</h1>
+      <span>Now: <strong>Sova Mart</strong>, a toy and gift store, online since 2026</span>
+    </div>
+  </section>
+
+  <section class="statement" aria-label="What the name means">
+    <p class="statement__lead" data-reveal><span class="bn" lang="bn">রূপক</span> means metaphor in Bengali: the shape an idea takes so other people can hold it.</p>
+    <p class="statement__body" data-reveal>{intro.body}</p>
+  </section>
+
+  <section class="work" aria-labelledby="work-title">
+    <div class="work__head"><h2 id="work-title">Selected work, 2026</h2></div>
+    <ul class="work__list">
+      {projects.map((p) => (
+        <li class="row" data-reveal>
+          <a href={url(`work/${p.slug}/`)} data-row data-cover={url(p.cover)}>
+            <span class="row__title"><span class="o">{p.title}</span><span class="f" aria-hidden="true">{p.title}</span></span>
+            <span class="row__meta">{p.role}<br />{p.year} <span class="row__arrow" aria-hidden="true">↗</span></span>
+            <span class="row__short">{p.short}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="preview" data-preview aria-hidden="true"><img src={url(projects[0].cover)} alt="" /></div>
+  </section>
+
+  <section class="process" aria-labelledby="process-title">
+    <h2 id="process-title" data-reveal>From the shop counter to the screen</h2>
+    <ol>
+      {process.map((s) => (
+        <li data-reveal><h3>{s.title}</h3><p>{s.text}</p></li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <h2 id="cta-title" data-reveal>Your shop, given its form online.</h2>
+    <a class="btn" href={wa} target="_blank" rel="noopener" data-reveal>Talk on WhatsApp <span class="row__arrow" aria-hidden="true">→</span></a>
+  </section>
+</Base>
