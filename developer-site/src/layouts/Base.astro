@@ -1,0 +1,71 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { site, url } from '../data/site';
+import '../styles/site.css';
+
+interface Props { title?: string; description?: string; image?: string; current?: string }
+const { title, description = site.description, image = 'media/store-home.jpg', current = '' } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role.toLowerCase()} in Dhupguri`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(url(image), Astro.site).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  jobTitle: site.role,
+  url: site.url,
+  homeLocation: { '@type': 'Place', name: site.place },
+  worksFor: { '@type': 'Organization', name: 'Sova Mart', url: 'https://www.sovamart.in/' },
+};
+const nav = [
+  { href: url(''), label: 'Work', key: 'work' },
+  { href: url('about/'), label: 'About', key: 'about' },
+  { href: url('contact/'), label: 'Contact', key: 'contact' },
+];
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0d1410" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={url('sitemap-index.xml')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div id="curtain" transition:persist="curtain" aria-hidden="true"></div>
+    <header class="frame" data-frame>
+      <a class="brand" href={url('')}><b>Rupak</b> Mazumdar</a>
+      <nav aria-label="Main">
+        {nav.map((n) => <a class="navlink" href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>)}
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="foot">
+      <span>© 2026 {site.name}, {site.place}</span>
+      <span><a href="https://www.sovamart.in/">Sova Mart</a> · <a href={url('about/')}>About</a> · <a href={url('contact/')}>Contact</a></span>
+    </footer>
+    <script>
+      import { start } from '../scripts/motion';
+      start();
+    </script>
+  </body>
+</html>
