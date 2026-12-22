@@ -1,2 +1,13 @@
+# Secrets and runtime data
+api/config.php
+storage/*
+!storage/.htaccess
+!storage/.gitkeep
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+sovamart-update.zip
+
+# token-reducer local search index
 .cache/
 __pycache__/

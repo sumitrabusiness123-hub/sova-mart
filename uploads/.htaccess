@@ -1,0 +1,10 @@
+# Uploaded media: serve files only, never execute scripts.
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .shtml
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+<FilesMatch "\.(php|phtml|php\d|phar|pl|py|cgi|sh|shtml|htaccess)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(jpe?g|png|webp|gif|mp4|webm)$">
+  Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
