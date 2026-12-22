@@ -43,7 +43,7 @@ function active_offers(): array
 /** Best active offer for a product and the resulting customer price. */
 function effective_price(array $p): array
 {
-    $base = (float) $p['selling_price'];
+    $base = (float) $p['selling_price']; // 0 = no price yet: shown as "Price on request", can't be ordered
     $best = null; $bestPrice = $base;
     foreach (active_offers() as $o) {
         $applies = $o['scope'] === 'all'
@@ -132,6 +132,7 @@ function price_cart(array $items, ?string $coupon): array
         $p = $byId[$id] ?? null;
         if (!$p || !is_live($p)) throw new HttpError(409, 'An item in your cart is no longer available. Please review your cart.', ['unavailable' => $id]);
         if ((int) $p['stock'] < $qty) throw new HttpError(409, "Only {$p['stock']} of “{$p['name']}” left in stock.", ['unavailable' => $id]);
+        if ((float) $p['selling_price'] <= 0) throw new HttpError(409, "Please ask us for the price of “{$p['name']}” on WhatsApp. It can't be ordered online yet.", ['unavailable' => $id]);
         $ep = effective_price($p);
         $line = money_round($ep['price'] * $qty);
         $subtotal += $line;

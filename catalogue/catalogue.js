@@ -14,6 +14,9 @@
   let S, PRODUCTS = [], GROUPS = [], byId = new Map(), backStack = 0;
   const money = (n) => (S.general.currency || "₹") + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
+  // No selling price yet: ask on WhatsApp instead of adding to the list (same rule as assets/js/app.js).
+  const onRequest = (p) => !(p.regular_price > 0);
+
   /* ---------- catalogues ---------- */
   function buildGroups(cats) {
     const price = [
@@ -23,7 +26,7 @@
       ["toys-above-1000", "Above ₹1000", (p) => p.price > 1000],
       ["new", "New arrivals", (p) => p.new],
     ];
-    const list = price.map(([id, title, fn]) => ({ id, title, items: PRODUCTS.filter(fn) }));
+    const list = price.map(([id, title, fn]) => ({ id, title, items: PRODUCTS.filter((p) => (id === "new" || !onRequest(p)) && fn(p)) }));
     const add = (c) => list.push({ id: c.id, title: c.name, emoji: c.emoji, image: c.image, items: PRODUCTS.filter((p) => p.category === c.id || p.subcategory === c.id) });
     cats.filter((c) => !c.parent).forEach((c) => {
       add(c);
@@ -43,7 +46,7 @@
 
   /* ---------- list (the shop's cart) ---------- */
   const read = () => { try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch (e) { return []; } };
-  const lines = () => read().filter((i) => byId.has(i.id));
+  const lines = () => read().filter((i) => byId.has(i.id) && !onRequest(byId.get(i.id)));
   const qtyOf = (id) => (lines().find((i) => i.id === id) || { qty: 0 }).qty;
   function setQty(id, qty) {
     const p = byId.get(id), rows = lines(), row = rows.find((i) => i.id === id);
@@ -54,8 +57,10 @@
   }
   const total = () => lines().reduce((n, i) => n + byId.get(i.id).price * i.qty, 0);
 
+  const waAsk = (p, text) => `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, ${text}\n${location.origin}${link({ p: p.id })}`)}`;
   const action = (p) => {
     const n = qtyOf(p.id), name = esc(p.name);
+    if (onRequest(p)) return `<a class="btn wa" href="${waAsk(p, `what is the price of "${p.name}" (${p.sku})?`)}" target="_blank" rel="noopener" aria-label="Ask price of ${name} on WhatsApp">Ask price</a>`;
     if (p.stock <= 0) return `<button class="btn" disabled>Out of stock</button>`;
     if (!n) return `<button class="btn" data-qty="1" aria-label="Add ${name} to list">Add to list</button>`;
     return `<div class="step"><button data-qty="${n - 1}" aria-label="One less ${name}">−</button><b>${n}</b><button data-qty="${n + 1}" ${n >= p.stock ? "disabled" : ""} aria-label="One more ${name}">+</button></div>`;
@@ -64,7 +69,7 @@
     document.querySelectorAll("[data-act]").forEach((el) => {
       const had = el.contains(document.activeElement);
       el.innerHTML = action(byId.get(el.dataset.act));
-      if (had) (el.querySelector("button:last-child:not(:disabled)") || el.querySelector("button")).focus();
+      if (had) (el.querySelector("button:last-child:not(:disabled)") || el.querySelector("button, a")).focus();
     });
     const n = lines().reduce((t, i) => t + i.qty, 0);
     $("#listBar").hidden = !n;
@@ -74,7 +79,7 @@
 
   /* ---------- views ---------- */
   const picture = (src, emoji, eager) => `<div class="pic">${src ? `<img src="${esc(url(src))}" alt="" ${eager ? "" : 'loading="lazy"'} decoding="async">` : `<span aria-hidden="true">${esc(emoji || "🎁")}</span>`}</div>`;
-  const priceHtml = (p) => `<p class="price">${money(p.price)}${p.mrp > p.price ? `<s>${money(p.mrp)}</s>` : ""}</p>`;
+  const priceHtml = (p) => onRequest(p) ? `<p class="price ask">Price on request</p>` : `<p class="price">${money(p.price)}${p.mrp > p.price ? `<s>${money(p.mrp)}</s>` : ""}</p>`;
   const state = () => new URLSearchParams(location.search);
   const link = (o) => { const u = new URLSearchParams(o); return "/catalogue/" + (String(u) ? "?" + u : ""); };
 
@@ -106,7 +111,7 @@
       const wa = `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${store}, do you have ${q} items?`)}`;
       $("#view").innerHTML = !items
         ? `<div class="grid">${GROUPS.map((g, i) => `<a class="tile" href="${esc(link({ c: g.id }))}" data-nav>${picture(g.cover, g.emoji, i < 6)}<div class="group"><b>${esc(g.title)}</b><span>${plural(g.items.length, "item")}</span></div></a>`).join("")}</div>`
-        : items.length ? `<div class="grid">${[...items].sort((a, b) => (b.stock > 0) - (a.stock > 0)).map(card).join("")}</div>`
+        : items.length ? `<div class="grid">${[...items].sort((a, b) => (b.stock > 0 || onRequest(b)) - (a.stock > 0 || onRequest(a))).map(card).join("")}</div>`
         : `<div class="status">No products match “${esc(q)}”. The shop may still have it.<br><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Ask on WhatsApp</a></div>`;
     }
     const p = byId.get(s.get("p")), dlg = $("#product");
@@ -121,10 +126,10 @@
 
   function drawProduct(p) {
     const shots = p.images.length ? p.images.map((i, n) => `<img src="${esc(url(i.src))}" alt="${esc(p.name)}${n ? `, photo ${n + 1}` : ""}">`).join("") : `<div class="emoji" aria-hidden="true">${esc(p.emoji || "🎁")}</div>`;
-    const ask = `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, I have a question about "${p.name}" (${p.sku}).\n${location.origin}${link({ p: p.id })}`)}`;
+    const ask = waAsk(p, `I have a question about "${p.name}" (${p.sku}).`);
     $("#product").innerHTML = `<button class="x" data-close aria-label="Close">×</button><div class="shots" ${p.images.length > 1 ? 'tabindex="0"' : ""}>${shots}</div><div class="in"><h2>${esc(p.name)}</h2>${priceHtml(p)}
       <p class="muted">${esc([p.sku, p.age, p.images.length > 1 && `${p.images.length} photos, swipe to see`].filter(Boolean).join(" · "))}</p><p class="desc">${esc(p.description)}</p>
-      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two"><a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a><button class="btn line" data-share>Share</button></div></div></div>`;
+      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two">${onRequest(p) ? "" : `<a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn line" data-share>Share</button></div></div></div>`;
   }
   function closeProduct() {
     if (!state().get("p")) return;

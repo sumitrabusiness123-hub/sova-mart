@@ -72,6 +72,15 @@ function set_head(string $html, array $meta): string
     return $html;
 }
 
+/** No selling price yet: shown as "Price on request", without an offer in the structured data. */
+function on_request(array $p): bool { return !($p['regular_price'] > 0); }
+
+function price_html(array $p): string
+{
+    if (on_request($p)) return '<div class="price"><b>Price on request</b></div>';
+    return '<div class="price"><b>' . money_txt($p['price']) . '</b>' . (!empty($p['mrp']) ? '<s>' . money_txt($p['mrp']) . '</s>' : '') . '</div>';
+}
+
 function product_link(array $p): string { return 'product.html?id=' . rawurlencode($p['id']); }
 
 function product_card_html(array $p): string
@@ -79,8 +88,7 @@ function product_card_html(array $p): string
     $img = $p['images'][0]['thumb'] ?? null;
     return '<article class="card"><a href="' . h(product_link($p)) . '" class="card-link">'
         . ($img ? '<div class="pvisual"><img src="' . h($img) . '" alt="' . h($p['name']) . '" loading="lazy"></div>' : '<div class="pvisual"><span aria-hidden="true">' . h($p['emoji'] ?: '🎁') . '</span></div>')
-        . '<h3>' . h($p['name']) . '</h3></a><div class="price"><b>' . money_txt($p['price']) . '</b>'
-        . (!empty($p['mrp']) ? '<s>' . money_txt($p['mrp']) . '</s>' : '') . '</div></article>';
+        . '<h3>' . h($p['name']) . '</h3></a>' . price_html($p) . '</article>';
 }
 
 function render_page(string $page, string $html, array $d): string
@@ -108,7 +116,7 @@ function render_page(string $page, string $html, array $d): string
         $images = array_values(array_filter(array_map(fn($i) => abs_url($base, $i['src']), $p['images'] ?? [])));
         $img = abs_url($base, $p['seo']['image'] ?? null) ?: ($images[0] ?? $defaultImg);
         $title = $p['seo']['title'] ?: "{$p['name']} — Buy Online | $store, Dhupguri";
-        $desc = $p['seo']['description'] ?: mb_substr(trim("{$p['name']} for " . money_txt($p['price']) . " at $store, {$s['contact']['city']}. " . preg_replace('/\s+/', ' ', (string) $p['description']) . ' Cash on Delivery & UPI.'), 0, 300);
+        $desc = $p['seo']['description'] ?: mb_substr(trim("{$p['name']}" . (on_request($p) ? '' : ' for ' . money_txt($p['price'])) . " at $store, {$s['contact']['city']}. " . preg_replace('/\s+/', ' ', (string) $p['description']) . ' Cash on Delivery & UPI.'), 0, 300);
         $crumbs = [['Home', $base]]; if ($cat) $crumbs[] = [$cat['name'], $base . 'shop.html?cat=' . rawurlencode($cat['id'])]; if ($sub) $crumbs[] = [$sub['name'], $base . 'shop.html?cat=' . rawurlencode($sub['id'])]; $crumbs[] = [$p['name'], $url];
         $productLd = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['name'], 'sku' => $p['sku'], 'description' => $p['description'] ?: $desc,
             'image' => $images ?: [$img], 'brand' => ['@type' => 'Brand', 'name' => $p['brand'] ?: $store], 'category' => $cat['name'] ?? null,
@@ -119,13 +127,14 @@ function render_page(string $page, string $html, array $d): string
                 'shippingDetails' => ['@type' => 'OfferShippingDetails', 'shippingDestination' => ['@type' => 'DefinedRegion', 'addressCountry' => 'IN'],
                     'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => (float) $p['price'] >= (float) $s['shipping']['free_above'] ? 0 : (float) $s['shipping']['fee'], 'currency' => 'INR']],
                 'hasMerchantReturnPolicy' => ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'IN', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow', 'merchantReturnDays' => 7]]];
+        if (on_request($p)) unset($productLd['offers']);
         $html = set_head($html, ['title' => $title, 'description' => $desc, 'canonical' => $url, 'image' => $img, 'og_type' => 'product', 'robots' => $robotsAll,
             'google' => $google, 'keywords' => $p['seo']['keywords'] ?: implode(', ', $p['tags'] ?? []),
             'jsonld' => [$productLd, breadcrumbs_ld($crumbs)]]);
         $body = '<nav class="crumbs">' . implode(' › ', array_map(fn($c) => '<a href="' . h($c[1]) . '">' . h($c[0]) . '</a>', array_slice($crumbs, 0, -1))) . ' › <span>' . h($p['name']) . '</span></nav>'
             . '<div class="product-layout"><div class="gallery">' . ($images ? '<div class="pvisual large"><img src="' . h($p['images'][0]['src']) . '" alt="' . h($p['name']) . '"></div>' : '<div class="pvisual large"><span aria-hidden="true">' . h($p['emoji'] ?: '🎁') . '</span></div>') . '</div>'
-            . '<div class="product-info"><h1>' . h($p['name']) . '</h1><div class="price"><b>' . money_txt($p['price']) . '</b>' . (!empty($p['mrp']) ? '<s>' . money_txt($p['mrp']) . '</s>' : '') . '</div>'
-            . '<p class="muted">Inclusive of all taxes · ' . ($p['stock'] > 0 ? 'In stock' : 'Out of stock') . '</p><div class="desc">' . nl2br(h($p['description'])) . '</div>'
+            . '<div class="product-info"><h1>' . h($p['name']) . '</h1>' . price_html($p)
+            . '<p class="muted">' . (on_request($p) ? 'Ask us on WhatsApp for price and stock' : 'Inclusive of all taxes · ' . ($p['stock'] > 0 ? 'In stock' : 'Out of stock')) . '</p><div class="desc">' . nl2br(h($p['description'])) . '</div>'
             . '<ul class="facts">' . ($cat ? '<li><b>Category:</b> ' . h($cat['name']) . ($sub ? ' › ' . h($sub['name']) : '') . '</li>' : '') . ($p['age'] ? '<li><b>Suitable for:</b> ' . h($p['age']) . '</li>' : '') . '<li><b>SKU:</b> ' . h($p['sku']) . '</li></ul></div></div>';
         return str_replace('<div id="product"></div>', '<div id="product">' . $body . '</div>', $html);
     }
