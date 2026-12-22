@@ -29,6 +29,7 @@ The public website and the **Sova Mart Control Centre** (admin dashboard at `/ad
 ```
 index.html, shop.html, product.html, …   Public website (reads /api/store)
 assets/                                   Website CSS, JS and images
+catalogue/                                Visual catalogue by price and type (reads /api/store, shares the cart)
 admin/                                    Admin dashboard (single-page app)
 api/index.php                             API entry point (all /api/* requests)
 api/lib/                                  Core, auth & security, business logic, media, backups, installer

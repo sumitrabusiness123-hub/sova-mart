@@ -104,7 +104,7 @@ route('GET', '/sitemap.xml', function () {
     $urls = [[$base, '1.0', 'daily', null], [$base . 'shop.html', '0.9', 'daily', null]];
     if ($seo['sitemap_categories']) foreach (all("SELECT c.slug, c.updated_at FROM categories c WHERE c.is_active = 1 AND EXISTS (SELECT 1 FROM products p WHERE (p.category_id = c.id OR p.subcategory_id = c.id) AND p.status = 'published' AND (p.publish_at IS NULL OR p.publish_at <= NOW()))") as $c) $urls[] = [$base . 'shop.html?cat=' . $c['slug'], '0.8', 'weekly', $c['updated_at']];
     if ($seo['sitemap_products']) foreach (all("SELECT slug, updated_at FROM products WHERE status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())") as $p) $urls[] = [$base . 'product.html?id=' . rawurlencode($p['slug']), '0.7', 'weekly', $p['updated_at']];
-    foreach (['about.html' => '0.5', 'contact.html' => '0.5', 'policies.html' => '0.3'] as $u => $pr) $urls[] = [$base . $u, $pr, 'monthly', null];
+    foreach (['catalogue/' => '0.8', 'about.html' => '0.5', 'contact.html' => '0.5', 'policies.html' => '0.3'] as $u => $pr) $urls[] = [$base . $u, $pr, 'monthly', null];
     // Product photos are listed too, so they can appear in Google Images.
     $imgs = [];
     foreach (all("SELECT p.slug, p.name, i.path FROM product_images i JOIN products p ON p.id = i.product_id WHERE p.status = 'published' ORDER BY i.is_primary DESC, i.sort_order") as $r) {
