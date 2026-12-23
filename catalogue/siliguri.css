@@ -140,3 +140,46 @@
   .foot { grid-template-columns: 1fr 1fr; }
   .foot > :first-child { grid-column: 1 / -1; }
 }
+
+/* About, Contact and Policies (api/lib/siliguri_page.php) */
+.premium .bar:has(.mark) { padding: 16px 0; }
+.mark { flex: none; display: block; }
+.mark img { width: 56px; height: 56px; object-fit: contain; display: block; }
+#top + .chips { margin-top: 18px; }
+.info { font-size: 16px; line-height: 1.65; }
+.info .prose { max-width: 760px; margin: 0 auto; }
+.info .prose > p, .info li { max-width: 68ch; }
+.info h2 { font-size: clamp(23px, 2.6vw, 28px); margin: 36px 0 10px; scroll-margin-top: 16px; }
+.info .prose > h2:first-child { margin-top: 12px; }
+.info ul { margin: 0; padding-left: 20px; }
+.info li { margin-bottom: 8px; }
+.info li::marker { color: var(--gold); }
+.info :is(.prose p, .info-list p) a:not(.btn) { color: var(--gold); font-weight: 600; text-underline-offset: 4px; }
+.info svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.info .btn svg { stroke: currentColor; }
+.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0; }
+.values > div, .info .form-card, .developer { background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; }
+.values svg { width: 28px; height: 28px; }
+.info h3 { font-size: 20px; margin: 8px 0 4px; }
+.values p { margin: 0; font-size: 15px; color: var(--soft); }
+.developer { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; align-items: center; margin-top: 36px; }
+.developer img { width: 100%; height: auto; display: block; border-radius: 10px; }
+.developer small { color: var(--gold); font-weight: 600; font-size: 14px; }
+.developer h2 { margin: 2px 0 8px; }
+.developer p { margin: 0 0 12px; font-size: 15px; }
+.developer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.developer-tags span { border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; font-size: 14px; }
+.contact-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; max-width: 1040px; margin: 0 auto; align-items: start; }
+.info-list { display: flex; flex-direction: column; }
+.info-list p { display: flex; align-items: center; gap: 12px; margin: 0; min-height: 44px; padding: 6px 0; }
+.info-list p a { display: inline-flex; align-items: center; min-height: 44px; }
+.info-list .reach { order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.info .form-card { display: grid; gap: 14px; }
+.form-card h3 { margin: 0; font-size: 22px; }
+.form-card label { display: grid; gap: 6px; font-weight: 500; font-size: 15px; }
+.form-card :is(input, textarea) { width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid #8f8983; border-radius: 10px; background: #fff; color: var(--ink); font: 400 16px/1.5 Poppins, sans-serif; resize: vertical; }
+.form-card .btn { min-height: 48px; background: var(--wa); }
+@media (max-width: 699px) {
+  .values, .developer, .contact-grid { grid-template-columns: 1fr; }
+  .contact-grid { gap: 28px; }
+}
