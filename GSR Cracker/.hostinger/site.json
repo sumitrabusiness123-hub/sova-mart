@@ -1,0 +1,7 @@
+{
+  "domain": "gsrfireworks.in",
+  "username": "u579399784",
+  "type": "php",
+  "database": "u579399784_gsrfireworks",
+  "note": "PHP + MySQL app. Config is in public_html/app/.env on the server (not in Git). Update files individually; never deploy an archive over public_html (it would wipe uploads/ and app/.env)."
+}
