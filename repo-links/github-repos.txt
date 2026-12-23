@@ -1,0 +1,21 @@
+GitHub Repositories & Resources
+===============================
+
+01. Shaders - Premium Website Animations
+    https://github.com/paper-design/shaders
+
+02. Apify MCP - Find Freelance Clients
+    https://github.com/apify/apify-mcp-server
+    Apify MCP Server: https://mcp.apify.com
+
+03. Agent Skills - Professional Website Development
+    https://github.com/addyosmani/agent-skills
+
+04. Humanizer - Improve AI-Generated Content
+    https://github.com/blader/humanizer
+
+05. HyperFrames - AI Video Creation & Motion Graphics
+    https://github.com/heygen-com/hyperframes
+
+06. Playwright CLI - Automated Website Testing
+    https://github.com/microsoft/playwright-cli
