@@ -875,7 +875,56 @@
     floatAside();
     visit();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+
+  /* ---------- WebMCP: tools for AI agents working in the visitor's browser ---------- */
+  function webmcp(ready) {
+    const brief = (p) => ({ id: p.id, name: p.name, price_inr: onRequest(p) ? null : p.price, in_stock: p.stock > 0, category: (catById(p.category) || {}).name || null,
+      url: new URL("product.html?id=" + encodeURIComponent(p.id), document.baseURI).href });
+    const find = (id) => { const p = byId(id); if (!p) throw new Error("Product not found. Use search_products to find its id."); return p; };
+    const id = { type: "string", description: "Product id from search_products" };
+    const tools = [
+      { name: "search_products", description: "Search Sova Mart's toys, gifts, stationery and party supplies. Returns names, prices in INR, stock and links.",
+        inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to look for, e.g. rc car" }, max_price: { type: "number", description: "Highest price in INR" } }, required: ["query"] },
+        annotations: { readOnlyHint: true },
+        run({ query, max_price }) {
+          const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+          const hits = PRODUCTS.filter((p) => {
+            const text = [p.name, p.description, p.brand, ...(p.tags || []), (catById(p.category) || {}).name, (catById(p.subcategory) || {}).name].join(" ").toLowerCase();
+            return words.every((w) => text.includes(w)) && (max_price == null || (!onRequest(p) && p.price <= max_price));
+          });
+          return { total: hits.length, products: hits.slice(0, 20).map(brief) };
+        } },
+      { name: "get_product", description: "Get one product's price, stock, description and suitable age.",
+        inputSchema: { type: "object", properties: { id }, required: ["id"] }, annotations: { readOnlyHint: true },
+        run(a) { const p = find(a.id); return { ...brief(p), sku: p.sku, description: p.description, age: p.age }; } },
+      { name: "add_to_cart", description: "Add a product to the visitor's cart on this site. Does not place an order; the visitor checks out themselves.",
+        inputSchema: { type: "object", properties: { id, quantity: { type: "integer", minimum: 1, maximum: 99, description: "How many to add (default 1)" } }, required: ["id"] },
+        annotations: { readOnlyHint: false },
+        run({ id: pid, quantity = 1 }) {
+          const p = find(pid);
+          if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw new Error("Quantity must be a whole number from 1 to 99.");
+          if (onRequest(p)) throw new Error("This product's price is on request. Ask the shop on WhatsApp.");
+          if (p.stock <= 0) throw new Error("This product is sold out.");
+          Cart.add(p.id, quantity);
+          return { id: p.id, quantity_in_cart: Cart.items().find((i) => i.id === p.id).qty, cart_url: new URL("cart.html", document.baseURI).href };
+        } },
+    ];
+    // The API is moving from navigator to document; in browsers with both, they can be the same object.
+    for (const ctx of new Set([document.modelContext, navigator.modelContext])) {
+      if (!ctx || !ctx.registerTool) continue;
+      for (const { run, ...tool } of tools) {
+        const execute = async (args) => {
+          await ready;
+          if (!S) throw new Error("The store is not available right now.");
+          return { content: [{ type: "text", text: JSON.stringify(run(args || {})) }] };
+        };
+        try { Promise.resolve(ctx.registerTool({ ...tool, execute })).catch(() => {}); } catch (e) { /* not supported in this browser */ }
+      }
+    }
+  }
+
+  const start = () => webmcp(boot());
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
   window.addEventListener("error", (e) => {
     if (!e.message || /Script error/.test(e.message)) return;
