@@ -11,6 +11,9 @@
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const BACK = icon("M20 12H5M11 5l-7 7 7 7"), SHARE = icon("M12 15V3M7 8l5-5 5 5M5 13v7h14v-7");
 
+  const CHAT = icon("M4 20l1.2-4A8.5 8.5 0 1 1 8.5 19z"), CALL = icon("M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z");
+  const PREMIUM = document.documentElement.classList.contains("premium"); // Siliguri Toys look: see siliguri.css and api/page.php
+
   let S, PRODUCTS = [], GROUPS = [], byId = new Map(), backStack = 0;
   const money = (n) => (S.general.currency || "₹") + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -60,7 +63,7 @@
   const waAsk = (p, text) => `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, ${text}\n${location.origin}${link({ p: p.id })}`)}`;
   const action = (p) => {
     const n = qtyOf(p.id), name = esc(p.name);
-    if (onRequest(p)) return `<a class="btn wa" href="${waAsk(p, `what is the price of "${p.name}" (${p.sku})?`)}" target="_blank" rel="noopener" aria-label="Ask price of ${name} on WhatsApp">Ask price</a>`;
+    if (onRequest(p)) return `<a class="btn wa" href="${waAsk(p, `what is the price of "${p.name}" (${p.sku})?`)}" target="_blank" rel="noopener" aria-label="Ask price of ${name} on WhatsApp">${PREMIUM ? CHAT : ""}Ask price</a>`;
     if (p.stock <= 0) return `<button class="btn" disabled>Out of stock</button>`;
     if (!n) return `<button class="btn" data-qty="1" aria-label="Add ${name} to list">Add to list</button>`;
     return `<div class="step"><button data-qty="${n - 1}" aria-label="One less ${name}">−</button><b>${n}</b><button data-qty="${n + 1}" ${n >= p.stock ? "disabled" : ""} aria-label="One more ${name}">+</button></div>`;
@@ -89,6 +92,29 @@
     return `<article class="tile">${picture(img && (img.thumb || img.src), p.emoji, i < 6)}<div class="item"><a href="${esc(link({ ...here, p: p.id }))}" data-nav>${esc(p.name)}</a>${priceHtml(p)}<div class="act" data-act="${esc(p.id)}">${action(p)}</div></div></article>`;
   }
 
+  /* ---------- Siliguri Toys look ---------- */
+  const groupTile = (g, i) => `<a class="tile" href="${esc(link({ c: g.id }))}" data-nav>${picture(g.cover, g.emoji, i < 6)}<div class="group"><b>${esc(g.title)}</b><span>${plural(g.items.length, "item")}</span></div></a>`;
+  const tel = () => `tel:${esc(S.contact.phone.replace(/[^\d+]/g, ""))}`;
+  const hero = () => `<div class="hero"><img src="${esc(url(S.design.logo || S.design.favicon))}" alt="" width="116" height="116"><div><h1>${esc(S.general.store_name)}</h1><p>${esc(S.general.tagline)}</p></div>
+    <div class="reach"><a class="btn" href="https://wa.me/${esc(S.contact.whatsapp)}" target="_blank" rel="noopener">${CHAT}WhatsApp</a><a class="btn ghost" href="${tel()}">${CALL}Call us</a></div></div>`;
+  const premiumHome = () => {
+    const fresh = GROUPS.find((g) => g.id === "new"), rest = GROUPS.filter((g) => g !== fresh);
+    return (fresh ? `<section><div class="head"><h2>${esc(fresh.title)}</h2><a href="${link({ c: "new" })}" data-nav>See all ${fresh.items.length}</a></div><div class="strip">${fresh.items.slice(0, 12).map(card).join("")}</div></section>` : "")
+      + `<section><div class="head"><h2>Shop by category</h2></div><div class="grid">${rest.map(groupTile).join("")}</div></section>`;
+  };
+  const chips = (c) => `<nav class="chips" aria-label="Categories">${GROUPS.map((g) => `<a href="${esc(link({ c: g.id }))}" data-nav ${g.id === c ? 'aria-current="page"' : ""}>${esc(g.title)}</a>`).join("")}</nav>`;
+  function related(p) {
+    const same = PRODUCTS.filter((x) => (p.subcategory ? x.subcategory === p.subcategory : x.category === p.category)), at = same.indexOf(p);
+    const list = [...same.slice(at + 1), ...same.slice(0, at)].slice(0, 8), here = Object.fromEntries(state());
+    return list.length ? `<div class="more"><h3>You may also like</h3><div class="strip">${list.map((x) => `<a href="${esc(link({ ...here, p: x.id }))}" data-nav>${picture(x.images[0] && (x.images[0].thumb || x.images[0].src), x.emoji)}${esc(x.name)}</a>`).join("")}</div></div>` : "";
+  }
+  const thumbs = (p) => p.images.length > 1 ? `<div class="thumbs">${p.images.map((m, n) => `<button type="button" data-shot="${n}" aria-label="Photo ${n + 1} of ${p.images.length}" ${n ? "" : 'aria-current="true"'}><img src="${esc(url(m.thumb || m.src))}" alt=""></button>`).join("")}</div>` : "";
+  document.addEventListener("scroll", (e) => {
+    if (!PREMIUM || !e.target.classList || !e.target.classList.contains("shots")) return;
+    const n = Math.round(e.target.scrollLeft / e.target.clientWidth);
+    document.querySelectorAll("#product [data-shot]").forEach((b, i) => (i === n ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+  }, true);
+
   let drawn = null, listTitle = "";
   function render() {
     const s = state(), c = s.get("c"), q = (s.get("q") || "").trim(), key = `${c || ""}|${q}`;
@@ -107,16 +133,18 @@
       listTitle = items ? `${title} — ${store} catalogue` : `${store} catalogue — toys & gifts, ${(S.contact.city || "").split(",")[0]}`;
       $("#top").innerHTML = items
         ? `<div class="bar"><a class="round" href="/catalogue/" data-nav aria-label="All catalogues">${BACK}</a><div><h1>${esc(title)}</h1><p>${plural(items.length, "item")}</p></div><button class="round" data-share aria-label="Share this catalogue">${SHARE}</button></div>`
-        : `<div class="company">${S.design.logo ? `<img src="${esc(url(S.design.logo))}" alt="">` : `<img src="${esc(url(S.design.favicon || "assets/img/brand/sova-logo.png"))}" alt="">`}<h1>${esc(store)}</h1><p>${plural(GROUPS.length, "catalogue")}</p></div>`;
+        : PREMIUM ? hero() : `<div class="company">${S.design.logo ? `<img src="${esc(url(S.design.logo))}" alt="">` : `<img src="${esc(url(S.design.favicon || "assets/img/brand/sova-logo.png"))}" alt="">`}<h1>${esc(store)}</h1><p>${plural(GROUPS.length, "catalogue")}</p></div>`;
       const wa = `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${store}, do you have ${q} items?`)}`;
-      $("#view").innerHTML = !items
-        ? `<div class="grid">${GROUPS.map((g, i) => `<a class="tile" href="${esc(link({ c: g.id }))}" data-nav>${picture(g.cover, g.emoji, i < 6)}<div class="group"><b>${esc(g.title)}</b><span>${plural(g.items.length, "item")}</span></div></a>`).join("")}</div>`
-        : items.length ? `<div class="grid">${[...items].sort((a, b) => (b.stock > 0 || onRequest(b)) - (a.stock > 0 || onRequest(a))).map(card).join("")}</div>`
-        : `<div class="status">No products match “${esc(q)}”. The shop may still have it.<br><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Ask on WhatsApp</a></div>`;
+      $("#view").innerHTML = (PREMIUM && items ? chips(q ? "" : c) : "") + (!items
+        ? (PREMIUM ? premiumHome() : `<div class="grid">${GROUPS.map(groupTile).join("")}</div>`)
+        : items.length ? `<div class="grid items">${[...items].sort((a, b) => (b.stock > 0 || onRequest(b)) - (a.stock > 0 || onRequest(a))).map(card).join("")}</div>`
+        : `<div class="status">No products match “${esc(q)}”. The shop may still have it.<br><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Ask on WhatsApp</a></div>`);
+      const on = $(".chips [aria-current]");
+      if (on) on.parentElement.scrollLeft = on.offsetLeft - (innerWidth - on.offsetWidth) / 2;
     }
     const p = byId.get(s.get("p")), dlg = $("#product");
     document.title = p ? `${p.name} — ${S.general.store_name}` : listTitle;
-    if (p) { drawProduct(p); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; } else if (dlg.open) dlg.close();
+    if (p) { drawProduct(p); if (!dlg.open) dlg.showModal(); else $(".x", dlg).focus(); dlg.scrollTop = 0; } else if (dlg.open) dlg.close();
   }
   function go(href, replace) {
     const before = `${state().get("c")}|${state().get("q")}`;
@@ -128,9 +156,9 @@
   function drawProduct(p) {
     const shots = p.images.length ? p.images.map((i, n) => `<img src="${esc(url(i.src))}" alt="${esc(p.name)}${n ? `, photo ${n + 1}` : ""}">`).join("") : `<div class="emoji" aria-hidden="true">${esc(p.emoji || "🎁")}</div>`;
     const ask = waAsk(p, `I have a question about "${p.name}" (${p.sku}).`);
-    $("#product").innerHTML = `<button class="x" data-close aria-label="Close">×</button><div class="shots" ${p.images.length > 1 ? 'tabindex="0"' : ""}>${shots}</div><div class="in"><h2>${esc(p.name)}</h2>${priceHtml(p)}
-      <p class="muted">${esc([p.sku, p.age, p.images.length > 1 && `${p.images.length} photos, swipe to see`].filter(Boolean).join(" · "))}</p><p class="desc">${esc(p.description)}</p>
-      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two">${onRequest(p) ? "" : `<a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn line" data-share>Share</button></div></div></div>`;
+    $("#product").innerHTML = `<button class="x" data-close aria-label="Close">×</button>${PREMIUM ? '<div class="gal">' : ""}<div class="shots" ${p.images.length > 1 ? 'tabindex="0"' : ""}>${shots}</div>${PREMIUM ? thumbs(p) + "</div>" : ""}<div class="in"><h2>${esc(p.name)}</h2>${priceHtml(p)}
+      <p class="muted">${esc([p.sku, p.age, p.images.length > 1 && `${p.images.length} photos${PREMIUM ? "" : ", swipe to see"}`].filter(Boolean).join(" · "))}</p><p class="desc">${esc(p.description)}</p>
+      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two">${onRequest(p) ? "" : `<a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn line" data-share>Share</button></div></div></div>${PREMIUM ? related(p) : ""}`;
   }
   function closeProduct() {
     if (!state().get("p")) return;
@@ -163,10 +191,12 @@
   /* ---------- events ---------- */
   document.addEventListener("click", (e) => {
     const nav = e.target.closest("[data-nav]");
-    if (nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); return go(nav.getAttribute("href")); }
+    if (nav && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) { e.preventDefault(); return go(nav.getAttribute("href"), !!nav.closest("#product")); } // a related product takes the place of the open one, so closing returns to the list
     const qty = e.target.closest("[data-qty]");
     if (qty) return setQty(qty.closest("[data-act]").dataset.act, Number(qty.dataset.qty));
     if (e.target.closest("[data-share]")) return share();
+    const shot = e.target.closest("[data-shot]");
+    if (shot) { const box = $("#product .shots"); box.scrollLeft = box.clientWidth * Number(shot.dataset.shot); return; }
     const dlg = e.target.closest("dialog");
     if (dlg && (e.target === dlg || e.target.closest("[data-close]"))) return dlg.id === "product" ? closeProduct() : dlg.close();
     if (e.target.closest("#listBar")) { drawList(); $("#list").showModal(); }
@@ -195,7 +225,9 @@
       if (!S.seo.robots_index) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
       buildGroups(d.categories);
       const c = S.contact;
-      $("#foot").innerHTML = `<span>${esc(S.general.store_name)}, ${esc(c.address)}</span><a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}">${esc(c.phone)}</a><a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a><a href="/">Main website</a>`;
+      $("#foot").innerHTML = PREMIUM ? `<div class="foot"><div><h2>Visit the shop</h2><p>${esc(c.address)}</p><p>${esc(c.hours)}</p></div>
+        <div><h2>Talk to us</h2><a href="${tel()}">${esc(c.phone)}</a><a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div>
+        <div><h2>Information</h2><a href="/about.html">About us</a><a href="/contact.html">Contact</a><a href="/policies.html">Shipping and returns</a></div></div>` : `<span>${esc(S.general.store_name)}, ${esc(c.address)}</span><a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}">${esc(c.phone)}</a><a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a><a href="/">Main website</a>`;
       render(); refreshList();
     } catch (e) {
       view.innerHTML = `<div class="status">The catalogue could not be loaded.<br><button class="btn" type="button" onclick="location.reload()">Try again</button></div>`;
