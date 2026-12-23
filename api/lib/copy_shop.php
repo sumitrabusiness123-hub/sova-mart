@@ -2,7 +2,8 @@
 /**
  * Fills the empty database of a second shop from the shop named in its config (`copy_from`): categories, products,
  * photos, offers, banners, settings and the Super Admin sign-in. Orders, customers, payments, staff accounts and
- * statistics are not copied. The source shop is only read. Refuses to run once the new shop has products or admins.
+ * statistics are not copied. The source shop is only read. The database is filled once only; photos are copied in
+ * rounds of about 25 seconds, so repeat the request until `files_left` is 0. Existing files are never replaced.
  */
 declare(strict_types=1);
 
@@ -18,7 +19,9 @@ function copy_shop(): array
     if (STORAGE_DIR === ROOT_DIR . '/storage') throw new HttpError(409, 'storage_dir is not set in this shop\'s config.');
 
     run_migrations();
-    if (val('SELECT COUNT(*) FROM products') || val('SELECT COUNT(*) FROM admin_users')) throw new HttpError(409, 'This shop already has data.');
+    $uploads = rtrim((string) ($from['upload_dir'] ?? ROOT_DIR . '/uploads'), '/');
+    if (is_file(STORAGE_DIR . '/installed.lock')) throw new HttpError(409, 'This shop is already set up.');
+    if (val('SELECT COUNT(*) FROM products') || val('SELECT COUNT(*) FROM admin_users')) return copy_photos($uploads);
 
     $c = $from['db'];
     $src = new PDO(sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $c['host'], $c['port'] ?? 3306, $c['name']), $c['user'], $c['pass'],
@@ -50,24 +53,26 @@ function copy_shop(): array
     } finally {
         db()->exec('SET FOREIGN_KEY_CHECKS = 1');
     }
-    $out['files'] = copy_files(rtrim((string) ($from['upload_dir'] ?? ROOT_DIR . '/uploads'), '/'), UPLOAD_DIR);
-    @mkdir(STORAGE_DIR, 0750, true);
-    touch(STORAGE_DIR . '/installed.lock');
     cache_bust();
-    return $out;
+    return $out + copy_photos($uploads);
 }
 
-/** Hard links where possible: no extra disk space, and deleting a photo in one shop keeps it in the other. */
-function copy_files(string $from, string $to): int
+/** Copies missing photos until the time is up. The lock file, written when none is left, ends the setup. */
+function copy_photos(string $from): array
 {
-    $n = 0;
+    @set_time_limit(60);
+    $stop = microtime(true) + 25;
+    $done = $left = 0;
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($from, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
     foreach ($it as $f) {
-        $dest = $to . substr($f->getPathname(), strlen($from));
+        $dest = UPLOAD_DIR . substr($f->getPathname(), strlen($from));
         if ($f->isDir()) { if (!is_dir($dest)) mkdir($dest, 0755, true); continue; }
-        if (file_exists($dest) || $f->getFilename()[0] === '.') continue;
-        if (!@link($f->getPathname(), $dest) && !copy($f->getPathname(), $dest)) throw new HttpError(500, 'Could not copy a photo.');
-        $n++;
+        if ($f->getFilename()[0] === '.' || is_file($dest)) continue;
+        if (microtime(true) > $stop) { $left++; continue; }
+        // Renamed when complete, so an interrupted copy is never taken for a finished photo.
+        if (!copy($f->getPathname(), "$dest.part") || filesize("$dest.part") !== $f->getSize() || !rename("$dest.part", $dest)) throw new HttpError(500, 'Could not copy a photo.');
+        $done++;
     }
-    return $n;
+    if (!$left) { @mkdir(STORAGE_DIR, 0750, true); touch(STORAGE_DIR . '/installed.lock'); }
+    return ['files' => $done, 'files_left' => $left];
 }
