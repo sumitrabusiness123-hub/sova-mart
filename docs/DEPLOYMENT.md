@@ -36,6 +36,15 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 
 This site is deployed automatically from the `main` branch, which can replace all of `public_html`. Its config is therefore kept one folder above, in `domains/new.sovamart.in/sovamart-config.php`, and it uses its own database, separate from the live store. Uploaded photos and videos are kept outside `public_html` too: the config has `'upload_dir' => __DIR__ . '/sovamart-uploads'`. Their addresses stay `/uploads/…` and `api/upload.php` serves them. Files found in `public_html/uploads/` are moved there on the next API request; nothing is overwritten. Do not remove `upload_dir` from the config without first copying the files back to `public_html/uploads/`.
 
+### A second shop on the same files (siliguritoys.online)
+
+`siliguritoys.online` is a parked domain of `new.sovamart.in`, so it does not use a website slot of the hosting plan. It runs on the same code but is a separate shop: `api/lib/core.php` (`OTHER_SHOPS`) and `.htaccess` recognise the host, and everything else comes from its own config in `domains/new.sovamart.in/sites/siliguritoys.online.php`:
+
+- `db`: its own database. `upload_dir` and `storage_dir`: its own folders, both outside `public_html`. `site_url` and its own `app_key`.
+- `copy_from`: the main shop's config file, `first_settings`: the new shop's name, contact and payment settings, and `install_token`. These three are only used once, to fill the empty database: POST `token` and `copy=1` to `https://siliguritoys.online/api/install.php`. Products, photos, settings and the Super Admin sign-in are copied; orders and customers are not. Remove `install_token` afterwards.
+
+Create the config **before** parking the domain. Without it the shop stays closed instead of opening on the main shop's data. A code change in `main` updates both shops. Deleting `new.sovamart.in` also takes this shop offline.
+
 ## Security checklist
 
 - `api/config.php`, `api/lib`, `api/routes`, `api/migrations`, `storage/` and `dev/` are blocked by `.htaccess` (the server returns 403 Forbidden for them). Check that `https://www.sovamart.in/api/config.php` and `https://www.sovamart.in/storage/` return 403.

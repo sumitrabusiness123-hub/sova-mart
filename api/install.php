@@ -8,6 +8,7 @@
  *
  * Web (when there is no SSH): POST https://your-site/api/install.php with form fields
  *   token=<install_token from config.php>, name, email[, password]
+ * For a second shop (see docs/DEPLOYMENT.md): token and copy=1 fill its empty database from the main shop.
  * The web installer locks itself after the first Super Admin is created.
  */
 declare(strict_types=1);
@@ -39,6 +40,11 @@ try {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new HttpError(405, 'POST only.');
     $token = (string) config('install_token', '');
     if ($token === '' || !hash_equals($token, (string) ($_POST['token'] ?? ''))) throw new HttpError(403, 'Invalid install token.');
+    if (!empty($_POST['copy'])) {
+        require __DIR__ . '/lib/copy_shop.php';
+        echo json_encode(copy_shop());
+        exit;
+    }
     $applied = run_migrations();
     $seeded = seed_initial();
     $out = ['migrations' => $applied, 'seeded' => $seeded];
