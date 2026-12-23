@@ -7,6 +7,17 @@ declare(strict_types=1);
 
 require __DIR__ . '/lib/core.php';
 
+const DEVELOPER_CREDIT = <<<'HTML'
+  <aside class="credit" aria-label="Website developer">
+    <p class="rights">© {YEAR} All Rights Reserved</p>
+    <p>Developed &amp; Designed by</p>
+    <p class="name">Rupak Mazumdar</p>
+    <p class="role">App &amp; Website Developer</p>
+    <a href="tel:+919332500230"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>+91 9332500230</a>
+    <a class="chat" href="https://wa.me/919332500230?text=Hi%20Rupak%2C%20I%20saw%20your%20work%20on%20the%20Siliguri%20Toys%20website." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4A8.5 8.5 0 1 1 8.5 19z"/></svg><span>WhatsApp</span></a>
+  </aside>
+HTML;
+
 $f = (string) ($_GET['f'] ?? '');
 if ($f === '' || str_ends_with($f, '/')) $f .= 'index.html';
 if (!preg_match('#^(catalogue/index|admin/index|about|contact|policies|cart|checkout|order-success|404)\.html$|^admin/js/[a-z]+\.js$#', $f) || !is_file(ROOT_DIR . "/$f")) {
@@ -51,6 +62,8 @@ try {
             $html = preg_replace(array_keys($set), array_values($set), $html) ?? $html;
         }
     }
+    // Developer credit under the catalogue. The number is the developer's, not the shop's.
+    if ($f === 'catalogue/index.html') $html = str_replace('<footer id="foot"></footer>', '<footer id="foot"></footer>' . "\n" . str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT), $html);
     echo $html;
 } catch (Throwable $x) {
     http_response_code(503);
