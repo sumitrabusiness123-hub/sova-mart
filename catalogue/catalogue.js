@@ -104,10 +104,10 @@
         title = `Results for “${q}”`;
       } else if (group) { items = group.items; title = group.title; }
 
-      document.title = items ? `${title} — ${store} catalogue` : `${store} catalogue — toys & gifts, Dhupguri`;
+      document.title = items ? `${title} — ${store} catalogue` : `${store} catalogue — toys & gifts, ${(S.contact.city || "").split(",")[0]}`;
       $("#top").innerHTML = items
         ? `<div class="bar"><a class="round" href="/catalogue/" data-nav aria-label="All catalogues">${BACK}</a><div><h1>${esc(title)}</h1><p>${plural(items.length, "item")}</p></div><button class="round" data-share aria-label="Share this catalogue">${SHARE}</button></div>`
-        : `<div class="company">${S.design.logo ? `<img src="${esc(url(S.design.logo))}" alt="">` : `<img src="/assets/img/brand/sova-logo.png" alt="">`}<h1>${esc(store)}</h1><p>${plural(GROUPS.length, "catalogue")}</p></div>`;
+        : `<div class="company">${S.design.logo ? `<img src="${esc(url(S.design.logo))}" alt="">` : `<img src="${esc(url(S.design.favicon || "assets/img/brand/sova-logo.png"))}" alt="">`}<h1>${esc(store)}</h1><p>${plural(GROUPS.length, "catalogue")}</p></div>`;
       const wa = `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${store}, do you have ${q} items?`)}`;
       $("#view").innerHTML = !items
         ? `<div class="grid">${GROUPS.map((g, i) => `<a class="tile" href="${esc(link({ c: g.id }))}" data-nav>${picture(g.cover, g.emoji, i < 6)}<div class="group"><b>${esc(g.title)}</b><span>${plural(g.items.length, "item")}</span></div></a>`).join("")}</div>`

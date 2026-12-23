@@ -76,7 +76,7 @@ route('POST', '/auth/2fa/setup', function () {
     $a = require_perm('self');
     $secret = base32_encode(random_bytes(20));
     update('admin_users', ['totp_secret' => $secret, 'totp_enabled' => 0], 'id = ?', [$a['id']]);
-    $issuer = rawurlencode('Sova Mart Admin');
+    $issuer = rawurlencode(setting('general.store_name') . ' Admin');
     return ['secret' => $secret, 'otpauth' => "otpauth://totp/$issuer:" . rawurlencode($a['email']) . "?secret=$secret&issuer=$issuer&digits=6&period=30"];
 });
 

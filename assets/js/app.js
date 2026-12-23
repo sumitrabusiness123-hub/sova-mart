@@ -650,7 +650,7 @@
         ${o.payment === "UPI" ? upiPay(o) : ""}
         <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${ic("chat")} Send order on WhatsApp</a></p>
         <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>
-        <div class="review-ask"><p>Happy with Sova Mart? A quick Google review helps other families in Dhupguri find us.</p>${reviewButton("Rate us on Google")}</div>`;
+        <div class="review-ask"><p>Happy with ${esc(S.general.store_name)}? A quick Google review helps other families in ${esc((S.contact.city || "").split(",")[0])} find us.</p>${reviewButton("Rate us on Google")}</div>`;
     },
 
     contact() {
@@ -692,7 +692,7 @@
 
   function upiPay(o) {
     const pay = S.payment;
-    const link = "upi://pay?" + new URLSearchParams({ pa: pay.upi_id, pn: pay.upi_name, am: Number(o.total).toFixed(2), cu: "INR", tn: `Sova Mart order ${o.orderId}` })
+    const link = "upi://pay?" + new URLSearchParams({ pa: pay.upi_id, pn: pay.upi_name, am: Number(o.total).toFixed(2), cu: "INR", tn: `${S.general.store_name} order ${o.orderId}` })
       .toString().replace(/\+/g, "%20").replace(/%40/g, "@");
     return `
       <div class="upi-pay">

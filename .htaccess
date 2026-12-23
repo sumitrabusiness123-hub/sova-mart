@@ -23,12 +23,16 @@ RewriteRule ^uploads/(.+)$ api/upload.php?f=$1 [L]
 # The visual catalogue lives in catalogue/ and reads the same products as the shop.
 RewriteRule ^catalog/?$ /catalogue/ [R=302,L]
 
-# new.sovamart.in shows only the catalogue: the old home, shop and product pages lead to it. Cart, checkout, admin and
+# Second shop on the same files (its own database and settings: see docs/DEPLOYMENT.md). Its pages carry its own name.
+RewriteCond %{HTTP_HOST} ^(www\.)?siliguritoys\.online(:\d+)?$ [NC]
+RewriteRule ^(catalogue/(index\.html)?|admin/(index\.html)?|admin/js/[a-z]+\.js|(about|contact|policies|cart|checkout|order-success|404)\.html)$ api/page.php?f=$1 [L]
+
+# new.sovamart.in and siliguritoys.online show only the catalogue: the old home, shop and product pages lead to it. Cart, checkout, admin and
 # the API still work, and www.sovamart.in is not affected. To bring the old pages back, delete the two rules below.
-RewriteCond %{HTTP_HOST} ^(www\.)?new\.sovamart\.in$ [NC]
+RewriteCond %{HTTP_HOST} ^(www\.)?(new\.sovamart\.in|siliguritoys\.online)(:\d+)?$ [NC]
 RewriteCond %{QUERY_STRING} (?:^|&)id=([A-Za-z0-9_-]+)
 RewriteRule ^product\.html$ /catalogue/?p=%1 [R=302,L]
-RewriteCond %{HTTP_HOST} ^(www\.)?new\.sovamart\.in$ [NC]
+RewriteCond %{HTTP_HOST} ^(www\.)?(new\.sovamart\.in|siliguritoys\.online)(:\d+)?$ [NC]
 RewriteRule ^((index|shop|product)\.html)?$ /catalogue/ [R=302,L,QSD]
 
 # The homepage (/) is the store home. The old animated landing page is retired; its addresses go to the homepage.
