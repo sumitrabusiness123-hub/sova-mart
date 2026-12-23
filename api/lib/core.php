@@ -22,7 +22,7 @@ final class HttpError extends Exception
 
 /**
  * Other shops that run on these same files. Each has its own config one folder above public_html, in
- * sites/<host>.php, with its own database, uploads and storage. Without that file the shop stays closed:
+ * <host>-config.php, with its own database, uploads and storage. Without that file the shop stays closed:
  * it must never open on the main shop's data.
  */
 const OTHER_SHOPS = ['siliguritoys.online'];
@@ -36,7 +36,7 @@ function site_host(): string
 
 function config_files(): array
 {
-    if (in_array(site_host(), OTHER_SHOPS, true)) return [dirname(ROOT_DIR) . '/sites/' . site_host() . '.php'];
+    if (in_array(site_host(), OTHER_SHOPS, true)) return [dirname(ROOT_DIR) . '/' . site_host() . '-config.php'];
     return [dirname(ROOT_DIR) . '/sovamart-config.php', __DIR__ . '/../config.php'];
 }
 
