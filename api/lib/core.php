@@ -207,6 +207,13 @@ function security_headers(): void
  * Types: str, text, int, num, bool, email, phone, date, json, slug, url.
  * Only fields listed in $rules are returned (mass-assignment protection).
  */
+/** A link typed by staff: a page of this site, or a web, email or phone address. Nothing a browser would run as a script. */
+function is_safe_link(string $v): bool
+{
+    if (preg_match('/[\x00-\x1F\x7F]/', $v)) return false;
+    return !preg_match('/^\s*([a-z][a-z0-9+.-]*):/i', $v, $m) || in_array(strtolower($m[1]), ['http', 'https', 'mailto', 'tel'], true);
+}
+
 function validate(array $in, array $rules, bool $partial = false): array
 {
     $out = []; $errors = [];

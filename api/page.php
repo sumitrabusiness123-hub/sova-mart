@@ -25,6 +25,8 @@ if (!preg_match('#^(catalogue/index|admin/index|about|contact|policies|cart|chec
     exit('Not found');
 }
 header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+if (str_starts_with($f, 'admin/')) header('X-Robots-Tag: noindex, nofollow'); // admin/.htaccess does not apply to pages served from here
 header('Cache-Control: no-cache');
 $js = str_ends_with($f, '.js');
 header('Content-Type: ' . ($js ? 'application/javascript' : 'text/html') . '; charset=utf-8');
