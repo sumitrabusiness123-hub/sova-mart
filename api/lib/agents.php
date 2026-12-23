@@ -84,7 +84,7 @@ function md_buying(array $s, array $pay): string
 function md_contact(array $s): string
 {
     $c = $s['contact'];
-    return '- Phone: ' . md($c['phone']) . "\n- WhatsApp: https://wa.me/" . md($c['whatsapp']) . "\n- Email: " . md($c['email'])
+    return '- Phone: ' . md($c['phone']) . "\n- WhatsApp: https://wa.me/" . md($c['whatsapp']) . ($c['email'] ? "\n- Email: " . md($c['email']) : '')
         . "\n- Address: " . md($s['general']['legal_name']) . ', ' . md($c['address']) . "\n- Hours: " . md($c['hours']) . "\n";
 }
 
@@ -163,7 +163,7 @@ function mcp_tools(): array
 {
     $ro = ['readOnlyHint' => true, 'openWorldHint' => false];
     return [
-        ['name' => 'search_products', 'title' => 'Search products', 'description' => 'Search toys, gifts, stationery and party supplies sold by Sova Mart. Returns names, prices in INR, stock and links.',
+        ['name' => 'search_products', 'title' => 'Search products', 'description' => 'Search the toys, gifts, stationery and party supplies sold by ' . setting('general.store_name') . '. Returns names, prices in INR, stock and links.',
             'inputSchema' => ['type' => 'object', 'properties' => [
                 'query' => ['type' => 'string', 'description' => 'Words to look for, e.g. "rc car". Leave out to list products.'],
                 'category' => ['type' => 'string', 'description' => 'Category id from list_categories, e.g. "soft-toys".'],
@@ -229,7 +229,12 @@ function mcp_call(string $name, array $args): array
     return ['content' => [['type' => 'text', 'text' => json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]], 'structuredContent' => $out, 'isError' => false];
 }
 
-function mcp_server_info(): array { return ['name' => 'in.sovamart/store', 'title' => 'Sova Mart', 'version' => APP_VERSION]; }
+/** Each shop on these files names itself, e.g. in.sovamart/store for sovamart.in. */
+function mcp_server_info(): array
+{
+    $host = preg_replace('/^www\./', '', (string) parse_url(site_base(), PHP_URL_HOST));
+    return ['name' => implode('.', array_reverse(explode('.', $host))) . '/store', 'title' => setting('general.store_name'), 'version' => APP_VERSION];
+}
 
 /** Answer one JSON-RPC message. Returns null for notifications and responses, which get no reply. */
 function mcp_handle($msg): ?array
@@ -248,7 +253,7 @@ function mcp_handle($msg): ?array
             case 'initialize':
                 $want = $params['protocolVersion'] ?? '';
                 $result = ['protocolVersion' => in_array($want, MCP_VERSIONS, true) ? $want : MCP_VERSIONS[0], 'capabilities' => ['tools' => ['listChanged' => false]],
-                    'serverInfo' => mcp_server_info(), 'instructions' => 'Read-only access to the Sova Mart catalogue. Orders are placed by the customer on the website.'];
+                    'serverInfo' => mcp_server_info(), 'instructions' => 'Read-only access to the ' . setting('general.store_name') . ' catalogue. Orders are placed by the customer on the website.'];
                 break;
             case 'ping': $result = (object) []; break;
             case 'tools/list': $result = ['tools' => mcp_tools()]; break;
@@ -270,7 +275,7 @@ function mcp_server_card(): array
 {
     $base = site_base();
     return ['$schema' => 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json'] + mcp_server_info() + [
-        'description' => 'Search Sova Mart toys and gifts; check prices, stock, delivery and store details.',
+        'description' => 'Search toys and gifts in this online shop; check prices, stock, delivery and store details.',
         'websiteUrl' => $base,
         'remotes' => [['type' => 'streamable-http', 'url' => $base . 'mcp', 'supportedProtocolVersions' => MCP_VERSIONS]],
         'serverInfo' => mcp_server_info(),

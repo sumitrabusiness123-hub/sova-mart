@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 const APP_VERSION = '1.0.0';
 define('ROOT_DIR', dirname(__DIR__, 2));          // public_html
-define('STORAGE_DIR', ROOT_DIR . '/storage');     // private: cache, backups (web access denied)
 
 final class HttpError extends Exception
 {
@@ -21,12 +20,31 @@ final class HttpError extends Exception
 
 /* ---------------- config & database ---------------- */
 
+/**
+ * Other shops that run on these same files. Each has its own config one folder above public_html, in
+ * <host>-config.php, with its own database, uploads and storage. Without that file the shop stays closed:
+ * it must never open on the main shop's data.
+ */
+const OTHER_SHOPS = ['siliguritoys.online'];
+
+/** Host name of this request, without www. and port. On the command line: SITE_HOST=siliguritoys.online php … */
+function site_host(): string
+{
+    $h = strtolower((string) ($_SERVER['HTTP_HOST'] ?? getenv('SITE_HOST') ?: ''));
+    return preg_replace('/^www\.|:\d+$|\.$/', '', $h);
+}
+
+function config_files(): array
+{
+    if (in_array(site_host(), OTHER_SHOPS, true)) return [dirname(ROOT_DIR) . '/' . site_host() . '-config.php'];
+    return [dirname(ROOT_DIR) . '/sovamart-config.php', __DIR__ . '/../config.php'];
+}
+
 function config(?string $key = null, $default = null)
 {
     static $cfg = null;
     if ($cfg === null) {
-        $candidates = [dirname(ROOT_DIR) . '/sovamart-config.php', __DIR__ . '/../config.php'];
-        foreach ($candidates as $file) {
+        foreach (config_files() as $file) {
             if (is_file($file)) { $cfg = require $file; break; }
         }
         if (!is_array($cfg)) {
@@ -41,6 +59,11 @@ function config(?string $key = null, $default = null)
     }
     return $node;
 }
+
+/** Private files: cache and backups. Another shop sets `storage_dir` in its config, outside public_html. */
+define('STORAGE_DIR', (function (): string {
+    try { return rtrim((string) config('storage_dir', ''), '/') ?: ROOT_DIR . '/storage'; } catch (HttpError $e) { return ROOT_DIR . '/storage'; }
+})());
 
 /**
  * Public media, always addressed as /uploads/…. With `upload_dir` set in the config the files live
@@ -61,7 +84,8 @@ function upload_file(string $path): string { return UPLOAD_DIR . '/' . substr($p
 function protect_uploads(): void
 {
     $old = ROOT_DIR . '/uploads';
-    if (UPLOAD_DIR === $old || !is_dir($old)) return;
+    // Those files belong to the main shop, so another shop on the same files never takes them.
+    if (UPLOAD_DIR === $old || !is_dir($old) || in_array(site_host(), OTHER_SHOPS, true)) return;
     $move = function (string $from, string $to) use (&$move): void {
         if (!file_exists($to)) { @rename($from, $to); return; }
         if (is_dir($from) && is_dir($to)) {

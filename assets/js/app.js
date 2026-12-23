@@ -221,7 +221,7 @@
           <h4>Contact</h4>
           <p>📍 ${esc(c.address)}</p>
           <p>📞 <a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a></p>
-          <p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>
+          ${c.email ? `<p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ""}
           <p>${ic("chat")} <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
         </div>
       </div>
@@ -650,7 +650,7 @@
         ${o.payment === "UPI" ? upiPay(o) : ""}
         <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${ic("chat")} Send order on WhatsApp</a></p>
         <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>
-        <div class="review-ask"><p>Happy with Sova Mart? A quick Google review helps other families in Dhupguri find us.</p>${reviewButton("Rate us on Google")}</div>`;
+        <div class="review-ask"><p>Happy with ${esc(S.general.store_name)}? A quick Google review helps other families in ${esc((S.contact.city || "").split(",")[0])} find us.</p>${reviewButton("Rate us on Google")}</div>`;
     },
 
     contact() {
@@ -692,7 +692,7 @@
 
   function upiPay(o) {
     const pay = S.payment;
-    const link = "upi://pay?" + new URLSearchParams({ pa: pay.upi_id, pn: pay.upi_name, am: Number(o.total).toFixed(2), cu: "INR", tn: `Sova Mart order ${o.orderId}` })
+    const link = "upi://pay?" + new URLSearchParams({ pa: pay.upi_id, pn: pay.upi_name, am: Number(o.total).toFixed(2), cu: "INR", tn: `${S.general.store_name} order ${o.orderId}` })
       .toString().replace(/\+/g, "%20").replace(/%40/g, "@");
     return `
       <div class="upi-pay">
@@ -832,6 +832,7 @@
     const map = { address: S.contact.address, phone: S.contact.phone, email: S.contact.email, hours: S.contact.hours, store_name: S.general.store_name,
       free_above: money(S.shipping.free_above), shipping_fee: money(S.shipping.fee) };
     $$("[data-store]").forEach((el) => { if (map[el.dataset.store] !== undefined) el.textContent = map[el.dataset.store]; });
+    if (!S.contact.email) $$("[data-email-only]").forEach((el) => { el.hidden = true; });
   }
 
   function visit() {
@@ -883,7 +884,7 @@
     const find = (id) => { const p = byId(id); if (!p) throw new Error("Product not found. Use search_products to find its id."); return p; };
     const id = { type: "string", description: "Product id from search_products" };
     const tools = [
-      { name: "search_products", description: "Search Sova Mart's toys, gifts, stationery and party supplies. Returns names, prices in INR, stock and links.",
+      { name: "search_products", description: "Search this shop's toys, gifts, stationery and party supplies. Returns names, prices in INR, stock and links.",
         inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to look for, e.g. rc car" }, max_price: { type: "number", description: "Highest price in INR" } }, required: ["query"] },
         annotations: { readOnlyHint: true },
         run({ query, max_price }) {
