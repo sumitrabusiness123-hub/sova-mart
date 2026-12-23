@@ -41,7 +41,7 @@ This site is deployed automatically from the `main` branch, which can replace al
 `siliguritoys.online` is a parked domain of `new.sovamart.in`, so it does not use a website slot of the hosting plan. It runs on the same code but is a separate shop: `api/lib/core.php` (`OTHER_SHOPS`) and `.htaccess` recognise the host, and everything else comes from its own config in `domains/new.sovamart.in/siliguritoys.online-config.php`:
 
 - `db`: its own database. `upload_dir` and `storage_dir`: its own folders, both outside `public_html`. `site_url` and its own `app_key`.
-- `copy_from`: the main shop's config file, `first_settings`: the new shop's name, contact and payment settings, and `install_token`. These three are only used once, to fill the empty database: POST `token` and `copy=1` to `https://siliguritoys.online/api/install.php`. Products, photos, settings and the Super Admin sign-in are copied; orders and customers are not. Remove `install_token` afterwards.
+- `copy_from`: the main shop's config file, `first_settings`: the new shop's name, contact and payment settings, and `install_token`. These three are only used once, to fill the empty database: POST `token` and `copy=1` to `https://siliguritoys.online/api/install.php`. Products, photos, settings and the Super Admin sign-in are copied; orders and customers are not. Repeat the request until it answers `files_left: 0`. Remove `install_token` afterwards.
 
 Create the config **before** parking the domain. Without it the shop stays closed instead of opening on the main shop's data. A code change in `main` updates both shops. Deleting `new.sovamart.in` also takes this shop offline.
 
