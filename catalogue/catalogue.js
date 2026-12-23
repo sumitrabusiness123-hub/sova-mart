@@ -89,7 +89,7 @@
     return `<article class="tile">${picture(img && (img.thumb || img.src), p.emoji, i < 6)}<div class="item"><a href="${esc(link({ ...here, p: p.id }))}" data-nav>${esc(p.name)}</a>${priceHtml(p)}<div class="act" data-act="${esc(p.id)}">${action(p)}</div></div></article>`;
   }
 
-  let drawn = null;
+  let drawn = null, listTitle = "";
   function render() {
     const s = state(), c = s.get("c"), q = (s.get("q") || "").trim(), key = `${c || ""}|${q}`;
     if (key !== drawn) {
@@ -104,7 +104,7 @@
         title = `Results for “${q}”`;
       } else if (group) { items = group.items; title = group.title; }
 
-      document.title = items ? `${title} — ${store} catalogue` : `${store} catalogue — toys & gifts, ${(S.contact.city || "").split(",")[0]}`;
+      listTitle = items ? `${title} — ${store} catalogue` : `${store} catalogue — toys & gifts, ${(S.contact.city || "").split(",")[0]}`;
       $("#top").innerHTML = items
         ? `<div class="bar"><a class="round" href="/catalogue/" data-nav aria-label="All catalogues">${BACK}</a><div><h1>${esc(title)}</h1><p>${plural(items.length, "item")}</p></div><button class="round" data-share aria-label="Share this catalogue">${SHARE}</button></div>`
         : `<div class="company">${S.design.logo ? `<img src="${esc(url(S.design.logo))}" alt="">` : `<img src="${esc(url(S.design.favicon || "assets/img/brand/sova-logo.png"))}" alt="">`}<h1>${esc(store)}</h1><p>${plural(GROUPS.length, "catalogue")}</p></div>`;
@@ -115,6 +115,7 @@
         : `<div class="status">No products match “${esc(q)}”. The shop may still have it.<br><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Ask on WhatsApp</a></div>`;
     }
     const p = byId.get(s.get("p")), dlg = $("#product");
+    document.title = p ? `${p.name} — ${S.general.store_name}` : listTitle;
     if (p) { drawProduct(p); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; } else if (dlg.open) dlg.close();
   }
   function go(href, replace) {

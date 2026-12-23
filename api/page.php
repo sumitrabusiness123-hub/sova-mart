@@ -31,7 +31,27 @@ try {
         'Dhupguri' => $e(trim(explode(',', $c['city'])[0])),
     ];
     if ($s['design']['favicon'] !== '') foreach (['"/favicon.png"', '"favicon.png"', '"favicon.ico"', '"../favicon.png"', '"/assets/img/apple-touch-icon.png"', '"assets/img/apple-touch-icon.png"'] as $icon) $swap[$icon] = '"/' . ltrim($s['design']['favicon'], '/') . '"';
-    echo strtr((string) file_get_contents(ROOT_DIR . "/$f"), $swap);
+    $html = strtr((string) file_get_contents(ROOT_DIR . "/$f"), $swap);
+    // A product link gets its own title, text, photo and address, so search engines list each product separately.
+    parse_str((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY), $query);
+    if ($f === 'catalogue/index.html' && is_string($query['p'] ?? null)) {
+        $p = one("SELECT id, name, slug, description FROM products WHERE slug = ? AND status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())", [$query['p']]);
+        if ($p) {
+            $img = val('SELECT path FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, sort_order LIMIT 1', [$p['id']]);
+            $title = $e($p['name'] . ' — ' . $g['store_name']);
+            $text = trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $p['description'])));
+            $desc = $e(mb_strimwidth($p['name'] . ' at ' . $g['store_name'] . ', ' . $c['city'] . '. ' . $text, 0, 160, '…'));
+            $set = [
+                '#<title>.*?</title>#s' => '<title>' . addcslashes($title, '\\$') . '</title>',
+                '#(<meta (?:name="description"|property="og:description") content=")[^"]*#' => '${1}' . addcslashes($desc, '\\$'),
+                '#(<meta property="og:title" content=")[^"]*#' => '${1}' . addcslashes($title, '\\$'),
+                '#(<link rel="canonical" href=")[^"]*#' => '${1}' . $base . '/catalogue/?p=' . rawurlencode($p['slug']),
+            ];
+            if ($img) $set['#(<meta property="og:image" content=")[^"]*#'] = '${1}' . $e($base . '/' . $img);
+            $html = preg_replace(array_keys($set), array_values($set), $html) ?? $html;
+        }
+    }
+    echo $html;
 } catch (Throwable $x) {
     http_response_code(503);
     echo $js ? '' : '<!doctype html><title>Back soon</title><p>This shop is not open yet. Please check back soon.</p>';
