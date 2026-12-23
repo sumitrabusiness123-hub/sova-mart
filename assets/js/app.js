@@ -232,6 +232,25 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   }
 
+  /* The floating WhatsApp button steps aside while it would cover a button, link or field of the page. */
+  function floatAside() {
+    const f = $(".wa-float");
+    if (!f) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const r = f.getBoundingClientRect(), hit = (el) => { const b = el.closest(".btn, button, input, select, textarea, .cat, .char, .site-footer a"); return b && !f.contains(b); };
+      let covers = false;
+      for (const x of [0, 0.5, 1]) for (const y of [0, 0.5, 1]) if (!covers) covers = document.elementsFromPoint(r.left + r.width * x, r.top + r.height * y).some(hit);
+      f.classList.toggle("aside", covers && document.activeElement !== f);
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(check); };
+    ["scroll", "resize", "load", "focusin"].forEach((e) => window.addEventListener(e, ask, { passive: true }));
+    document.addEventListener("transitionend", ask);   // a card finished sliding into place
+    new ResizeObserver(ask).observe(document.body);   // the page grew or shrank under it
+    ask();
+  }
+
   function updateBadges() {
     const c = Cart.count(), w = Wish.items().length;
     const cb = $("#cartBadge"), wb = $("#wishBadge");
@@ -314,7 +333,16 @@
       // Picture-only top slider (admin: Homepage → "Top slider shows only the banner pictures").
       const picHero = h.hero_only_banners ? [1, 2, 3].filter((n) => h["hero_banner_" + n]).map((n) => ({ pic: true, image: h["hero_banner_" + n], link_url: h["hero_banner_" + n + "_link"] || "shop.html" })) : [];
       const promos = BANNERS.filter((b) => b.placement === "promo");
-      const topCats = CATEGORIES.filter((c) => !c.parent && c.count > 0);
+      // Main categories, each followed by its subcategories (from 5 products up, the same rule as the catalogue page).
+      const topCats = CATEGORIES.filter((c) => !c.parent && c.count > 0).flatMap((c) => [c, ...CATEGORIES.filter((s) => s.parent === c.id && s.count >= 5)]);
+      // A category without its own picture shows a product photo, a different one on each tile where possible.
+      const usedCovers = new Set();
+      const cover = (c) => {
+        if (c.image) return c.image;
+        const l = PRODUCTS.filter((p) => inCat(p, c.id) && p.images && p.images.length), p = l.find((x) => !usedCovers.has(x.id)) || l[0];
+        if (p) usedCovers.add(p.id);
+        return p ? p.images[0].thumb || p.images[0].src : "";
+      };
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
         hero: () => picHero.length ? (window.SovaHero ? window.SovaHero.html(h, { esc, money, byId }) : slider(picHero, "pic-hero")) : (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
@@ -330,9 +358,9 @@
             ${PAY.cod ? `<div class="perk"><span>${ic("cash")}</span><div><b>Cash on Delivery</b><small>Pay when it arrives</small></div></div>` : `<div class="perk"><span>${ic("phone")}</span><div><b>UPI payment</b><small>GPay, PhonePe, Paytm</small></div></div>`}
             <div class="perk"><span>${ic("gift")}</span><div><b>Gift wrapping</b><small>Ready to give</small></div></div>
             <div class="perk"><span>${ic("returns")}</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
-        categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats">${topCats.map((c) => `
-            ${c.image ? `<a class="cat cat-photo" href="shop.html?cat=${esc(c.id)}">
-              <img class="cat-cover" src="${esc(asset(c.image))}" alt="${esc(c.name)}" loading="lazy">
+        categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats${topCats.length > 6 ? " cats-many" : ""}">${topCats.map((c) => [c, cover(c)]).map(([c, img]) => `
+            ${img ? `<a class="cat cat-photo" href="shop.html?cat=${esc(c.id)}">
+              <img class="cat-cover" src="${esc(asset(img))}" alt="" loading="lazy">
               <span class="cat-label"><b>${esc(c.name)}</b><small>${c.count} item${c.count === 1 ? "" : "s"}</small></span></a>` : `
             <a class="cat" href="shop.html?cat=${esc(c.id)}" style="background:${esc(c.color)}">
               <span class="glass-icon"><span class="cat-emoji" aria-hidden="true">${esc(c.emoji)}</span></span>
@@ -371,11 +399,18 @@
       $("#catFilter").innerHTML = `<option value="">All categories</option>` +
         CATEGORIES.filter((x) => !x.parent && (x.count > 0 || x.id === cat)).map((p) => `<option value="${esc(p.id)}" ${p.id === cat ? "selected" : ""}>${esc(p.name)}</option>` +
           CATEGORIES.filter((x) => x.parent === p.id).map((x) => `<option value="${esc(x.id)}" ${x.id === cat ? "selected" : ""}>— ${esc(x.name)}</option>`).join("")).join("");
+      // Price and stock controls only appear once they can change the list (products without a price are "on request").
+      const priced = PRODUCTS.some((p) => !onRequest(p));
+      $("#maxPrice").closest("label").hidden = !priced;
+      $("#inStock").closest("label").hidden = !PRODUCTS.some((p) => !onRequest(p) && p.stock > 0);
+      if (!priced) $$("#sort option").forEach((o) => { if (["low", "high", "discount"].includes(o.value)) o.remove(); });
       if (params.get("sort")) $("#sort").value = params.get("sort");
+      if (!$("#sort").value) $("#sort").value = "popular";
 
       const PAGE = 48;                 // a phone shows 48 products at a time instead of all of them at once
       let shown = PAGE;
       const render = (more = false) => {
+        const from = more ? shown : 0;
         shown = more ? shown + PAGE : PAGE;
         const sort = $("#sort").value;
         const cv = $("#catFilter").value;
@@ -399,10 +434,16 @@
         };
         list = list.slice().sort(sorters[sort] || sorters.popular);
         $("#resultCount").textContent = `${list.length} product${list.length === 1 ? "" : "s"}`;
-        $("#shopGrid").innerHTML = !list.length && q
+        const moreHtml = list.length > shown ? `<div class="show-more"><button class="btn btn-ghost" id="showMore">Show more products (${list.length - shown} more)</button></div>` : "";
+        if (more) {   // add to the end, so the products already on screen stay still
+          const g = $("#shopGrid .grid");
+          g.insertAdjacentHTML("beforeend", list.slice(from, shown).map(card).join(""));
+          $("#shopGrid .show-more").remove();
+          g.insertAdjacentHTML("afterend", moreHtml);
+          g.children[from].querySelector("a").focus({ preventScroll: true });
+        } else $("#shopGrid").innerHTML = !list.length && q
           ? `<div class="empty"><p>No “${esc(params.get("q"))}” products are listed online yet — we may have them in the shop!</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, do you have ${params.get("q")} items?`)}">${ic("chat")} Ask us on WhatsApp</a> <a href="shop.html" class="btn btn-ghost">Browse all products</a></div>`
-          : `<h2 class="sr-only">Products</h2>${grid(list.slice(0, shown))}` +
-            (list.length > shown ? `<div class="show-more"><button class="btn btn-ghost" id="showMore">Show more products (${list.length - shown} more)</button></div>` : "");
+          : `<h2 class="sr-only">Products</h2>${grid(list.slice(0, shown))}` + moreHtml;
         const moreBtn = $("#showMore");
         if (moreBtn) moreBtn.addEventListener("click", () => render(true));
       };
@@ -482,7 +523,10 @@
       }
       track("view_item", { currency: "INR", value: p.price, items: [{ item_id: p.sku, item_name: p.name }] });
 
-      const related = PRODUCTS.filter((x) => (x.category === p.category) && x.id !== p.id).slice(0, 4);
+      // Same subcategory first, then the main category. Starting after this product gives each page a different four.
+      const at = PRODUCTS.indexOf(p), others = PRODUCTS.slice(at + 1).concat(PRODUCTS.slice(0, at));
+      const near = others.filter((x) => p.subcategory && x.subcategory === p.subcategory);
+      const related = near.concat(others.filter((x) => x.category === p.category && !near.includes(x))).slice(0, 4);
       $("#related").innerHTML = grid(related.length ? related : PRODUCTS.filter((x) => x.id !== p.id).slice(0, 4));
     },
 
@@ -828,6 +872,7 @@
     updateBadges();
     const fn = pages[document.body.dataset.page];
     if (fn) await fn();
+    floatAside();
     visit();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

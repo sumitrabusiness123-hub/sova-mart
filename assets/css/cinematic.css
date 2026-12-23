@@ -160,7 +160,7 @@ html.cinematic .wa-float { box-shadow: 0 0 0 0 rgba(37, 211, 102, .5); animation
 @keyframes waPulse { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .45); } 70% { box-shadow: 0 0 0 16px rgba(37, 211, 102, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); } }
 
 /* scroll reveals (added by cinematic.js) */
-html.cinematic .reveal { opacity: 0; transform: translateY(34px); transition: opacity .9s cubic-bezier(.2, .8, .2, 1), transform .9s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--d, 0s); }
+html.cinematic .reveal { opacity: 0; transform: translateY(16px); transition: opacity .4s cubic-bezier(.2, .8, .2, 1), transform .4s cubic-bezier(.2, .8, .2, 1); transition-delay: var(--d, 0s); }
 html.cinematic .reveal.in { opacity: 1; transform: none; }
 
 /* page fade-in */

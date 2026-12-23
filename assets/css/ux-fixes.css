@@ -97,3 +97,14 @@ html.playful .wa-float { animation: none; }
   .filters input[type="checkbox"], .pay-option input { width: 22px; height: 22px; }
   .thumb-btn { min-width: 44px; min-height: 44px; }
 }
+
+/* homepage categories: seven or more tiles sit in even rows */
+@media (min-width: 761px) { .cats.cats-many { grid-template-columns: repeat(4, 1fr); } html .cats-many .cat.cat-photo { aspect-ratio: 4 / 3; } }
+@media (max-width: 760px) { .cats.cats-many { grid-template-columns: repeat(2, 1fr); } html .cats-many .cat-photo .cat-label b { font-size: .9em; } }
+
+/* product photos often have their own words at the bottom: a darker foot keeps the category name readable */
+html .cats-many .cat-photo .cat-label { background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .78) 38%, rgba(0, 0, 0, .92)); }
+
+/* the floating WhatsApp button steps aside instead of covering another button (app.js floatAside) */
+.wa-float { transition: opacity .2s ease, visibility .2s; }
+.wa-float.aside { opacity: 0; visibility: hidden; }
