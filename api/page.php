@@ -65,7 +65,12 @@ try {
         }
     }
     // Developer credit under the catalogue. The number is the developer's, not the shop's.
-    if ($f === 'catalogue/index.html') $html = str_replace('<footer id="foot"></footer>', '<footer id="foot"></footer>' . "\n" . str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT), $html);
+    // The black and gold look (catalogue/siliguri.css) also belongs to this shop only.
+    if ($f === 'catalogue/index.html') $html = strtr($html, [
+        '<footer id="foot"></footer>' => '<footer id="foot"></footer>' . "\n" . str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT),
+        '<html lang="en">' => '<html lang="en" class="premium">', 'content="#211a38"' => 'content="#14110f"',
+        '</head>' => '  <link rel="stylesheet" href="/catalogue/siliguri.css?v=1">' . "\n</head>",
+    ]);
     echo $html;
 } catch (Throwable $x) {
     http_response_code(503);

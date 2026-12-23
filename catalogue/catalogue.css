@@ -90,7 +90,7 @@ button { cursor: pointer; }
 .sheet .in { padding: 18px 20px 22px; }
 .sheet h2 { font-size: 24px; padding-right: 48px; }
 .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #f6f4fa; }
-.shots > * { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 1; max-height: 56dvh; object-fit: contain; }
+.shots > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; aspect-ratio: 1; max-height: 56dvh; object-fit: contain; }
 .shots .emoji { display: grid; place-items: center; font-size: 120px; }
 .sheet .price { font-size: 24px; margin: 4px 0 8px; }
 .sheet .price s, .muted { color: var(--ink-soft); }
