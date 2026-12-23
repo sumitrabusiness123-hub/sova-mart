@@ -1,0 +1,49 @@
+/* Sova Mart homepage hero (used with assets/js/hero-premium.js). Everything is scoped to .sova-hero. */
+.sova-hero { position: relative; overflow: hidden; isolation: isolate; padding: 0; color: #fff; border-radius: 0 0 36px 36px;
+  background: radial-gradient(60% 90% at 73% 56%, #e0459f 0%, #a81482 45%, #8d0f6f 100%); }
+.sova-hero .sh-rays { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .9s ease; }
+.sova-hero .sh-rays.on { opacity: 1; }
+.sova-hero .sh-rays::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(110, 8, 84, .93) 0%, rgba(110, 8, 84, .72) 36%, rgba(110, 8, 84, 0) 62%); }
+.sova-hero .sh-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 24px; min-height: clamp(440px, 40vw, 580px); }
+.sova-hero h1 { margin: 0; color: #fff; font-size: clamp(2.5rem, 4.6vw, 4.2rem); line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
+.sova-hero h1 span { display: block; color: #ffd24d; }
+.sova-hero p { margin: 18px 0 28px; max-width: 42ch; color: #ffe6f6; font-size: 1.08rem; line-height: 1.6; }
+.sova-hero .sh-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sova-hero .sh-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px;
+  background: #ffcb3d; color: #4a0738; font-weight: 700; font-size: 1.05rem; text-decoration: none; transition: background .2s, transform .2s; }
+.sova-hero .sh-btn:hover { background: #ffdb75; transform: translateY(-2px); }
+.sova-hero .sh-btn-line { background: rgba(80, 4, 60, .35); color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .75); }
+.sova-hero .sh-btn-line:hover { background: rgba(80, 4, 60, .6); }
+.sova-hero a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 18px; }
+
+.sova-hero .sh-stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 1.24; margin-inline: auto; }
+.sova-hero .sh-floor { position: absolute; left: 2%; right: 2%; bottom: 1%; height: 17%; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 0, 44, .62), rgba(60, 0, 44, 0)); }
+.sova-hero .sh-toy { position: absolute; display: block; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.sova-hero .sh-toy img { display: block; width: 100%; height: auto; }
+.sova-hero .sh-toy:hover { transform: translateY(-8px); }
+.sova-hero .sh-panda { width: 45%; left: 27%; bottom: 13%; }
+.sova-hero .sh-parrot { width: 33%; right: 1%; bottom: 37%; }
+.sova-hero .sh-truck { width: 39%; left: 1%; bottom: 5%; }
+.sova-hero .sh-duck { width: 35%; right: 6%; bottom: 4%; }
+.sova-hero .sh-tag { position: absolute; padding: 5px 13px; border-radius: 999px; background: #fff; color: #8d0f6f; font-weight: 700; font-size: 1rem; line-height: 1.3; box-shadow: 0 4px 12px rgba(60, 0, 44, .28); }
+.sova-hero .sh-panda .sh-tag { left: -14%; top: 9%; }
+.sova-hero .sh-parrot .sh-tag { right: 2%; top: 14%; }
+.sova-hero .sh-truck .sh-tag { left: 2%; top: 8%; }
+.sova-hero .sh-duck .sh-tag { right: -8%; bottom: 12%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sova-hero .sh-toy img { animation: shRise .75s cubic-bezier(.2, .9, .25, 1.12) both; animation-delay: calc(var(--i) * 90ms); }
+  .sova-hero .sh-tag { animation: shTag .3s ease-out both; animation-delay: calc(500ms + var(--i) * 90ms); }
+}
+@keyframes shRise { from { opacity: 0; transform: translateY(46px) scale(.9); } }
+@keyframes shTag { from { opacity: 0; transform: scale(.6); } }
+
+@media (max-width: 760px) {
+  .sova-hero { border-radius: 0 0 20px 20px; }
+  .sova-hero .sh-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; min-height: 0; padding-top: 12px; padding-bottom: 12px; }
+  .sova-hero h1 { font-size: clamp(1.15rem, 5.6vw, 2.3rem); line-height: 1.08; }
+  .sova-hero p, .sova-hero .sh-btn-line, .sova-hero .sh-tag { display: none; }
+  .sova-hero .sh-actions { margin-top: 10px; }
+  .sova-hero .sh-btn { min-height: 40px; padding: 0 18px; font-size: .92rem; white-space: nowrap; }
+  .sova-hero .sh-stage { max-width: 300px; }
+}

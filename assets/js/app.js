@@ -19,6 +19,22 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const money = (n) => (S ? S.general.currency : "₹") + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  // Line icons (same style everywhere, unlike emoji that look different on every phone)
+  const ICONS = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    heart: '<path d="M12 20.5s-7.6-4.6-9.6-9.3C.9 7.7 3.3 4 7 4c2.1 0 3.6 1.1 5 3 1.4-1.9 2.9-3 5-3 3.7 0 6.1 3.7 4.6 7.2-2 4.7-9.6 9.3-9.6 9.3z"/>',
+    cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.1a1.6 1.6 0 0 0 1.6 1.3h8.5a1.6 1.6 0 0 0 1.6-1.2L21 7H5.9"/>',
+    truck: '<path d="M2 6h12v10H2zM14 10h4.5l3.5 3.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>',
+    phone: '<rect x="6.5" y="2" width="11" height="20" rx="2.2"/><path d="M11 18h2"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8C10.5 5 7 4.5 7 6.8 7 8 9.5 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z"/>',
+    returns: '<path d="M3 12a9 9 0 1 0 2.7-6.4L3 8.2"/><path d="M3 3.5v4.7h4.7"/>',
+    chat: '<path d="M21 11.6a8.6 8.6 0 0 1-12.7 7.6L3 21l1.8-5.1A8.6 8.6 0 1 1 21 11.6z"/>',
+  };
+  const ic = (name, filled = false) => `<svg class="ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
+  const heart = (on) => ic("heart", on);
   const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^\s*(javascript|data|vbscript):/i.test(u || "") ? "#" : u || "#");
   const asset = (p) => (!p ? "" : /^https?:\/\//.test(p) ? p : p.replace(/^\/+/, ""));
@@ -155,15 +171,15 @@
     ${ann.length ? `<div class="topbar">${ann.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}
     <header class="site-header">
       <div class="container header-row">
-        <button class="icon-btn menu-btn" aria-label="Open menu" id="menuBtn">☰</button>
+        <button class="icon-btn menu-btn" aria-label="Open menu" id="menuBtn">${ic("menu")}</button>
         <a href="index.html" class="logo">${logo}</a>
         <form class="search" action="shop.html" role="search">
           <input type="search" name="q" placeholder="Search toys, gifts, decor…" aria-label="Search products" value="${esc(params.get("q") || "")}">
-          <button type="submit" aria-label="Search">🔍</button>
+          <button type="submit" aria-label="Search">${ic("search")}</button>
         </form>
         <nav class="header-actions">
-          <a href="shop.html?wishlist=1" class="icon-btn" aria-label="Wishlist">♡<span class="badge" id="wishBadge"></span></a>
-          <a href="cart.html" class="icon-btn" aria-label="Cart">🛒<span class="badge" id="cartBadge"></span></a>
+          <a href="shop.html?wishlist=1" class="icon-btn" aria-label="Wishlist">${ic("heart")}<span class="badge" id="wishBadge"></span></a>
+          <a href="cart.html" class="icon-btn" aria-label="Cart">${ic("cart")}<span class="badge" id="cartBadge"></span></a>
         </nav>
       </div>
       <nav class="main-nav" id="mainNav">
@@ -206,13 +222,13 @@
           <p>📍 ${esc(c.address)}</p>
           <p>📞 <a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a></p>
           <p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>
-          <p>💬 <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
+          <p>${ic("chat")} <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
         </div>
       </div>
       <div class="container footer-bottom"><span>© ${new Date().getFullYear()} ${esc(g.store_name)}. All rights reserved.</span>
         <a class="dev-credit" href="developer/"><img src="assets/img/brand/developer-sm.webp" alt="" width="40" height="34" loading="lazy"><span>Designed &amp; developed by <b>Rupak Mazumdar</b></span></a></div>
     </footer>
-    ${c.whatsapp_button ? `<a class="wa-float" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>` : ""}
+    ${c.whatsapp_button ? `<a class="wa-float" href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">${ic("chat")}</a>` : ""}
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`;
   }
 
@@ -265,7 +281,7 @@
         ${badges(p)}
         <h3>${esc(p.name)}</h3>
       </a>
-      <button class="wish ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
+      <button class="wish ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${Wish.has(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${heart(Wish.has(p.id))}</button>
       ${priceHtml(p)}
       ${onRequest(p) ? askPrice(p, "btn btn-small") : `<button class="btn btn-small" data-add="${esc(p.id)}" ${p.stock <= 0 ? "disabled" : ""}>${p.stock <= 0 ? "Sold out" : "Add to cart"}</button>`}
     </article>`;
@@ -284,7 +300,8 @@
     if (wish) {
       const on = Wish.toggle(wish.dataset.wish);
       wish.classList.toggle("on", on);
-      wish.textContent = on ? "♥" : "♡";
+      wish.innerHTML = heart(on);
+      wish.setAttribute("aria-pressed", String(on));
       toast(on ? "Saved to wishlist" : "Removed from wishlist");
     }
   });
@@ -300,7 +317,7 @@
       const topCats = CATEGORIES.filter((c) => !c.parent && c.count > 0);
       const sec = (title, link, body) => `<section><div class="container"><div class="section-head"><h2>${esc(title)}</h2>${link ? `<a href="${esc(link)}">View all →</a>` : ""}</div>${body}</div></section>`;
       const blocks = {
-        hero: () => picHero.length ? slider(picHero, "pic-hero") : (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
+        hero: () => picHero.length ? (window.SovaHero ? window.SovaHero.html(h, { esc, money, byId }) : slider(picHero, "pic-hero")) : (heroBanners.length || h.brand_hero !== false || h.hero_video || h.hero_video_2) ? slider([
             ...(h.brand_hero !== false ? [{ brand: true }] : []),
             ...(h.hero_video ? [{ image: h.hero_video, poster: h.hero_video_poster, title: "", button_text: "" }] : []),
            ...(h.hero_video_2 ? [{ image: h.hero_video_2, poster: h.hero_video_2_poster, title: "", button_text: "" }] : []),
@@ -309,10 +326,10 @@
             <div class="hero-actions"><a href="shop.html" class="btn">Shop now</a><a href="shop.html?cat=gifts" class="btn btn-ghost">Find a gift</a></div></div>
             <div class="hero-art" aria-hidden="true">${(h.hero_emojis || "").split(/\s+/).filter(Boolean).slice(0, 6).map((e) => `<span>${esc(e)}</span>`).join("")}</div></div></section>`,
         perks: () => `<section class="perks-band"><div class="container perks-grid">
-            <div class="perk"><span>🚚</span><div><b>Fast delivery</b><small>Free above ${money(S.shipping.free_above)}</small></div></div>
-            ${PAY.cod ? `<div class="perk"><span>💵</span><div><b>Cash on Delivery</b><small>Pay when it arrives</small></div></div>` : `<div class="perk"><span>📱</span><div><b>UPI payment</b><small>GPay, PhonePe, Paytm</small></div></div>`}
-            <div class="perk"><span>🎀</span><div><b>Gift wrapping</b><small>Ready to give</small></div></div>
-            <div class="perk"><span>↩️</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
+            <div class="perk"><span>${ic("truck")}</span><div><b>Fast delivery</b><small>Free above ${money(S.shipping.free_above)}</small></div></div>
+            ${PAY.cod ? `<div class="perk"><span>${ic("cash")}</span><div><b>Cash on Delivery</b><small>Pay when it arrives</small></div></div>` : `<div class="perk"><span>${ic("phone")}</span><div><b>UPI payment</b><small>GPay, PhonePe, Paytm</small></div></div>`}
+            <div class="perk"><span>${ic("gift")}</span><div><b>Gift wrapping</b><small>Ready to give</small></div></div>
+            <div class="perk"><span>${ic("returns")}</span><div><b>Easy returns</b><small>Within 7 days</small></div></div></div></section>`,
         categories: () => topCats.length ? sec("Shop by category", "shop.html", `<div class="cats">${topCats.map((c) => `
             ${c.image ? `<a class="cat cat-photo" href="shop.html?cat=${esc(c.id)}">
               <img class="cat-cover" src="${esc(asset(c.image))}" alt="${esc(c.name)}" loading="lazy">
@@ -332,9 +349,10 @@
       };
       const order = (h.sections || []).slice();
       if (!order.some((x) => x.key === "characters")) { const at = order.findIndex((x) => x.key === "categories"); order.splice(at + 1, 0, { key: "characters", enabled: true }); }
-      $("#home").innerHTML = (picHero.length ? `<h1 class="sr-only">${esc(S.general.site_title || S.general.store_name)}</h1>` : "") + order.filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
+      $("#home").innerHTML = (picHero.length && !window.SovaHero ? `<h1 class="sr-only">${esc(S.general.site_title || S.general.store_name)}</h1>` : "") + order.filter((s) => s.enabled && blocks[s.key]).map((s) => blocks[s.key]()).join("");
       startSlider();
       heroShader();
+      if (window.SovaHero) window.SovaHero.mount();
     },
 
     shop() {
@@ -355,7 +373,10 @@
           CATEGORIES.filter((x) => x.parent === p.id).map((x) => `<option value="${esc(x.id)}" ${x.id === cat ? "selected" : ""}>— ${esc(x.name)}</option>`).join("")).join("");
       if (params.get("sort")) $("#sort").value = params.get("sort");
 
-      const render = () => {
+      const PAGE = 48;                 // a phone shows 48 products at a time instead of all of them at once
+      let shown = PAGE;
+      const render = (more = false) => {
+        shown = more ? shown + PAGE : PAGE;
         const sort = $("#sort").value;
         const cv = $("#catFilter").value;
         const max = Number($("#maxPrice").value);
@@ -379,15 +400,18 @@
         list = list.slice().sort(sorters[sort] || sorters.popular);
         $("#resultCount").textContent = `${list.length} product${list.length === 1 ? "" : "s"}`;
         $("#shopGrid").innerHTML = !list.length && q
-          ? `<div class="empty"><p>No “${esc(params.get("q"))}” products are listed online yet — we may have them in the shop!</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, do you have ${params.get("q")} items?`)}">💬 Ask us on WhatsApp</a> <a href="shop.html" class="btn btn-ghost">Browse all products</a></div>`
-          : `<h2 class="sr-only">Products</h2>${grid(list)}`;
+          ? `<div class="empty"><p>No “${esc(params.get("q"))}” products are listed online yet — we may have them in the shop!</p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, do you have ${params.get("q")} items?`)}">${ic("chat")} Ask us on WhatsApp</a> <a href="shop.html" class="btn btn-ghost">Browse all products</a></div>`
+          : `<h2 class="sr-only">Products</h2>${grid(list.slice(0, shown))}` +
+            (list.length > shown ? `<div class="show-more"><button class="btn btn-ghost" id="showMore">Show more products (${list.length - shown} more)</button></div>` : "");
+        const moreBtn = $("#showMore");
+        if (moreBtn) moreBtn.addEventListener("click", () => render(true));
       };
       // Round up to the slider's step: the browser would snap ₹999 down to ₹950 and hide the dearest products.
       const step = Number($("#maxPrice").step) || 1;
       const maxAll = Math.ceil(Math.max(100, ...PRODUCTS.map((p) => p.price)) / step) * step;
       $("#maxPrice").max = maxAll;
       $("#maxPrice").value = maxAll;
-      ["#sort", "#catFilter", "#maxPrice", "#inStock"].forEach((s) => $(s).addEventListener("input", render));
+      ["#sort", "#catFilter", "#maxPrice", "#inStock"].forEach((s) => $(s).addEventListener("input", () => render()));
       render();
     },
 
@@ -435,15 +459,15 @@
               ${onRequest(p) ? askPrice(p, "btn") : `<div class="qty"><button type="button" id="qMinus" aria-label="Decrease">−</button><input id="qty" type="number" min="1" max="${p.stock}" value="1" aria-label="Quantity"><button type="button" id="qPlus" aria-label="Increase">+</button></div>
               <button class="btn" id="addBtn" ${p.stock <= 0 ? "disabled" : ""}>Add to cart</button>
               <button class="btn btn-alt" id="buyBtn" ${p.stock <= 0 ? "disabled" : ""}>Buy now</button>`}
-              <button class="wish inline ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-label="Add to wishlist">${Wish.has(p.id) ? "♥" : "♡"}</button>
+              <button class="wish inline ${Wish.has(p.id) ? "on" : ""}" data-wish="${esc(p.id)}" aria-pressed="${Wish.has(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${heart(Wish.has(p.id))}</button>
             </div>
             <div class="perks">
-              <span>🚚 Free delivery above ${money(S.shipping.free_above)}</span>
-              ${PAY.cod ? "<span>💵 Cash on Delivery</span>" : "<span>📱 UPI payment</span>"}
-              <span>🎀 Gift wrap on request</span>
-              <span>↩️ Easy 7-day returns</span>
+              <span>${ic("truck")} Free delivery above ${money(S.shipping.free_above)}</span>
+              ${PAY.cod ? `<span>${ic("cash")} Cash on Delivery</span>` : `<span>${ic("phone")} UPI payment</span>`}
+              <span>${ic("gift")} Gift wrap on request</span>
+              <span>${ic("returns")} Easy 7-day returns</span>
             </div>
-            <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, I have a question about "${p.name}" (${p.sku}).`)}">💬 Ask about this product on WhatsApp</a>
+            <a class="wa-link" target="_blank" rel="noopener" href="https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, I have a question about "${p.name}" (${p.sku}).`)}">${ic("chat")} Ask about this product on WhatsApp</a>
           </div>
         </div>`;
       $$("[data-img]").forEach((b) => b.addEventListener("click", () => { $("#mainImg").innerHTML = visual(p, "large", Number(b.dataset.img)); $$("[data-img]").forEach((x) => x.classList.toggle("on", x === b)); }));
@@ -468,7 +492,7 @@
         const items = Cart.items();
         const el = $("#cart");
         if (!items.length) {
-          el.innerHTML = `<div class="empty"><p>🛒 Your cart is empty.</p><a href="shop.html" class="btn">Start shopping</a></div>`;
+          el.innerHTML = `<div class="empty"><p>${ic("cart")} Your cart is empty.</p><a href="shop.html" class="btn">Start shopping</a></div>`;
           return;
         }
         const t = await serverTotals(coupon).catch((e) => { if (coupon) { toast(e.message); coupon = ""; saveCoupon(""); } return Cart.totals(); });
@@ -518,7 +542,7 @@
       }
       let coupon = loadCoupon();
       const pay = S.payment;
-      const methods = [PAY.cod && ["Cash on Delivery", "💵 Cash on Delivery", "COD"], PAY.upi && ["UPI", "📱 UPI (Google Pay, PhonePe, Paytm)", "UPI"], PAY.online && ["ONLINE", "💳 Pay online", "ONLINE"]].filter(Boolean);
+      const methods = [PAY.cod && ["Cash on Delivery", `${ic("cash")} Cash on Delivery`, "COD"], PAY.upi && ["UPI", `${ic("phone")} UPI (Google Pay, PhonePe, Paytm)`, "UPI"], PAY.online && ["ONLINE", `${ic("card")} Pay online`, "ONLINE"]].filter(Boolean);
       $("#payOptions").innerHTML = methods.map(([, label, val], i) => `<label class="pay-option"><input type="radio" name="payment" value="${val}" ${i === 0 ? "checked" : ""}> ${label}</label>`).join("") || `<p class="note">Online ordering is paused. Please contact us on WhatsApp.</p>`;
       $("#upiId").textContent = pay.upi_id;
       $("#upiName").textContent = pay.upi_name;
@@ -580,7 +604,7 @@
         <p>Order number: <b>${esc(o.orderId)}</b></p>
         <p>Total: <b>${money(o.total)}</b> · Payment: <b>${esc(o.payment === "COD" ? "Cash on Delivery" : o.payment)}</b></p>
         ${o.payment === "UPI" ? upiPay(o) : ""}
-        <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">💬 Send order on WhatsApp</a></p>
+        <p><a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">${ic("chat")} Send order on WhatsApp</a></p>
         <p class="note">Your order is saved with us. Sending it on WhatsApp helps us confirm faster.</p>
         <div class="review-ask"><p>Happy with Sova Mart? A quick Google review helps other families in Dhupguri find us.</p>${reviewButton("Rate us on Google")}</div>`;
     },
@@ -631,7 +655,7 @@
         <h3>Pay ${money(o.total)} by UPI</h3>
         ${pay.upi_qr ? `<img src="${esc(asset(pay.upi_qr))}" alt="UPI QR code for ${esc(pay.upi_name)}" width="200" height="200">` : ""}
         <p><b>${esc(pay.upi_name)}</b><br>UPI ID: <b>${esc(pay.upi_id)}</b></p>
-        <p><a class="btn btn-alt" href="${esc(link)}">📱 Pay ${money(o.total)} in UPI app</a></p>
+        <p><a class="btn btn-alt" href="${esc(link)}">${ic("phone")} Pay ${money(o.total)} in UPI app</a></p>
         <p class="note">Scan the QR from another phone, or tap the button on your phone. Enter <b>${money(o.total)}</b> if asked, then send the payment screenshot on WhatsApp.</p>
       </div>`;
   }
@@ -776,7 +800,7 @@
   function maintenance(d) {
     document.title = d.settings.general.store_name + " — back soon";
     document.body.innerHTML = `<main class="maintenance"><div class="logo-mark big">${esc(d.settings.general.store_name.slice(0, 1))}</div><h1>${esc(d.settings.general.store_name)}</h1><p>${esc(d.message)}</p>
-      <p><a class="btn" href="https://wa.me/${esc(d.settings.contact.whatsapp)}" target="_blank" rel="noopener">💬 WhatsApp us</a></p></main>`;
+      <p><a class="btn" href="https://wa.me/${esc(d.settings.contact.whatsapp)}" target="_blank" rel="noopener">${ic("chat")} WhatsApp us</a></p></main>`;
   }
 
   function useData(d) {
