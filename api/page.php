@@ -66,11 +66,14 @@ try {
     }
     // Developer credit under the catalogue. The number is the developer's, not the shop's.
     // The black and gold look (catalogue/siliguri.css) also belongs to this shop only.
+    $credit = str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT);
     if ($f === 'catalogue/index.html') $html = strtr($html, [
-        '<footer id="foot"></footer>' => '<footer id="foot"></footer>' . "\n" . str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT),
+        '<footer id="foot"></footer>' => '<footer id="foot"></footer>' . "\n" . $credit,
         '<html lang="en">' => '<html lang="en" class="premium">', 'content="#211a38"' => 'content="#14110f"',
-        '</head>' => '  <link rel="stylesheet" href="/catalogue/siliguri.css?v=1">' . "\n</head>",
+        '</head>' => '  <link rel="stylesheet" href="/catalogue/siliguri.css?v=2">' . "\n</head>",
     ]);
+    require __DIR__ . '/lib/siliguri_page.php';
+    if (isset(INFO_PAGES[$f])) $html = siliguri_page($html, $f, $s, $credit);
     echo $html;
 } catch (Throwable $x) {
     http_response_code(503);
