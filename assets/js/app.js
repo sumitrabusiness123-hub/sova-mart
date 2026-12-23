@@ -36,8 +36,14 @@
   const ic = (name, filled = false) => `<svg class="ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="${filled ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
   const heart = (on) => ic("heart", on);
   const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const safeUrl = (u) => (/^\s*(javascript|data|vbscript):/i.test(u || "") ? "#" : u || "#");
+  /* Links typed in the admin: only web, email and phone links, judged the way the browser itself reads the address. */
+  const safeUrl = (u) => {
+    if (!u) return "#";
+    try { return ["http:", "https:", "mailto:", "tel:"].includes(new URL(u, document.baseURI).protocol) ? u : "#"; } catch (e) { return "#"; }
+  };
   const asset = (p) => (!p ? "" : /^https?:\/\//.test(p) ? p : p.replace(/^\/+/, ""));
+  /* A picture address inside CSS url('…'): esc() alone is undone by the browser before the CSS is read. */
+  const cssUrl = (p) => `url('${esc(asset(p).replace(/["'()\\\x00-\x20]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")))}')`;
   const byId = (id) => PRODUCTS.find((p) => p.id === id);
   const catById = (id) => CATEGORIES.find((c) => c.id === id);
   const inCat = (p, cat) => p.category === cat || p.subcategory === cat;
@@ -371,7 +377,7 @@
         offers: () => OFFERS.length ? sec("Current offers", "shop.html?offers=1", `<div class="offer-strip">${OFFERS.map((o) => `<a class="offer-card" href="shop.html?offers=1"><b>${esc(o.name)}</b><span>${o.type === "percent" ? `${o.value}% OFF` : `${money(o.value)} OFF`}</span>${o.ends_at ? `<small>Ends ${new Date(o.ends_at.replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</small>` : ""}</a>`).join("")}</div>`) : "",
         bestsellers: () => { const l = PRODUCTS.filter((p) => p.bestseller).slice(0, per); return l.length ? sec("Bestsellers", "shop.html?sort=popular", grid(l)) : ""; },
         promos: () => promos.length ? `<section><div class="container promo">${promos.map((b, i) => `
-            <div class="promo-card ${i % 2 ? "promo-b" : "promo-a"}" style="${b.image ? `background:url('${esc(asset(b.image))}') center/cover` : b.bg_color ? `background:${esc(b.bg_color)}` : ""}">
+            <div class="promo-card ${i % 2 ? "promo-b" : "promo-a"}" style="${b.image ? `background:${cssUrl(b.image)} center/cover` : b.bg_color ? `background:${esc(b.bg_color)}` : ""}">
               <h3>${esc(b.title)}</h3>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div>`).join("")}</div></section>` : "",
         new: () => { const l = PRODUCTS.filter((p) => p.new).slice(0, per); return l.length ? sec("New arrivals", "shop.html", grid(l)) : ""; },
       };
@@ -394,7 +400,7 @@
       document.title = `${(c && c.seo.title) || title} — ${S.general.store_name}`;
       if (c && (c.seo.description || c.description)) setMeta("name", "description", c.seo.description || c.description);
       const catBanner = BANNERS.find((b) => b.placement === "category");
-      if (catBanner && !wishOnly && !q) $("#shopBanner").innerHTML = `<div class="container"><div class="shop-banner" style="${catBanner.image ? `background:url('${esc(asset(catBanner.image))}') center/cover` : `background:${esc(catBanner.bg_color || "var(--brand)")}`}"><b>${esc(catBanner.title)}</b>${catBanner.subtitle ? `<span>${esc(catBanner.subtitle)}</span>` : ""}${catBanner.button_text ? `<a class="btn btn-small" style="width:auto;background:#fff;color:#111" href="${esc(safeUrl(catBanner.link_url))}">${esc(catBanner.button_text)}</a>` : ""}</div></div>`;
+      if (catBanner && !wishOnly && !q) $("#shopBanner").innerHTML = `<div class="container"><div class="shop-banner" style="${catBanner.image ? `background:${cssUrl(catBanner.image)} center/cover` : `background:${esc(catBanner.bg_color || "var(--brand)")}`}"><b>${esc(catBanner.title)}</b>${catBanner.subtitle ? `<span>${esc(catBanner.subtitle)}</span>` : ""}${catBanner.button_text ? `<a class="btn btn-small" style="width:auto;background:#fff;color:#111" href="${esc(safeUrl(catBanner.link_url))}">${esc(catBanner.button_text)}</a>` : ""}</div></div>`;
 
       $("#catFilter").innerHTML = `<option value="">All categories</option>` +
         CATEGORIES.filter((x) => !x.parent && (x.count > 0 || x.id === cat)).map((p) => `<option value="${esc(p.id)}" ${p.id === cat ? "selected" : ""}>${esc(p.name)}</option>` +
@@ -725,8 +731,8 @@
   function slider(list, cls = "") {
     return `<section class="slider ${cls}" aria-roledescription="carousel"><div class="slides">${list.map((b, i) => b.pic ? `
       <a class="slide pic-slide ${i === 0 ? "on" : ""}" href="${esc(safeUrl(b.link_url))}"><img src="${esc(asset(b.image))}" ${bannerSizes(b.image)} alt="${esc(S.general.store_name)} offer ${i + 1}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : b.brand ? brandSlide(i === 0) : isVideo(b.image) ? videoSlide(b, i === 0) : `
-      <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:url('${esc(asset(b.image))}')` : `background:${esc(b.bg_color || "var(--brand)")}`}">
-        ${b.image ? `<div class="slide-art" style="background-image:url('${esc(asset(b.image))}')" aria-hidden="true"></div>` : ""}
+      <div class="slide ${i === 0 ? "on" : ""}" style="${b.image ? `background-image:${cssUrl(b.image)}` : `background:${esc(b.bg_color || "var(--brand)")}`}">
+        ${b.image ? `<div class="slide-art" style="background-image:${cssUrl(b.image)}" aria-hidden="true"></div>` : ""}
         <div class="container slide-inner"><h1>${esc(b.title)}</h1>${b.subtitle ? `<p>${esc(b.subtitle)}</p>` : ""}${b.button_text ? `<a href="${esc(safeUrl(b.link_url))}" class="btn">${esc(b.button_text)}</a>` : ""}</div></div>`).join("")}</div>
       ${list.length > 1 ? `<div class="dots">${list.map((_, i) => `<button class="${i === 0 ? "on" : ""}" data-slide="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>` : ""}</section>`;
   }

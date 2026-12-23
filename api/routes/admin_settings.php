@@ -19,6 +19,7 @@ function sanitize_section(string $section, array $in): array
                 if (!is_array($item)) continue;
                 $clean[] = array_map(fn($x) => is_bool($x) ? $x : mb_substr(trim((string) $x), 0, 200), array_intersect_key($item, array_flip(['key', 'label', 'url', 'enabled'])));
             }
+            foreach ($clean as $item) if (isset($item['url']) && !is_safe_link((string) $item['url'])) throw new HttpError(422, 'Links must be a page of this website or start with https://.');
             $out[$k] = $clean;
         } else {
             $s = trim((string) $v);
@@ -30,6 +31,7 @@ function sanitize_section(string $section, array $in): array
             if ($k === 'whatsapp' && $s !== '' && !preg_match('/^\d{10,15}$/', $s)) throw new HttpError(422, 'WhatsApp number must be digits with country code, e.g. 919332500230.');
             if ($k === 'theme' && !in_array($s, ['playful', 'cinematic', 'classic'], true)) throw new HttpError(422, 'Choose a theme from the list.');
             if ($k === 'font' &&!in_array($s, ['Poppins', 'Inter', 'Nunito', 'Montserrat', 'Lato', 'Roboto', 'Baloo 2', 'Quicksand'], true)) throw new HttpError(422, 'Choose a font from the list.');
+            if (($section === 'social' || str_ends_with($k, '_link')) && !is_safe_link($s)) throw new HttpError(422, 'Links must be a page of this website or start with https://.');
             $out[$k] = $s;
         }
     }

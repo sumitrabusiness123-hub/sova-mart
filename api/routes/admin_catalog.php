@@ -137,6 +137,7 @@ function save_banner(?int $id, array $raw): array
 {
     $in = validate($raw, BANNER_RULES, $id !== null);
     if (isset($in['bg_color']) && $in['bg_color'] && !preg_match('/^(#[0-9a-f]{3,8}|linear-gradient\([#0-9a-z ,.%()-]+\))$/i', $in['bg_color'])) throw new HttpError(422, 'Background must be a colour like #e8456b.');
+    if (!empty($in['image']) && preg_match('/["\'()<>\\\\\s]/', $in['image'])) throw new HttpError(422, 'Choose the picture from the media library. Its address cannot contain spaces, quotes or brackets.');
     $before = $id ? one('SELECT * FROM banners WHERE id = ?', [$id]) : null;
     if ($id) update('banners', $in, 'id = ?', [$id]); else $id = insert('banners', $in);
     $after = one('SELECT * FROM banners WHERE id = ?', [$id]);

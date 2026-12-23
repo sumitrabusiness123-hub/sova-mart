@@ -14,7 +14,7 @@ Copyright (c) 2014 Simon Bengtsson, https://github.com/simonbengtsson/jspdf-auto
 The MIT License (MIT)
 ---------------------
 Copyright (c) 2012 davidshimjs
-== xlsx-0.18.5
+== xlsx-0.20.3
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
