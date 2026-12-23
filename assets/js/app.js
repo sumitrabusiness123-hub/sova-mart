@@ -221,7 +221,7 @@
           <h4>Contact</h4>
           <p>📍 ${esc(c.address)}</p>
           <p>📞 <a href="tel:${esc(c.phone.replace(/\s/g, ""))}">${esc(c.phone)}</a></p>
-          <p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>
+          ${c.email ? `<p>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ""}
           <p>${ic("chat")} <a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
         </div>
       </div>
@@ -832,6 +832,7 @@
     const map = { address: S.contact.address, phone: S.contact.phone, email: S.contact.email, hours: S.contact.hours, store_name: S.general.store_name,
       free_above: money(S.shipping.free_above), shipping_fee: money(S.shipping.fee) };
     $$("[data-store]").forEach((el) => { if (map[el.dataset.store] !== undefined) el.textContent = map[el.dataset.store]; });
+    if (!S.contact.email) $$("[data-email-only]").forEach((el) => { el.hidden = true; });
   }
 
   function visit() {
