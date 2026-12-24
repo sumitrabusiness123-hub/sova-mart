@@ -20,6 +20,7 @@ try {
     require __DIR__ . '/lib/core.php';
     require __DIR__ . '/lib/auth.php';
     require __DIR__ . '/lib/store.php';
+    require __DIR__ . '/lib/seo_text.php';
     date_default_timezone_set((string) config('timezone', 'Asia/Kolkata'));
     $html = (string) file_get_contents($file);
     $data = cache_get('store', 300);
@@ -115,8 +116,9 @@ function render_page(string $page, string $html, array $d): string
         $cat = $cats[$p['category']] ?? null; $sub = $cats[$p['subcategory']] ?? null;
         $images = array_values(array_filter(array_map(fn($i) => abs_url($base, $i['src']), $p['images'] ?? [])));
         $img = abs_url($base, $p['seo']['image'] ?? null) ?: ($images[0] ?? $defaultImg);
-        $title = $p['seo']['title'] ?: "{$p['name']} — Buy Online | $store, Dhupguri";
-        $desc = $p['seo']['description'] ?: mb_substr(trim("{$p['name']}" . (on_request($p) ? '' : ' for ' . money_txt($p['price'])) . " at $store, {$s['contact']['city']}. " . preg_replace('/\s+/', ' ', (string) $p['description']) . ' Cash on Delivery & UPI.'), 0, 300);
+        $title = $p['seo']['title'] ?: (!on_request($p) ? "{$p['name']} Price " . money_txt($p['price']) . " | $store, Dhupguri" : "{$p['name']} | $store, Dhupguri");
+        $desc = $p['seo']['description'] ?: mb_substr("Buy {$p['name']}" . (!on_request($p) ? ' for ' . money_txt($p['price']) : '') . " at $store, {$s['contact']['city']}. " . product_blurb($p) . ($sub ? $sub['name'] . '. ' : ($cat ? $cat['name'] . '. ' : ''))
+            . (!on_request($p) && (float) $p['price'] >= (float) $s['shipping']['free_above'] ? 'Free delivery, ' : '') . 'Cash on Delivery & UPI.', 0, 300);
         $crumbs = [['Home', $base]]; if ($cat) $crumbs[] = [$cat['name'], $base . 'shop.html?cat=' . rawurlencode($cat['id'])]; if ($sub) $crumbs[] = [$sub['name'], $base . 'shop.html?cat=' . rawurlencode($sub['id'])]; $crumbs[] = [$p['name'], $url];
         $productLd = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['name'], 'sku' => $p['sku'], 'description' => $p['description'] ?: $desc,
             'image' => $images ?: [$img], 'brand' => ['@type' => 'Brand', 'name' => $p['brand'] ?: $store], 'category' => $cat['name'] ?? null,
@@ -146,9 +148,10 @@ function render_page(string $page, string $html, array $d): string
         if ($c) $list = array_values(array_filter($list, fn($p) => $p['category'] === $c['id'] || $p['subcategory'] === $c['id']));
         if ($q !== '') { $ql = mb_strtolower($q); $list = array_values(array_filter($list, fn($p) => str_contains(mb_strtolower($p['name'] . ' ' . $p['description'] . ' ' . implode(' ', $p['tags'] ?? [])), $ql))); }
         $name = $c ? $c['name'] : ($q !== '' ? "Search: $q" : 'All Products');
+        $text = $c && $q === '' ? category_seo($c['id'], $list) : null;
         $url = $base . 'shop.html' . ($c ? '?cat=' . rawurlencode($c['id']) : '');
-        $title = $c ? (($c['seo']['title'] ?? '') ?: "{$c['name']} — Buy Online in Dhupguri | $store") : ($q !== '' ? "“{$q}” — {$store}" : "Shop Toys, Gifts & Party Supplies Online | $store");
-        $desc = $c ? (($c['seo']['description'] ?? '') ?: ($c['description'] ?: "Shop {$c['name']} at $store, Dhupguri. " . count($list) . " products with Cash on Delivery & UPI, free delivery above ₹" . (int) $s['shipping']['free_above'] . '.'))
+        $title = $c ? (($c['seo']['title'] ?? '') ?: $text[0] ?? "{$c['name']} — Buy Online in Dhupguri | $store") : ($q !== '' ? "“{$q}” — {$store}" : "Shop Toys, Gifts & Party Supplies Online | $store");
+        $desc = $c ? (($c['seo']['description'] ?? '') ?: ($c['description'] ?: $text[1] ?? "Shop {$c['name']} at $store, Dhupguri. " . count($list) . " products with Cash on Delivery & UPI, free delivery above ₹" . (int) $s['shipping']['free_above'] . '.'))
             : "Browse " . count($d['products']) . " toys, gifts, stationery, decor and party supplies at $store, Dhupguri. Cash on Delivery & UPI.";
         $itemLd = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $name, 'itemListElement' => array_map(fn($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => $base . product_link($p), 'name' => $p['name']], array_slice($list, 0, 50), array_keys(array_slice($list, 0, 50)))];
         $crumbs = [['Home', $base], ['Shop', $base . 'shop.html']]; if ($c) $crumbs[] = [$c['name'], $url];
@@ -156,6 +159,7 @@ function render_page(string $page, string $html, array $d): string
             'robots' => ($q !== '' || ($c && !$list)) ? 'noindex, follow' : $robotsAll, 'google' => $google, 'jsonld' => [$itemLd, breadcrumbs_ld($crumbs)]]);
         $h1 = '<h1 id="shopTitle">' . h($name) . '</h1>'; $html = preg_replace_callback('#<h1 id="shopTitle">.*?</h1>#s', fn() => $h1, $html, 1);
         $grid = $list ? '<h2 class="sr-only">Products</h2><div class="grid">' . implode('', array_map('product_card_html', $list)) . '</div>' : '<div class="empty"><p>No products found.</p></div>';
+        if ($text) $html = str_replace('</main>', seo_block("{$c['name']} at $store, Dhupguri", $text[2], $d['categories'], $c['id']) . '</main>', $html);
         return str_replace('<div id="shopGrid"></div>', '<div id="shopGrid">' . $grid . '</div>', $html);
     }
 
@@ -177,6 +181,7 @@ function render_page(string $page, string $html, array $d): string
     $body = '<section class="hero"><div class="container"><div><h1>' . h($s['home']['hero_title']) . ' <span>' . h($s['home']['hero_highlight']) . '</span></h1><p>' . h($s['home']['hero_text']) . '</p><a href="shop.html" class="btn">Shop now</a></div></div></section>'
         . '<section><div class="container"><div class="section-head"><h2>Shop by category</h2></div><div class="cats">' . implode('', array_map(fn($c) => '<a class="cat" href="shop.html?cat=' . h(rawurlencode($c['id'])) . '"><span>' . h($c['name']) . '</span></a>', $top)) . '</div></div></section>'
         . '<section><div class="container"><div class="section-head"><h2>Featured</h2></div><div class="grid">' . implode('', array_map('product_card_html', $feat)) . '</div></div></section>';
+    $html = str_replace('</main>', seo_block("Toy and gift shop in Dhupguri", "$store is a toy and gift shop (খেলনা ও উপহারের দোকান) on Thana Road, opposite the Fish Market, in Dhupguri, Jalpaiguri district, West Bengal. We sell kids toys, remote control cars, drones, soft toys, games, LED lamps, birthday gifts and stationery. Visit the shop or order online with Cash on Delivery or UPI.", $d['categories']) . '</main>', $html);
     return preg_replace_callback('#<div id="home">.*?</div></div></div>#s', fn() => '<div id="home">' . $body . '</div>', $html, 1);
 }
 
