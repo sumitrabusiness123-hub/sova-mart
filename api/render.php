@@ -16,14 +16,27 @@ $page = preg_replace('/[^a-z]/', '', (string) ($_GET['page'] ?? 'index'));
 if (!in_array($page, ['index', 'shop', 'product'], true)) $page = 'index';
 $file = dirname(__DIR__) . "/$page.html";
 
+if ($page === 'index') {
+    header('Link: </llms.txt>; rel="describedby"; type="text/plain", </>; rel="alternate"; type="text/markdown"');
+    header('Vary: Accept');
+}
+
 try {
     require __DIR__ . '/lib/core.php';
     require __DIR__ . '/lib/auth.php';
     require __DIR__ . '/lib/store.php';
+    require __DIR__ . '/lib/agents.php';
     date_default_timezone_set((string) config('timezone', 'Asia/Kolkata'));
+    $data = public_store();
+    if ($page === 'index' && wants_markdown((string) ($_SERVER['HTTP_ACCEPT'] ?? ''))) {
+        $out = home_markdown($data, site_base());
+        header('Content-Type: text/markdown; charset=utf-8');
+        header('Cache-Control: private, no-store'); // a shared cache must never hand this to a browser
+        header('X-Content-Type-Options: nosniff');
+        echo $out;
+        exit;
+    }
     $html = (string) file_get_contents($file);
-    $data = cache_get('store', 300);
-    if (!$data) { $data = store_payload(false); cache_put('store', $data); }
     $out = render_page($page, $html, $data);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: public, max-age=60');
@@ -36,14 +49,6 @@ try {
 }
 
 function h($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-
-function money_txt($n): string { return '₹' . number_format((float) $n, ((float) $n == floor((float) $n)) ? 0 : 2); }
-
-function abs_url(string $base, ?string $path): ?string
-{
-    if (!$path) return null;
-    return preg_match('#^https?://#', $path) ? $path : $base . ltrim($path, '/');
-}
 
 /** Replace or add head tags. */
 function set_head(string $html, array $meta): string
@@ -72,16 +77,11 @@ function set_head(string $html, array $meta): string
     return $html;
 }
 
-/** No selling price yet: shown as "Price on request", without an offer in the structured data. */
-function on_request(array $p): bool { return !($p['regular_price'] > 0); }
-
 function price_html(array $p): string
 {
     if (on_request($p)) return '<div class="price"><b>Price on request</b></div>';
     return '<div class="price"><b>' . money_txt($p['price']) . '</b>' . (!empty($p['mrp']) ? '<s>' . money_txt($p['mrp']) . '</s>' : '') . '</div>';
 }
-
-function product_link(array $p): string { return 'product.html?id=' . rawurlencode($p['id']); }
 
 function product_card_html(array $p): string
 {
@@ -94,7 +94,7 @@ function product_card_html(array $p): string
 function render_page(string $page, string $html, array $d): string
 {
     $s = $d['settings'];
-    $base = rtrim((string) config('site_url', 'https://www.sovamart.in'), '/') . '/';
+    $base = site_base();
     $store = $s['general']['store_name'];
     $defaultImg = abs_url($base, $s['seo']['og_image'] ?: 'assets/img/og-image.png');
     $google = $s['seo']['google_verification'] ?: null;
@@ -102,6 +102,7 @@ function render_page(string $page, string $html, array $d): string
     $cats = array_column($d['categories'], null, 'id');
     $orgLd = ['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $store, 'url' => $base,
         'logo' => $base . 'assets/img/brand/sova-logo.png', 'telephone' => $s['contact']['phone'], 'email' => $s['contact']['email']];
+    if ($profiles = social_profiles($s['social'])) $orgLd['sameAs'] = $profiles;
 
     if ($page === 'product') {
         $slug = (string) ($_GET['id'] ?? '');

@@ -287,6 +287,59 @@ s, sm = Client().req("GET", "/sitemap.xml", raw=True)
 check("dynamic sitemap lists products", s == 200 and b"product.html?id=test-drone-b-x1-b" in sm, sm[:200])
 s, rb = Client().req("GET", "/robots.txt", raw=True)
 check("dynamic robots.txt", s == 200 and b"Sitemap:" in rb)
+check("robots.txt declares content signals", b"\nContent-Signal: search=yes, ai-train=no\n" in rb, rb)
+
+print("== AI agents")
+ROOT = sys.argv[1].rstrip("/")
+
+
+def page(path, accept="*/*", data=None):
+    r = urllib.request.Request(ROOT + path, data=data, headers={"Accept": accept, "Content-Type": "application/json"})
+    try:
+        res = urllib.request.urlopen(r)
+    except urllib.error.HTTPError as e:
+        res = e
+    return res.status, res.headers, res.read().decode()
+
+
+def mcp(method, params=None, **extra):
+    s, _, t = page("/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}, **extra}).encode())
+    return s, json.loads(t)
+
+
+s, h, t = page("/llms.txt")
+check("llms.txt lists absolute links", s == 200 and h["Content-Type"].startswith("text/plain") and t.startswith("# ") and "](http" in t, t[:200])
+s, h, t = page("/", "text/markdown, text/plain;q=0.5")
+check("homepage as Markdown", s == 200 and h["Content-Type"].startswith("text/markdown") and t.startswith("# ") and "no-store" in h["Cache-Control"], t[:200])
+s, h, t = page("/", "text/html,application/xhtml+xml,*/*;q=0.8")
+check("browsers still get HTML", h["Content-Type"].startswith("text/html") and "<h1>" in t)
+check("homepage Link and Vary headers", "</llms.txt>" in h["Link"] and h["Vary"] == "Accept")
+check("homepage links about, contact and terms", all(f'href="{x}.html"' in t for x in ("about", "contact", "terms")))
+check("wildcard Accept gets HTML", page("/")[1]["Content-Type"].startswith("text/html"))
+check("no sameAs until profiles are saved", "sameAs" not in t)
+A.req("PUT", "/admin/settings/social", {"data": {"facebook": "https://www.facebook.com/example-shop", "instagram": "not a link"}, "publish": True})
+t = page("/")[2]
+check("sameAs lists saved profiles only", '"sameAs":["https://www.facebook.com/example-shop"]' in t)
+s, h, t = page("/.well-known/mcp/server-card.json")
+card = json.loads(t)
+check("MCP server card", s == 200 and card["name"] and card["version"] and card["capabilities"]["tools"] is not None and card["remotes"][0]["url"].endswith("/mcp"), card)
+s, r = mcp("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+check("MCP initialize", r["result"]["protocolVersion"] == "2025-06-18", r)
+check("MCP notification accepted", page("/mcp", data=b'{"jsonrpc":"2.0","method":"notifications/initialized"}')[0] == 202)
+check("MCP GET has no stream", page("/mcp")[0] == 405)
+s, r = mcp("tools/list")
+check("MCP lists tools", {x["name"] for x in r["result"]["tools"]} == {"search_products", "get_product", "list_categories", "get_store_info"}, r)
+s, r = mcp("tools/call", {"name": "search_products", "arguments": {"limit": 2}})
+found = r["result"]["structuredContent"]
+check("MCP search", found["total"] >= 1 and 1 <= len(found["products"]) <= 2, r)
+s, r = mcp("tools/call", {"name": "get_product", "arguments": {"id": found["products"][0]["id"]}})
+check("MCP product details never include costs", r["result"]["structuredContent"]["sku"] and "purchase" not in json.dumps(r) and "landed" not in json.dumps(r), r)
+for tool in ("list_categories", "get_store_info"):
+    check(f"MCP {tool}", mcp("tools/call", {"name": tool})[1]["result"]["isError"] is False)
+check("MCP unknown product is a tool error", mcp("tools/call", {"name": "get_product", "arguments": {"id": "nope"}})[1]["result"]["isError"] is True)
+check("MCP rejects bad arguments", mcp("tools/call", {"name": "search_products", "arguments": {"limit": 999}})[1]["error"]["code"] == -32602)
+check("MCP unknown method", mcp("nope")[1]["error"]["code"] == -32601)
+check("MCP parse error", json.loads(page("/mcp", data=b"{")[2])["error"]["code"] == -32700)
 
 print("== Dashboard, reports, search, notifications")
 s, dsh = A.req("GET", "/admin/dashboard")

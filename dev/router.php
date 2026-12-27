@@ -8,6 +8,9 @@ if (preg_match('#^/uploads/.*\.php#i', $path)) { http_response_code(403); exit('
 if (preg_match('#^/uploads/(.+)$#', $path, $m) && !is_file($root . $path)) { $_GET['f'] = rawurldecode($m[1]); require $root . '/api/upload.php'; return true; }
 if (preg_match('#^/catalog/?$#', $path)) { header('Location: /catalogue/', true, 302); return true; }
 if ($path === '/sitemap.xml' || $path === '/robots.txt') { $_GET['__path'] = ltrim($path, '/'); require $root . '/api/index.php'; return true; }
+$agents = ['/llms.txt' => 'llms.txt', '/mcp' => 'mcp', '/.well-known/mcp/server-card.json' => 'mcp-server-card'];
+if (isset($agents[$path])) { $_GET['__path'] = $agents[$path]; require $root . '/api/index.php'; return true; }
+if (preg_match('#^/(terms|privacy|shipping|returns)\.html$#', $path, $m)) { header("Location: /policies.html#$m[1]", true, 301); return true; }
 if (preg_match('#^/([a-f0-9]{32})\.txt$#', $path, $m)) { $_GET['__path'] = 'indexnow-key/' . $m[1]; require $root . '/api/index.php'; return true; }
 if (preg_match('#^/landing(/|$)#', $path)) { header('Location: /', true, 302); return true; }   // retired landing page
 if ($path === '/') { $_GET['page'] = 'index'; require $root . '/api/render.php'; return true; }   // homepage = store home

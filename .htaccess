@@ -14,11 +14,18 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 # Sitemap and robots are generated live from the admin SEO settings.
 RewriteRule ^sitemap\.xml$ api/index.php?__path=sitemap.xml [L,QSA]
 RewriteRule ^robots\.txt$ api/index.php?__path=robots.txt [L,QSA]
+# For AI agents: site summary, MCP server and its card.
+RewriteRule ^llms\.txt$ api/index.php?__path=llms.txt [L,QSA]
+RewriteRule ^mcp/?$ api/index.php?__path=mcp [L,QSA]
+RewriteRule ^\.well-known/mcp/server-card\.json$ api/index.php?__path=mcp-server-card [L,QSA]
 RewriteRule ^([a-f0-9]{32})\.txt$ api/index.php?__path=indexnow-key/$1 [L,QSA]
 
 # Uploaded media kept outside public_html (config upload_dir) is served by PHP.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^uploads/(.+)$ api/upload.php?f=$1 [L]
+
+# Direct addresses for the sections of the policies page.
+RewriteRule ^(terms|privacy|shipping|returns)\.html$ /policies.html#$1 [R=301,NE,L]
 
 # The visual catalogue lives in catalogue/ and reads the same products as the shop.
 RewriteRule ^catalog/?$ /catalogue/ [R=302,L]

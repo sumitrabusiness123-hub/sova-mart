@@ -32,6 +32,13 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 - Take a backup first (*System & backups → Back up now*).
 - After updating, *System & backups → Clear website cache*.
 
+### Pages for AI agents
+
+`/llms.txt`, `/mcp` (read-only MCP server), `/.well-known/mcp/server-card.json` and the Markdown homepage come from `api/lib/agents.php` and `api/routes/agents.php`. When updating by hand, upload `api/lib/agents.php` **first**: `api/index.php` and `api/render.php` need it. Upload `.htaccess` last.
+
+- Social profiles in the structured data (`sameAs`): fill in *Website design → Contact & social* in the admin.
+- Content use (`Content-Signal` in robots.txt): the default is `search=yes, ai-train=no`. To change it, add your own `Content-Signal:` line under *SEO & marketing → Extra robots.txt rules*.
+
 ### The test site (new.sovamart.in)
 
 This site is deployed automatically from the `main` branch, which can replace all of `public_html`. Its config is therefore kept one folder above, in `domains/new.sovamart.in/sovamart-config.php`, and it uses its own database, separate from the live store. Uploaded photos and videos are kept outside `public_html` too: the config has `'upload_dir' => __DIR__ . '/sovamart-uploads'`. Their addresses stay `/uploads/…` and `api/upload.php` serves them. Files found in `public_html/uploads/` are moved there on the next API request; nothing is overwritten. Do not remove `upload_dir` from the config without first copying the files back to `public_html/uploads/`.
