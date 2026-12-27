@@ -4,7 +4,7 @@ Run against a local dev server with a fresh database:
     php -S 127.0.0.1:8800 -t . dev/router.php
     python3 dev/api_test.py http://127.0.0.1:8800 owner@test.local 'TestPass1234'
 """
-import base64, hashlib, hmac, http.cookiejar, io, json, struct, sys, time, urllib.error, urllib.request, uuid
+import base64, gzip, hashlib, hmac, http.cookiejar, io, json, struct, sys, time, urllib.error, urllib.request, uuid
 
 BASE = sys.argv[1].rstrip("/") + "/api"
 EMAIL, PASSWORD = sys.argv[2], sys.argv[3]
@@ -66,11 +66,25 @@ def png_bytes(w=64, h=48, color=(220, 60, 90)):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", __import__("zlib").compress(rows)) + chunk(b"IEND", b"")
 
 
-def totp(secret):
+def totp(secret, offset=0):
     key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    h = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    h = hmac.new(key, struct.pack(">Q", int(time.time()) // 30 + offset), hashlib.sha1).digest()
     o = h[19] & 15
     return str((struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000).zfill(6)
+
+
+used = set()
+
+
+def fresh(secret):
+    """A code not used yet: each one works once, and the previous and next ones are accepted too."""
+    while True:
+        for i in (0, 1, -1):
+            c = totp(secret, i)
+            if (secret, c) not in used:
+                used.add((secret, c))
+                return c
+        time.sleep(2)
 
 
 def store(c=None):
@@ -96,6 +110,14 @@ s, d = A.req("POST", "/auth/password", {"current": PASSWORD, "password": "weak"}
 check("weak password rejected", s == 422, d)
 s, d = A.req("POST", "/auth/password", {"current": PASSWORD, "password": NEWPASS})
 check("password changed", s == 200, d)
+s, d = A.req("GET", "/admin/products")
+check("super admin must set up 2FA before using the panel", s == 403 and d.get("two_factor_setup"), d)
+check("the same for pages without a permission", A.req("GET", "/admin/search?q=ab")[0] == 403 and A.req("GET", "/admin/settings")[0] == 403)
+OWNER2FA = A.req("POST", "/auth/2fa/setup", {"password": NEWPASS})[1]["secret"]
+s, d = A.req("POST", "/auth/2fa/enable", {"code": fresh(OWNER2FA), "secret": OWNER2FA, "password": NEWPASS})
+check("super admin sets up 2FA and gets a recovery code", s == 200 and len(d.get("recovery_code", "")) == 19, d.get("error"))
+RECOVERY = d["recovery_code"]
+check("super admin cannot turn 2FA off", A.req("POST", "/auth/2fa/disable", {"password": NEWPASS})[0] == 422)
 s, d = A.req("POST", "/admin/categories", {"name": "X"}, csrf=False)
 check("state-changing request without CSRF token is rejected (419)", s == 419, d)
 s, d = Client().req("GET", "/admin/products")
@@ -338,6 +360,10 @@ check("order manager sees customer phone", OM.req("GET", f"/admin/orders/{oid}")
 check("content manager cannot see customers", CM.req("GET", "/admin/customers")[0] == 403)
 check("content manager can edit website design", CM.req("PUT", "/admin/settings/design", {"data": {"footer_text": "Hello"}, "publish": True})[0] == 200)
 check("content manager cannot edit payment settings", CM.req("PUT", "/admin/settings/payment", {"data": {"cod_enabled": False}})[0] == 403)
+check("accountant cannot find a customer by hidden phone", not AC.req("GET", "/admin/orders?q=98765")[1]["items"] and not AC.req("GET", "/admin/customers?q=98765")[1]["items"]
+      and not any(x["type"] in ("Order", "Customer") for x in AC.req("GET", "/admin/search?q=98765")[1]))
+check("order manager can search by phone", len(OM.req("GET", "/admin/orders?q=98765")[1]["items"]) > 0)
+check("drafts are shown only to those who edit the section", AC.req("GET", "/admin/settings")[1]["editable"] == ["shipping", "payment"])
 s, d = AC.req("GET", f"/admin/orders/{oid}")
 check("accountant sees masked customer contact", s == 200 and "*" in d["phone"] and d.get("pii_hidden"), d.get("phone"))
 check("accountant can view profit report", AC.req("GET", "/admin/reports/profit")[0] == 200)
@@ -380,14 +406,17 @@ check("2FA setup needs the password", PM.req("POST", "/auth/2fa/setup")[0] == 42
 s, d = PM.req("POST", "/auth/2fa/setup", {"password": "RolePass9876"})
 secret = d["secret"]
 check("2FA cannot be turned on without the password", PM.req("POST", "/auth/2fa/enable", {"code": totp(secret), "secret": secret})[0] == 422)
-s2, d2 = PM.req("POST", "/auth/2fa/enable", {"code": totp(secret), "secret": secret, "password": "RolePass9876"})
+s2, d2 = PM.req("POST", "/auth/2fa/enable", {"code": fresh(secret), "secret": secret, "password": "RolePass9876"})
 check("enable two-factor sign-in", s2 == 200, d2)
 X = Client()
 PM.req("POST", "/auth/2fa/setup", {"password": "RolePass9876"})
 s, d = X.req("POST", "/auth/login", {"email": "pm@test.local", "password": "RolePass9876"}, csrf=False)
 check("starting setup again leaves 2FA on", d.get("two_factor_required") is True, d)
 check("login asks for 2FA code", d.get("two_factor_required") is True, d)
-check("login with correct 2FA code succeeds", login(X, "pm@test.local", "RolePass9876", totp(secret)).get("user", {}).get("email") == "pm@test.local")
+CODE = fresh(secret)
+check("login with correct 2FA code succeeds", login(X, "pm@test.local", "RolePass9876", CODE).get("user", {}).get("email") == "pm@test.local")
+s, d = Client().req("POST", "/auth/login", {"email": "pm@test.local", "password": "RolePass9876", "code": CODE}, csrf=False)
+check("a 2FA code works only once", s == 401, d)
 s, d = X.req("POST", "/auth/login", {"email": "pm@test.local", "password": "RolePass9876", "code": "000000"}, csrf=False)
 check("wrong 2FA code rejected", s == 401, d)
 B = Client()
@@ -398,19 +427,44 @@ check("failed logins monitored", la["failed_24h"] >= 5)
 
 print("== Backups & system")
 s, d = A.req("POST", "/admin/backups")
-check("create backup", s == 200 and d["name"].endswith(".sql.gz"), d)
+check("create backup", s == 200 and d["name"].endswith((".sql.gz", ".sql.gz.enc")), d)
 bname = d["name"]
-s, raw = A.req("GET", "/admin/backups/download?name=" + bname, raw=True)
-check("download backup (gzip)", s == 200 and raw[:2] == b"\x1f\x8b")
+check("backup download needs the password", A.req("POST", "/admin/backups/download", {"name": bname, "password": "wrong"})[0] == 422)
+s, raw = A.req("POST", "/admin/backups/download", {"name": bname, "password": NEWPASS}, raw=True)
+sql = gzip.decompress(raw)
+check("download backup (readable, signed)", s == 200 and b"-- END OF BACKUP" in sql and b"-- SIGNATURE" in sql)
+s, d = A.req("POST", "/admin/roles", {"name": "Tech", "permissions": ["system.manage"]})
+A.req("POST", "/admin/users", {"name": "tech", "email": "tech@test.local", "role_id": d["id"], "password": "TempPass1234"})
+TC = as_role("tech@test.local")
+check("system permission alone: can create, not download, restore or delete", TC.req("GET", "/admin/backups")[0] == 200
+      and all(TC.req(m, p, b)[0] == 403 for m, p, b in [("POST", "/admin/backups/download", {"name": bname, "password": "RolePass9876"}),
+              ("POST", "/admin/backups/restore", {"name": bname, "password": "RolePass9876"}), ("DELETE", "/admin/backups?name=" + bname, None)]))
+bad = gzip.compress(sql.replace(b"-- END OF BACKUP", b"DELETE FROM orders;\n-- END OF BACKUP"))
+s, d = A.req("POST", "/admin/backups/restore", files={"file": ("b.sql.gz", bad, "application/gzip")}, form={"password": NEWPASS})
+check("changed backup file refused", s == 422, d)
+s, d = A.req("POST", "/admin/backups/restore", files={"file": ("b.sql.gz", raw, "application/gzip")}, form={"password": NEWPASS})
+check("own downloaded backup can be uploaded", s == 200, d)
 A.req("PUT", f"/admin/products/{pid}", {"name": "Renamed after backup"})
 s, d = A.req("POST", "/admin/backups/restore", {"name": bname, "password": NEWPASS})
 check("restore backup", s == 200, d)
-A2 = Client(); login(A2, EMAIL, NEWPASS)
+A2 = Client(); login(A2, EMAIL, NEWPASS, fresh(OWNER2FA))
 check("data restored to backup state", A2.req("GET", f"/admin/products/{pid}")[1]["name"] != "Renamed after backup")
 s, d = A2.req("GET", "/admin/system/health")
 check("system health checks", s == 200 and all(c["ok"] for c in d["checks"] if c["name"] in ("Database", "PHP", "Uploads folder", "Storage folder")), [c for c in d["checks"] if not c["ok"]])
-s, d = A2.req("GET", "/admin/backups/download?name=../../api/config.php", raw=True)
+s, d = A2.req("POST", "/admin/backups/download", {"name": "../../api/config.php", "password": NEWPASS}, raw=True)
 check("backup download blocks path traversal", s == 422)
+
+
+print("== Recovery code & password checks")
+R = Client()
+check("recovery code signs in", login(R, EMAIL, NEWPASS, RECOVERY.lower()).get("user", {}).get("two_factor_setup") is True)
+check("then 2FA must be set up again", R.req("GET", "/admin/orders")[0] == 403)
+sec = R.req("POST", "/auth/2fa/setup", {"password": NEWPASS})[1]["secret"]
+s, d = R.req("POST", "/auth/2fa/enable", {"code": fresh(sec), "secret": sec, "password": NEWPASS})
+check("new 2FA gives a new recovery code", s == 200 and d["recovery_code"] != RECOVERY)
+check("old recovery code no longer works", Client().req("POST", "/auth/login", {"email": EMAIL, "password": NEWPASS, "code": RECOVERY}, csrf=False)[0] == 401)
+codes = [R.req("POST", "/auth/password", {"current": "wrong", "password": "Another#Pass1"})[0] for _ in range(5)]
+check("five wrong password checks end the session", codes == [422] * 4 + [401] and R.req("GET", "/auth/me")[0] == 401, codes)
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

@@ -124,8 +124,17 @@ function end_session(): void
     $GLOBALS['__admin'] = null;
 }
 
-/** Require a logged-in admin; for state-changing requests also require the CSRF token. */
-function require_admin(): array
+/** Super Admins must use two-factor sign-in. */
+function needs_two_factor(array $a): bool
+{
+    return $a['is_super'] && !$a['totp_enabled'];
+}
+
+/**
+ * Require a logged-in admin; for state-changing requests also require the CSRF token. Until the temporary password is
+ * changed and a required two-factor sign-in is on, only the admin's own account pages ($own) work.
+ */
+function require_admin(bool $own = false): array
 {
     $a = load_session();
     if (!$a) throw new HttpError(401, 'Please sign in.');
@@ -133,6 +142,8 @@ function require_admin(): array
         $sent = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
         if (!hash_equals($a['csrf_token'], $sent)) throw new HttpError(419, 'Your session expired. Please refresh the page.');
     }
+    if (!$own && $a['must_change_password']) throw new HttpError(403, 'Please change your password first.', ['must_change_password' => true]);
+    if (!$own && needs_two_factor($a)) throw new HttpError(403, 'Please set up two-factor sign-in first.', ['two_factor_setup' => true]);
     return $a;
 }
 
@@ -144,17 +155,36 @@ function can(string $perm): bool
 
 function require_perm(string ...$perms): array
 {
-    $a = require_admin();
-    if ($a['must_change_password'] && !in_array('self', $perms, true)) {
-        throw new HttpError(403, 'Please change your password first.', ['must_change_password' => true]);
-    }
+    $a = require_admin(in_array('self', $perms, true));
     foreach ($perms as $p) {
         if ($p !== 'self' && !can($p)) throw new HttpError(403, "You don't have permission to do this.");
     }
     return $a;
 }
 
+/** For actions on the whole database: a permission is not enough. */
+function require_super(): array
+{
+    $a = require_admin();
+    if (!$a['is_super']) throw new HttpError(403, 'Only a Super Admin can do this.');
+    return $a;
+}
+
 /* ---------------- passwords & rate limiting ---------------- */
+
+/** Ask a signed-in admin for the password again. Five wrong tries end the session. */
+function confirm_password(array $a, string $password, string $error = 'Password is incorrect.', string $field = 'password'): void
+{
+    $bucket = 'confirm:' . $a['sid'];
+    $tries = (int) val('SELECT hits FROM rate_limits WHERE bucket = ?', [$bucket]);
+    if ($tries < 5 && password_verify($password, (string) val('SELECT password_hash FROM admin_users WHERE id = ?', [$a['id']]))) return;
+    $tries = count_hit($bucket, SESSION_HOURS * 3600);
+    audit('auth.password_check_failed', 'admin', $a['id'], "{$a['name']} entered a wrong password for a protected action");
+    if ($tries < 5) throw new HttpError(422, $error, ['errors' => [$field => 'Incorrect']]);
+    notify('security', 'Session ended after wrong passwords', "{$a['email']} from " . client_ip(), '#/audit', 'audit.view', $bucket);
+    end_session();
+    throw new HttpError(401, 'Too many wrong passwords. Please sign in again.');
+}
 
 function hash_password(string $pw): string
 {
@@ -169,21 +199,24 @@ function check_password_strength(string $pw): void
     }
 }
 
+/** Count one hit in a fixed window and return the total. One statement, so parallel requests are all counted. */
+function count_hit(string $key, int $windowSeconds): int
+{
+    q('INSERT INTO rate_limits (bucket, hits, window_start) VALUES (?, 1, NOW()) ON DUPLICATE KEY UPDATE
+       hits = IF(window_start < NOW() - INTERVAL ? SECOND, 1, hits + 1), window_start = IF(window_start < NOW() - INTERVAL ? SECOND, NOW(), window_start)',
+        [$key, $windowSeconds, $windowSeconds]);
+    return (int) val('SELECT hits FROM rate_limits WHERE bucket = ?', [$key]);
+}
+
 /** Fixed-window rate limiter backed by the database. Throws 429 when exceeded. */
 function rate_limit(string $bucket, int $max, int $windowSeconds): void
 {
     $key = substr($bucket, 0, 120);
-    $row = one('SELECT hits, window_start FROM rate_limits WHERE bucket = ?', [$key]);
-    if (!$row || strtotime($row['window_start']) < time() - $windowSeconds) {
-        q('REPLACE INTO rate_limits (bucket, hits, window_start) VALUES (?, 1, NOW())', [$key]);
-        return;
-    }
-    if ((int) $row['hits'] >= $max) {
-        $retry = strtotime($row['window_start']) + $windowSeconds - time();
+    if (count_hit($key, $windowSeconds) > $max) {
+        $retry = $windowSeconds - (int) val('SELECT TIMESTAMPDIFF(SECOND, window_start, NOW()) FROM rate_limits WHERE bucket = ?', [$key]);
         header('Retry-After: ' . max(1, $retry));
         throw new HttpError(429, 'Too many requests. Please wait a moment and try again.');
     }
-    q('UPDATE rate_limits SET hits = hits + 1 WHERE bucket = ?', [$key]);
 }
 
 function record_login(?string $email, ?int $adminId, bool $success, string $reason): void
@@ -257,11 +290,24 @@ function totp_code(string $secret, int $step): string
     return str_pad((string) ($num % 1000000), 6, '0', STR_PAD_LEFT);
 }
 
-function totp_verify(string $secret, string $code): bool
+/** Check a code. Each code works once per admin. */
+function totp_verify(int $adminId, string $secret, string $code): bool
 {
     $code = preg_replace('/\D/', '', $code);
     if (strlen($code) !== 6) return false;
     $step = intdiv(time(), 30);
-    for ($i = -1; $i <= 1; $i++) if (hash_equals(totp_code($secret, $step + $i), $code)) return true;
+    for ($i = -1; $i <= 1; $i++) if (hash_equals(totp_code($secret, $step + $i), $code)) {
+        q("DELETE FROM rate_limits WHERE bucket LIKE 'totp:%' AND window_start < NOW() - INTERVAL 1 HOUR");
+        return q('INSERT IGNORE INTO rate_limits (bucket, hits, window_start) VALUES (?, 1, NOW())', ["totp:$adminId:" . hash('sha256', $secret . ($step + $i))])->rowCount() === 1;
+    }
     return false;
+}
+
+/**
+ * The code that replaces the phone when it is lost. It is derived from the two-factor key, so nothing extra is stored,
+ * and using it removes that key, so it works once.
+ */
+function recovery_code(string $secret): string
+{
+    return implode('-', str_split(substr(base32_encode(hash_hmac('sha256', "recovery|$secret", $secret . config('app_key', ''), true)), 0, 16), 4));
 }

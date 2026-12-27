@@ -73,11 +73,13 @@ route('GET', '/admin/search', function () {
     $s = trim((string) qp('q', ''));
     if (mb_strlen($s) < 2) return [];
     $like = "%$s%"; $out = [];
+    [$orderMatch, $orderArgs] = search_where($s, ['order_no', 'customer_name'], ['phone']);
+    [$customerMatch, $customerArgs] = search_where($s, ['name'], ['phone', 'email']);
     if (can('products.view')) foreach (all('SELECT id, name, sku, stock FROM products WHERE name LIKE ? OR sku LIKE ? OR barcode LIKE ? LIMIT 6', [$like, $like, $like]) as $r)
         $out[] = ['type' => 'Product', 'title' => $r['name'], 'sub' => "{$r['sku']} · stock {$r['stock']}", 'link' => "#/products/{$r['id']}"];
-    if (can('orders.view')) foreach (all('SELECT id, order_no, customer_name, total, status FROM orders WHERE order_no LIKE ? OR customer_name LIKE ? OR phone LIKE ? ORDER BY id DESC LIMIT 6', [$like, $like, $like]) as $r)
+    if (can('orders.view')) foreach (all("SELECT id, order_no, customer_name, total, status FROM orders WHERE $orderMatch ORDER BY id DESC LIMIT 6", $orderArgs) as $r)
         $out[] = ['type' => 'Order', 'title' => $r['order_no'], 'sub' => "{$r['customer_name']} · ₹{$r['total']} · {$r['status']}", 'link' => "#/orders/{$r['id']}"];
-    if (can('customers.view')) foreach (all('SELECT id, name, phone, city FROM customers WHERE name LIKE ? OR phone LIKE ? OR email LIKE ? LIMIT 5', [$like, $like, $like]) as $r)
+    if (can('customers.view')) foreach (all("SELECT id, name, phone, city FROM customers WHERE $customerMatch LIMIT 5", $customerArgs) as $r)
         $out[] = ['type' => 'Customer', 'title' => $r['name'], 'sub' => mask_pii($r)['phone'] . ($r['city'] ? " · {$r['city']}" : ''), 'link' => "#/customers/{$r['id']}"];
     foreach (all('SELECT id, name FROM categories WHERE name LIKE ? LIMIT 4', [$like]) as $r)
         $out[] = ['type' => 'Category', 'title' => $r['name'], 'sub' => 'Category', 'link' => '#/categories'];

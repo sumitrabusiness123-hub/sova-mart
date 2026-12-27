@@ -49,7 +49,8 @@ Edit any role's permissions, or create custom roles, under **Users & roles → R
 - Square product photos (at least 800×800) look best. They are compressed automatically.
 - Fill in **purchase cost** and **additional expenses** for every product so profit reports are accurate. The 20 starting products have no cost yet.
 - Download a backup every week (**System & backups**).
-- Turn on two-factor sign-in for every admin (**My profile & security**). Turning it on or off asks for your password.
+- A Super Admin must use two-factor sign-in: the panel asks to set it up at the next visit. Other admins can turn it on under **My profile & security**.
+- When it is turned on, the panel shows a **recovery code** once. Write it on paper: if you lose your phone, it lets you sign in one time, and you then set up the new phone.
 - Only a Super Admin can create or change Super Admins. Someone else with *Manage users* can handle only roles and people whose rights they have themselves.
 - Five wrong passwords from one connection lock sign-in there for 15 minutes. Wrong passwords typed elsewhere do not lock a browser you have signed in with before.
 - An order from a known phone number does not change the saved customer. Its name and address are saved when you confirm the order, so check them by phone first.

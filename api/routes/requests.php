@@ -93,7 +93,7 @@ route('GET', '/admin/requests', function () {
     if (in_array(site_host(), OTHER_SHOPS, true)) throw new HttpError(404, 'Not found.');
     if (!requests_on()) return ['on' => false];
     $where = ['1=1']; $args = [];
-    if ($s = qp('q')) { $where[] = '(request_no LIKE ? OR customer_name LIKE ? OR phone LIKE ?)'; array_push($args, "%$s%", "%$s%", "%$s%"); }
+    if ($s = qp('q')) { [$where[], $found] = search_where($s, ['request_no', 'customer_name'], ['phone']); array_push($args, ...$found); }
     if ($st = qp('status')) { $where[] = 'status = ?'; $args[] = $st; }
     $w = implode(' AND ', $where); $per = 25; $page = max(1, (int) qp('page', 1));
     $rows = all("SELECT r.id, request_no, customer_name, phone, area, status, total, unpriced, created_at, (SELECT SUM(qty) FROM order_request_items i WHERE i.request_id = r.id) AS item_count

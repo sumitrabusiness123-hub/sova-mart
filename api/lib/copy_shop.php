@@ -1,7 +1,7 @@
 <?php
 /**
  * Fills the empty database of a second shop from the shop named in its config (`copy_from`): categories, products,
- * photos, offers, banners, settings and the Super Admin sign-in. Orders, customers, payments, staff accounts and
+ * photos, offers, banners, settings and the Super Admins, who get new temporary passwords. Orders, customers, payments, staff accounts and
  * statistics are not copied. The source shop is only read. The database is filled once only; photos are copied in
  * rounds of about 25 seconds, so repeat the request until `files_left` is 0. Existing files are never replaced.
  */
@@ -38,7 +38,12 @@ function copy_shop(): array
             $out[$t] = count($rows);
         }
         $admins = $src->query("SELECT a.* FROM admin_users a JOIN roles r ON r.id = a.role_id WHERE r.slug = 'super_admin' AND a.status = 'active'")->fetchAll();
-        foreach ($admins as $r) insert('admin_users', $r);
+        // Never the other shop's password or two-factor key: one stolen sign-in must not open both shops.
+        foreach ($admins as $r) {
+            $pw = generate_password();
+            insert('admin_users', array_replace($r, ['password_hash' => hash_password($pw), 'must_change_password' => 1, 'totp_enabled' => 0, 'totp_secret' => null]));
+            $out['temporary_passwords'][$r['email']] = $pw;
+        }
         $out['admins'] = count($admins);
         // The new shop's own name, contact and payment details replace the copied ones.
         foreach ((array) config('first_settings', []) as $key => $values) {

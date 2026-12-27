@@ -127,7 +127,7 @@
       <div class="grid g2" id="sysGrid"><div class="card"><div class="card-head"><h2>System health</h2></div><div class="card-body" id="health"><div class="spinner"></div></div></div>
         <div class="card"><div class="card-head"><h2>Maintenance mode</h2></div><div id="maint"></div></div></div><div class="sp"></div>
       <div class="card"><div class="card-head"><h2>Database backups</h2><div class="row"><button class="btn ghost sm" id="restoreUp">⬆ Restore from file</button><button class="btn sm" id="mkBackup">💾 Back up now</button></div></div><div id="backups"></div>
-        <div class="card-body small muted">Automatic backups run daily (the last 30 are kept). Hostinger also keeps its own daily backups of files and databases under hPanel → Files → Backups. Download a copy regularly and keep it somewhere safe.</div></div><div class="sp"></div>
+        <div class="card-body small muted">Automatic backups run daily (the last 30 are kept) and are encrypted on the server. Hostinger also keeps its own daily backups of files and databases under hPanel → Files → Backups. Download a copy regularly and keep it somewhere safe.</div></div><div class="sp"></div>
       <div class="card"><div class="card-head"><h2>Error log</h2><button class="btn ghost sm" id="clearErr">Clear</button></div><div id="errors"></div></div>`.s;
     if (window.innerWidth < 1000) $("#sysGrid").style.gridTemplateColumns = "1fr";
     const health = async () => {
@@ -138,8 +138,10 @@
     };
     const backups = async () => {
       const list = await GET("/admin/backups");
+      const sup = Admin.state.me.user.is_super;
+      $("#restoreUp").hidden = !sup;
       $("#backups").innerHTML = html`${list.length ? html`<div class="table-wrap"><table class="t"><thead><tr><th>Backup</th><th>Created</th><th class="num">Size</th><th></th></tr></thead><tbody>${list.map((b) => html`<tr><td class="mono">${b.name}</td><td>${fmt.dt(b.created_at)}</td><td class="num">${fmt.bytes(b.size)}</td>
-        <td class="right nowrap"><a class="btn ghost sm" href="../api/admin/backups/download?name=${encodeURIComponent(b.name)}">⬇ Download</a><button class="btn ghost sm" data-restore="${b.name}">Restore</button><button class="btn ghost sm icon" data-bdel="${b.name}">🗑</button></td></tr>`)}</tbody></table></div>` : html`<div class="empty">No backups yet. Press “Back up now”.</div>`}`.s;
+        <td class="right nowrap">${sup ? html`<button class="btn ghost sm" data-bget="${b.name}">⬇ Download</button><button class="btn ghost sm" data-restore="${b.name}">Restore</button><button class="btn ghost sm icon" data-bdel="${b.name}">🗑</button>` : html`<span class="small muted">Super Admin only</span>`}</td></tr>`)}</tbody></table></div>` : html`<div class="empty">No backups yet. Press “Back up now”.</div>`}`.s;
     };
     const errors = async () => {
       const list = await GET("/admin/system/errors");
@@ -151,6 +153,16 @@
     $("#mkBackup").onclick = async (e) => { e.target.disabled = true; try { const r = await api("POST", "/admin/backups"); toast("Backup created: " + r.name); backups(); health(); } catch (err) { fail(err); } finally { e.target.disabled = false; } };
     $("#clearErr").onclick = async () => { if (await confirmBox("Clear the error log?")) { await api("DELETE", "/admin/system/errors").catch(fail); errors(); } };
     $("#backups").onclick = async (e) => {
+      const g = e.target.closest("[data-bget]");
+      if (g) {
+        const pw = await passwordBox("The file contains all customer data and is not encrypted. Keep it private.", "Download backup");
+        if (!pw) return;
+        try {
+          const res = await api("POST", "/admin/backups/download", { name: g.dataset.bget, password: pw }, { raw: true });
+          if (!res.ok) throw new Error((await res.json()).error);
+          Admin.download(g.dataset.bget.replace(/\.enc$/, ""), await res.blob());
+        } catch (err) { fail(err); }
+      }
       const r = e.target.closest("[data-restore]"), d = e.target.closest("[data-bdel]");
       if (r) {
         const pw = await passwordBox(html`Restore the database to <b>${r.dataset.restore}</b>? Everything changed after that backup (orders, products, settings) will be replaced. A safety backup is taken first.`, "Restore backup");
@@ -176,7 +188,7 @@
         <div class="card-head" style="border-top:1px solid var(--line)"><h2>Change password</h2></div><form class="card-body stack" id="pwF"><label class="f">Current password<input type="password" name="current" autocomplete="current-password"></label>
           <label class="f">New password<input type="password" name="password" autocomplete="new-password"><span class="hint">At least 10 characters with upper-case, lower-case and a number.</span></label><div><button class="btn">Change password</button></div></form></div>
       <div class="card"><div class="card-head"><h2>Two-factor sign-in</h2>${me.totp_enabled ? badge("active", "On") : badge("inactive", "Off")}</div><div class="card-body" id="tfa">
-        ${me.totp_enabled ? html`<p>Sign-in asks for a 6-digit code from your authenticator app.</p><button class="btn soft-danger" id="tfaOff">Turn off</button>`
+        ${me.totp_enabled ? html`<p>Sign-in asks for a 6-digit code from your authenticator app. Setting it up again moves it to a new phone and gives a new recovery code.</p><div class="row"><button class="btn" id="tfaOn">Set up again</button>${me.is_super ? "" : html`<button class="btn soft-danger" id="tfaOff">Turn off</button>`}</div>`
           : html`<p>Protect your account with a code from Google Authenticator, Microsoft Authenticator or Authy.</p><button class="btn" id="tfaOn">Set up two-factor sign-in</button>`}</div></div></div>`.s;
     $("#profForm").onsubmit = async (e) => { e.preventDefault(); try { await api("PUT", "/auth/profile", formData(e.target)); await Admin.reloadMe(); toast("Profile saved"); } catch (err) { fail(err); } };
     $("#pwF").onsubmit = async (e) => { e.preventDefault(); try { await api("POST", "/auth/password", formData(e.target)); e.target.reset(); toast("Password changed. Other sessions were signed out."); } catch (err) { fail(err); } };
@@ -185,11 +197,7 @@
       const password = await passwordBox("Set up two-factor sign-in?");
       if (!password) return;
       try {
-        const s = await api("POST", "/auth/2fa/setup", { password });
-        $("#tfa").innerHTML = html`<ol><li>Open your authenticator app and scan this QR code (or enter the key).</li><li>Enter the 6-digit code it shows.</li></ol><div id="qr" style="background:#fff;padding:10px;display:inline-block;border-radius:8px"></div>
-          <p class="small">Key: <span class="mono">${s.secret.match(/.{1,4}/g).join(" ")}</span></p><form id="tfaForm" class="row"><input name="code" inputmode="numeric" maxlength="6" placeholder="123456" style="max-width:140px"><button class="btn">Verify & turn on</button></form>`.s;
-        if (window.QRCode) new QRCode($("#qr"), { text: s.otpauth, width: 180, height: 180 }); else $("#qr").textContent = "Enter the key manually.";
-        $("#tfaForm").onsubmit = async (e) => { e.preventDefault(); try { await api("POST", "/auth/2fa/enable", { ...formData(e.target), secret: s.secret, password }); await Admin.reloadMe(); toast("Two-factor sign-in is on"); window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (err) { fail(err); } };
+        await Admin.setup2fa($("#tfa"), password, async () => { await Admin.reloadMe(); window.dispatchEvent(new HashChangeEvent("hashchange")); });
       } catch (e) { fail(e); }
     };
     const off = $("#tfaOff");

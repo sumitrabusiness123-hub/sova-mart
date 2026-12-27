@@ -64,6 +64,7 @@
       const msg = (data && data.error) || `Request failed (${res.status})`;
       if (res.status === 401 && !opts.noAuthRedirect) { state.me = null; renderLogin(); }
       if (res.status === 403 && data && data.must_change_password) { renderForcePassword(); }
+      if (res.status === 403 && data && data.two_factor_setup) { renderForce2fa(); }
       if (res.status === 419) toast("Your session expired. Please refresh.", "err");
       throw new ApiError(msg, res.status, data);
     }
@@ -453,7 +454,7 @@
         await r.handler(params, view, () => token !== navToken);
       } catch (e) {
         if (token !== navToken) return;
-        if (e.status === 401 || (e.data && e.data.must_change_password)) return;
+        if (e.status === 401 || (e.data && (e.data.must_change_password || e.data.two_factor_setup))) return;
         view.innerHTML = html`<div class="card empty"><div class="big">⚠️</div><h2>Couldn't load this page</h2><p>${e.message}</p><button class="btn" onclick="location.reload()">Try again</button></div>`.s;
       }
       return;
@@ -467,7 +468,7 @@
       <div class="auth-art">
         <div class="brand" style="border:0;padding:0"><div class="brand-mark">S</div><div>Sova Mart<small>Control Centre</small></div></div>
         <div><h1>One login. One dashboard. Complete control.</h1><p>Manage products, prices, stock, orders, customers, offers and every part of the Sova Mart website — changes go live instantly.</p>
-          <ul><li>Secure sign-in with optional two-factor codes</li><li>Role-based access for your team</li><li>Every change recorded in the audit log</li></ul></div>
+          <ul><li>Secure sign-in with two-factor codes</li><li>Role-based access for your team</li><li>Every change recorded in the audit log</li></ul></div>
         <div class="small" style="color:#8f9cc4">© ${new Date().getFullYear()} Sova Mart · Dhupguri, West Bengal</div>
       </div>
       <div class="auth-form">${formHtml}</div></div>`.s;
@@ -480,11 +481,12 @@
       <div id="loginMsg"></div>
       <label class="f">Email<input name="email" type="email" required autocomplete="username" value="${email}"></label>
       <label class="f">Password<input name="password" type="password" required autocomplete="current-password"></label>
-      <label class="f" ${needCode ? "" : raw("hidden")} id="codeWrap">6-digit code from your authenticator app<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <label class="f" ${needCode ? "" : raw("hidden")} id="codeWrap"><span id="codeLabel">6-digit code from your authenticator app</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="24"><button class="linkbtn" type="button" id="useRecovery" style="justify-self:start;padding:8px 0">Lost your phone? Use your recovery code</button></label>
       <button class="btn" type="submit" style="padding:11px">Sign in</button>
       <p class="small muted">Forgot your password? Ask a Super Admin to reset it from Admin users.</p>
     </form>`);
     const f = $("#loginForm");
+    $("#useRecovery").onclick = (e) => { e.target.hidden = true; $("#codeLabel").textContent = "Recovery code"; const c = $("[name=code]", f); c.inputMode = "text"; c.autocomplete = "off"; c.value = ""; c.focus(); };
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const d = formData(f);
@@ -520,6 +522,33 @@
     });
   }
 
+  /** Two-factor setup inside `box`: QR code, first code, recovery code, then done(). */
+  async function setup2fa(box, password, done) {
+    const s = await api("POST", "/auth/2fa/setup", { password });
+    box.innerHTML = html`<ol><li>Open your authenticator app and scan this QR code, or enter the key. If the app is on this phone, press the button.</li><li>Enter the 6-digit code it shows.</li></ol><div id="qr" style="background:#fff;padding:10px;display:inline-block;border-radius:8px"></div>
+      <p class="small">Key: <span class="mono">${s.secret.match(/.{1,4}/g).join(" ")}</span></p><p><a class="btn ghost" id="tfaApp" href="${s.otpauth}">Open in my authenticator app</a></p><form id="tfaForm" class="row"><input name="code" aria-label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="max-width:140px"><button class="btn">Verify & turn on</button></form>`.s;
+    if (window.QRCode) new QRCode($("#qr"), { text: s.otpauth, width: 180, height: 180 }); else $("#qr").textContent = "Enter the key manually.";
+    $("#tfaForm").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const r = await api("POST", "/auth/2fa/enable", { ...formData(e.target), secret: s.secret, password });
+        box.innerHTML = html`<div class="alert info">Two-factor sign-in is on.</div><p><b>Your recovery code</b></p><p class="mono" id="recCode" style="font-size:20px;letter-spacing:.04em;overflow-wrap:anywhere">${r.recovery_code}</p>
+          <p>If you lose your phone, this code lets you sign in once. Write it on paper and keep it safe. It is not shown again.</p><button class="btn" id="recDone">I have written it down</button>`.s;
+        $("#recDone").onclick = done;
+      } catch (err) { fail(err); }
+    };
+  }
+
+  function renderForce2fa() {
+    if ($("#need2fa")) return;
+    clearInterval(state.poll);
+    authLayout(html`<div id="need2fa" class="stack"><div><h1>Set up two-factor sign-in</h1><p class="muted">A Super Admin needs a code from a phone app as well as the password. Install Google Authenticator, Microsoft Authenticator or Authy first.</p></div>
+      <div id="tfaBox"><form id="tfaStart" class="stack"><label class="f">Your password<input name="password" type="password" required autocomplete="current-password"></label><button class="btn" type="submit" style="padding:11px">Continue</button></form></div>
+      <button class="linkbtn" type="button" id="tfaLogout">Sign out</button></div>`);
+    $("#tfaLogout").onclick = async () => { await api("POST", "/auth/logout").catch(() => {}); renderLogin(); };
+    $("#tfaStart").onsubmit = async (e) => { e.preventDefault(); try { await setup2fa($("#tfaBox"), formData(e.target).password, boot); } catch (err) { fail(err); } };
+  }
+
   async function boot() {
     try {
       state.me = await GET("/auth/me", { noAuthRedirect: true });
@@ -531,6 +560,7 @@
     state.csrf = state.me.csrf;
     state.perms = new Set(state.me.permissions);
     if (state.me.user.must_change_password) return renderForcePassword();
+    if (state.me.user.two_factor_setup) return renderForce2fa();
     renderShell();
     dispatch();
   }
@@ -558,8 +588,8 @@
   }
 
   window.Admin = {
-    start: boot, route, api, GET, qs, can, state, html, raw, esc, $, $$, fmt, badge, STATUS, toast, fail, modal, confirmBox, passwordBox,
-    formData, markErrors, download, exportRows, exportMenu, exporters, readSheet, pickFiles, dropzone, sortable, upload, pickMedia, debounce, pager, chartColors,
+    start: boot, route, api, GET, qs, can, state, html, raw, esc, $, $$, fmt, badge, STATUS, toast, fail, modal, confirmBox, passwordBox, setup2fa, download,
+    formData, markErrors, exportRows, exportMenu, exporters, readSheet, pickFiles, dropzone, sortable, upload, pickMedia, debounce, pager, chartColors,
     reloadMe: async () => { state.me = await GET("/auth/me"); state.csrf = state.me.csrf; state.perms = new Set(state.me.permissions); },
   };
 })();
