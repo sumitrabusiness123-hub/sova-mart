@@ -144,18 +144,21 @@ function update(string $table, array $data, string $where, array $params = []): 
 }
 
 /** Run $fn inside a transaction; rolls back on any exception. */
-function tx(callable $fn)
+function tx(callable $fn, int $tries = 1)
 {
     $pdo = db();
     if ($pdo->inTransaction()) return $fn();
-    $pdo->beginTransaction();
-    try {
-        $r = $fn();
-        $pdo->commit();
-        return $r;
-    } catch (Throwable $e) {
-        $pdo->rollBack();
-        throw $e;
+    while (true) {
+        $pdo->beginTransaction();
+        try {
+            $r = $fn();
+            $pdo->commit();
+            return $r;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            // The database ended this one so that a simultaneous one could finish. Nothing was saved, so it can run again.
+            if (--$tries < 1 || !($e instanceof PDOException && $e->getCode() === '40001')) throw $e;
+        }
     }
 }
 

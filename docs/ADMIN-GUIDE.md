@@ -29,7 +29,7 @@ Sign in at **https://www.sovamart.in/admin/**. Everything you save is live on th
 - **New order**: placed on the website. Stock is checked but **not** deducted yet.
 - **Confirmed / Processing / Packed / Shipped / Delivered**: stock is deducted when the order first leaves *New*.
 - **Cancelled** or **Returned**: stock is added back automatically.
-- **Delivered** with Cash on Delivery: the cash payment is recorded automatically.
+- **Delivered** with Cash on Delivery: the cash payment is recorded automatically if you may record payments. Otherwise the order stays *Pending* until someone with that right records the cash (**Payments** lists these orders).
 
 ## Roles
 

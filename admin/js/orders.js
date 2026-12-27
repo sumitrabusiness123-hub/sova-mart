@@ -86,7 +86,7 @@
     if (window.innerWidth < 1000) $("#odGrid").style.gridTemplateColumns = "1fr";
     const reload = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
     const setStatus = async (s) => {
-      const note = await modal({ title: `Mark as ${LABEL[s]}`, body: html`<p>${s === "confirmed" && !o.stock_deducted ? "Stock will be deducted for every item. " : ""}${["cancelled", "returned"].includes(s) && o.stock_deducted ? "Stock will be added back. " : ""}${s === "delivered" && o.payment_method === "COD" && o.payment_status === "pending" ? "The COD payment will be recorded as collected. " : ""}</p><label class="f">Note (optional)<input data-n maxlength="500" placeholder="${s === "shipped" ? "Courier & tracking number" : ""}"></label>`,
+      const note = await modal({ title: `Mark as ${LABEL[s]}`, body: html`<p>${s === "confirmed" && !o.stock_deducted ? "Stock will be deducted for every item. " : ""}${["cancelled", "returned"].includes(s) && o.stock_deducted ? "Stock will be added back. " : ""}${s === "delivered" && o.payment_method === "COD" && o.payment_status === "pending" ? (can("payments.manage") ? "The COD payment will be recorded as collected. " : "Someone who may record payments has to record the cash. ") : ""}</p><label class="f">Note (optional)<input data-n maxlength="500" placeholder="${s === "shipped" ? "Courier & tracking number" : ""}"></label>`,
         actions: [{ label: "Cancel", cls: "ghost", value: null }, { label: "Confirm", cls: ["cancelled", "returned"].includes(s) ? "danger" : "", onClick: (c, r) => c({ note: $("[data-n]", r).value }) }] });
       if (!note) return;
       try { await api("POST", `/admin/orders/${o.id}/status`, { status: s, note: note.note }); toast(`Order marked as ${LABEL[s]}`); reload(); } catch (e) { fail(e); }
@@ -96,7 +96,7 @@
     const nf = $("#noteForm"); if (nf) nf.onsubmit = async (e) => { e.preventDefault(); const d = formData(nf); if (!d.note.trim()) return; try { await api("POST", `/admin/orders/${o.id}/notes`, d); toast("Note added"); reload(); } catch (err) { fail(err); } };
     const ap = $("#addPay"); if (ap) ap.onclick = async () => {
       const ok = await modal({ title: "Record payment", body: html`<form class="form-grid" data-f><label class="f">Method<select name="method">${["UPI", "COD", "CASH", "BANK", "ONLINE"].map((m) => html`<option ${m === o.payment_method ? raw("selected") : ""}>${m}</option>`)}</select></label>
-          <label class="f">Amount (₹)<input type="number" name="amount" min="0.01" step="0.01" value="${Math.max(0, o.total - o.paid)}"></label>
+          <label class="f">Amount (₹)<input type="number" name="amount" min="0.01" step="0.01" value="${Math.max(0, o.total - o.paid + o.refunded)}"></label>
           <label class="f full">Transaction reference / UTR<input name="reference" maxlength="120" placeholder="12-digit UPI reference from the payment screenshot"></label>
           <label class="f full">Note<input name="note" maxlength="500"></label></form><p class="small muted">Never store card numbers or UPI PINs. Only the transaction reference is needed.</p>`,
         actions: [{ label: "Cancel", cls: "ghost", value: false }, { label: "Save payment", onClick: async (c, r) => { await api("POST", `/admin/orders/${o.id}/payments`, formData($("[data-f]", r))); toast("Payment recorded"); c(true); } }] });
