@@ -182,12 +182,14 @@
     $("#pwF").onsubmit = async (e) => { e.preventDefault(); try { await api("POST", "/auth/password", formData(e.target)); e.target.reset(); toast("Password changed. Other sessions were signed out."); } catch (err) { fail(err); } };
     const on = $("#tfaOn");
     if (on) on.onclick = async () => {
+      const password = await passwordBox("Set up two-factor sign-in?");
+      if (!password) return;
       try {
-        const s = await api("POST", "/auth/2fa/setup");
+        const s = await api("POST", "/auth/2fa/setup", { password });
         $("#tfa").innerHTML = html`<ol><li>Open your authenticator app and scan this QR code (or enter the key).</li><li>Enter the 6-digit code it shows.</li></ol><div id="qr" style="background:#fff;padding:10px;display:inline-block;border-radius:8px"></div>
           <p class="small">Key: <span class="mono">${s.secret.match(/.{1,4}/g).join(" ")}</span></p><form id="tfaForm" class="row"><input name="code" inputmode="numeric" maxlength="6" placeholder="123456" style="max-width:140px"><button class="btn">Verify & turn on</button></form>`.s;
         if (window.QRCode) new QRCode($("#qr"), { text: s.otpauth, width: 180, height: 180 }); else $("#qr").textContent = "Enter the key manually.";
-        $("#tfaForm").onsubmit = async (e) => { e.preventDefault(); try { await api("POST", "/auth/2fa/enable", formData(e.target)); await Admin.reloadMe(); toast("Two-factor sign-in is on"); window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (err) { fail(err); } };
+        $("#tfaForm").onsubmit = async (e) => { e.preventDefault(); try { await api("POST", "/auth/2fa/enable", { ...formData(e.target), secret: s.secret, password }); await Admin.reloadMe(); toast("Two-factor sign-in is on"); window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (err) { fail(err); } };
       } catch (e) { fail(e); }
     };
     const off = $("#tfaOff");

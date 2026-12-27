@@ -36,14 +36,14 @@ try {
     $base = rtrim((string) config('site_url'), '/');
     $e = fn(string $v): string => $js ? addcslashes($v, "\\\"'`\$\r\n") : htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     $swap = [
-        'https://www.sovamart.in/assets/img/og-image.png' => $base . '/' . ltrim($s['seo']['og_image'], '/'),
+        'https://www.sovamart.in/assets/img/og-image.png' => $e($base . '/' . ltrim($s['seo']['og_image'], '/')),
         'https://www.sovamart.in' => $base,
         'Sova Mart' => $e($g['store_name']), 'SOVA GIFT &amp; TOYS' => $e($g['legal_name']), 'SOVA GIFT & TOYS' => $e($g['legal_name']),
         'hello@sovamart.in' => $e($c['email']), '+91 93325 00230' => $e($c['phone']),
         'Dhupguri, Jalpaiguri, West Bengal 735210' => $e($c['address']), 'Dhupguri, West Bengal' => $e($c['city']),
         'Dhupguri' => $e(trim(explode(',', $c['city'])[0])),
     ];
-    if ($s['design']['favicon'] !== '') foreach (['"/favicon.png"', '"favicon.png"', '"favicon.ico"', '"../favicon.png"', '"/assets/img/apple-touch-icon.png"', '"assets/img/apple-touch-icon.png"'] as $icon) $swap[$icon] = '"/' . ltrim($s['design']['favicon'], '/') . '"';
+    if ($s['design']['favicon'] !== '') foreach (['"/favicon.png"', '"favicon.png"', '"favicon.ico"', '"../favicon.png"', '"/assets/img/apple-touch-icon.png"', '"assets/img/apple-touch-icon.png"'] as $icon) $swap[$icon] = '"/' . $e(ltrim($s['design']['favicon'], '/')) . '"';
     $html = strtr((string) file_get_contents(ROOT_DIR . "/$f"), $swap);
     // A product link gets its own title, text, photo and address, so search engines list each product separately.
     parse_str((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY), $query);

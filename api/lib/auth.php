@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 const SESSION_COOKIE = 'sm_admin';
 const SESSION_HOURS = 12;
+const DEVICE_COOKIE = 'sm_device'; // a browser that has signed in before, see assert_not_locked()
+const DEVICE_DAYS = 180;
 const SESSION_IDLE_MINUTES = 120;
 
 /** Every permission in the system, grouped for the role editor. */
@@ -190,12 +192,37 @@ function record_login(?string $email, ?int $adminId, bool $success, string $reas
         'reason' => $reason, 'user_agent' => user_agent()]);
 }
 
-/** Lock out after repeated failures per account and per IP within 15 minutes. */
-function assert_not_locked(string $email): void
+/** Signature of the "signed in here before" cookie. A new password makes old cookies worthless. */
+function device_signature(array $u, int $expires): string
 {
+    return hash_hmac('sha256', "device|{$u['id']}|$expires", config('app_key', '') . $u['password_hash']);
+}
+
+function remember_device(array $u): void
+{
+    $exp = time() + DEVICE_DAYS * 86400;
+    setcookie(DEVICE_COOKIE, "$exp." . device_signature($u, $exp), [
+        'expires' => $exp, 'path' => '/', 'secure' => (bool) config('cookie_secure', true), 'httponly' => true, 'samesite' => 'Strict',
+    ]);
+}
+
+function known_device(?array $u): bool
+{
+    if (!$u || !preg_match('/^(\d{10})\.([a-f0-9]{64})$/D', (string) ($_COOKIE[DEVICE_COOKIE] ?? ''), $m)) return false;
+    return (int) $m[1] > time() && hash_equals(device_signature($u, (int) $m[1]), $m[2]);
+}
+
+/**
+ * Lock out after repeated failures within 15 minutes: 5 for an account from one IP, 20 from one IP, and 20 for an account
+ * from everywhere. The last one does not apply to a browser that has signed in to the account before, so strangers
+ * typing wrong passwords cannot keep the owner out.
+ */
+function assert_not_locked(string $email, ?array $u): void
+{
+    $byBoth = (int) val('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND ip = ? AND success = 0 AND created_at > NOW() - INTERVAL 15 MINUTE', [$email, client_ip()]);
     $byEmail = (int) val('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND success = 0 AND created_at > NOW() - INTERVAL 15 MINUTE', [$email]);
     $byIp = (int) val('SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND success = 0 AND created_at > NOW() - INTERVAL 15 MINUTE', [client_ip()]);
-    if ($byEmail >= 5 || $byIp >= 20) {
+    if ($byBoth >= 5 || $byIp >= 20 || ($byEmail >= 20 && !known_device($u))) {
         throw new HttpError(429, 'Too many failed sign-in attempts. Try again in 15 minutes.');
     }
 }

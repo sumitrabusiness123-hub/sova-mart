@@ -152,6 +152,14 @@ function is_live(array $p): bool
     return $p['status'] === 'published' && (!$p['publish_at'] || strtotime($p['publish_at']) <= time());
 }
 
+/** Staff confirmed the order, so its name and address become the customer's saved ones, unless a later order was confirmed already. */
+function save_customer_details(array $o): void
+{
+    if (!$o['customer_id'] || val('SELECT id FROM orders WHERE customer_id = ? AND id > ? AND confirmed_at IS NOT NULL LIMIT 1', [$o['customer_id'], $o['id']])) return;
+    $new = ['name' => $o['customer_name']] + array_intersect_key($o, array_flip(['email', 'address', 'landmark', 'city', 'state', 'pincode']));
+    update('customers', array_filter($new, fn($v) => $v !== null), 'id = ?', [$o['customer_id']]);
+}
+
 /** Move an order to a new status, deducting or restoring stock as needed. */
 function change_order_status(int $orderId, string $to, ?string $note = null): array
 {
@@ -169,6 +177,7 @@ function change_order_status(int $orderId, string $to, ?string $note = null): ar
             foreach ($items as $it) if ($it['product_id']) move_stock((int) $it['product_id'], 'sale', -(int) $it['qty'], ['reference' => $o['order_no'], 'note' => 'Order confirmed']);
             $upd['stock_deducted'] = 1;
             $upd['confirmed_at'] = $o['confirmed_at'] ?: now();
+            save_customer_details($o);
         }
         if (in_array($to, ['cancelled', 'returned'], true) && $o['stock_deducted']) {
             foreach ($items as $it) if ($it['product_id']) move_stock((int) $it['product_id'], $to === 'returned' ? 'return' : 'cancel_restore', (int) $it['qty'], ['reference' => $o['order_no'], 'note' => 'Order ' . $to]);

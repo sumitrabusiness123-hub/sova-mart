@@ -214,6 +214,12 @@ function is_safe_link(string $v): bool
     return !preg_match('/^\s*([a-z][a-z0-9+.-]*):/i', $v, $m) || in_array(strtolower($m[1]), ['http', 'https', 'mailto', 'tel'], true);
 }
 
+/** A picture chosen in the settings: a file of this site (uploads/…, assets/…) or an https address. Nothing that could end an HTML attribute. */
+function is_image_path(string $v): bool
+{
+    return !str_contains($v, '..') && preg_match('#^(https://|/)?[A-Za-z0-9][A-Za-z0-9 _./%-]*$#D', $v) === 1;
+}
+
 function validate(array $in, array $rules, bool $partial = false): array
 {
     $out = []; $errors = [];
