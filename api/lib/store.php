@@ -190,6 +190,15 @@ function change_order_status(int $orderId, string $to, ?string $note = null): ar
     });
 }
 
+/** Order requests (routes/requests.php): main shop only, once the owner has turned them on in the admin. */
+function requests_on(): bool
+{
+    static $on = null;
+    if (in_array(site_host(), OTHER_SHOPS, true)) return false;
+    if ($on !== null) return $on;
+    try { return $on = (bool) val("SELECT 1 FROM schema_migrations WHERE version = '002_order_requests'"); } catch (PDOException $e) { return $on = false; }
+}
+
 /* ---------------- public store data ---------------- */
 
 function product_images_map(array $productIds): array
@@ -247,7 +256,7 @@ function store_payload(bool $draft = false): array
         'version' => time(), 'preview' => $draft,
         'settings' => $s, 'categories' => $categories, 'products' => $out, 'banners' => $banners, 'offers' => $offers,
         'payment' => ['cod' => (bool) $pay['cod_enabled'], 'upi' => (bool) $pay['upi_enabled'], 'online' => (bool) $pay['online_enabled']],
-    ];
+    ] + (requests_on() ? ['order_requests' => true] : []);
 }
 
 /* ---------------- scheduler ---------------- */

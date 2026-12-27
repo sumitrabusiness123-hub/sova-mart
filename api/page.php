@@ -64,6 +64,7 @@ try {
             $html = preg_replace(array_keys($set), array_values($set), $html) ?? $html;
         }
     }
+    if ($f === 'admin/index.html') $html = str_replace('  <script src="js/requests.js?v=1"></script>' . "\n", '', $html); // order requests: main shop only
     // Developer credit under the catalogue. The number is the developer's, not the shop's.
     // The black and gold look (catalogue/siliguri.css) also belongs to this shop only.
     $credit = str_replace('{YEAR}', date('Y'), DEVELOPER_CREDIT);

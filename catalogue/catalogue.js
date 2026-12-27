@@ -15,6 +15,7 @@
   const PREMIUM = document.documentElement.classList.contains("premium"); // Siliguri Toys look: see siliguri.css and api/page.php
 
   let S, PRODUCTS = [], GROUPS = [], byId = new Map(), backStack = 0;
+  let REQUESTS = null; // order requests (requests.js), when the shop has turned them on
   const money = (n) => (S.general.currency || "₹") + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
   // No selling price yet: ask on WhatsApp instead of adding to the list (same rule as assets/js/app.js).
@@ -49,24 +50,26 @@
 
   /* ---------- list (the shop's cart) ---------- */
   const read = () => { try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch (e) { return []; } };
-  const lines = () => read().filter((i) => byId.has(i.id) && !onRequest(byId.get(i.id)));
+  const lines = () => read().filter((i) => byId.has(i.id) && (REQUESTS || !onRequest(byId.get(i.id))));
+  const most = (p) => (!REQUESTS ? p.stock : onRequest(p) ? 99 : Math.min(99, p.stock));
   const qtyOf = (id) => (lines().find((i) => i.id === id) || { qty: 0 }).qty;
   function setQty(id, qty) {
     const p = byId.get(id), rows = lines(), row = rows.find((i) => i.id === id);
-    qty = Math.max(0, Math.min(qty, p.stock));
+    qty = Math.max(0, Math.min(qty, most(p)));
     if (row) row.qty = qty; else rows.push({ id, qty });
-    try { localStorage.setItem(CART_KEY, JSON.stringify(rows.filter((i) => i.qty > 0))); } catch (e) { toast("Your browser is blocking storage, so the list can't be saved."); }
+    save(rows.filter((i) => i.qty > 0));
     refreshList();
   }
+  function save(rows) { try { localStorage.setItem(CART_KEY, JSON.stringify(rows)); } catch (e) { toast("Your browser is blocking storage, so the list can't be saved."); } }
   const total = () => lines().reduce((n, i) => n + byId.get(i.id).price * i.qty, 0);
 
   const waAsk = (p, text) => `https://wa.me/${esc(S.contact.whatsapp)}?text=${encodeURIComponent(`Hi ${S.general.store_name}, ${text}\n${location.origin}${link({ p: p.id })}`)}`;
   const action = (p) => {
     const n = qtyOf(p.id), name = esc(p.name);
-    if (onRequest(p)) return `<a class="btn wa" href="${waAsk(p, `what is the price of "${p.name}" (${p.sku})?`)}" target="_blank" rel="noopener" aria-label="Ask price of ${name} on WhatsApp">${PREMIUM ? CHAT : ""}Ask price</a>`;
-    if (p.stock <= 0) return `<button class="btn" disabled>Out of stock</button>`;
+    if (onRequest(p) && !REQUESTS) return `<a class="btn wa" href="${waAsk(p, `what is the price of "${p.name}" (${p.sku})?`)}" target="_blank" rel="noopener" aria-label="Ask price of ${name} on WhatsApp">${PREMIUM ? CHAT : ""}Ask price</a>`;
+    if (most(p) <= 0) return `<button class="btn" disabled>Out of stock</button>`;
     if (!n) return `<button class="btn" data-qty="1" aria-label="Add ${name} to list">Add to list</button>`;
-    return `<div class="step"><button data-qty="${n - 1}" aria-label="One less ${name}">−</button><b>${n}</b><button data-qty="${n + 1}" ${n >= p.stock ? "disabled" : ""} aria-label="One more ${name}">+</button></div>`;
+    return `<div class="step"><button data-qty="${n - 1}" aria-label="One less ${name}">−</button><b>${n}</b><button data-qty="${n + 1}" ${n >= most(p) ? "disabled" : ""} aria-label="One more ${name}">+</button></div>`;
   };
   function refreshList() {
     document.querySelectorAll("[data-act]").forEach((el) => {
@@ -76,7 +79,8 @@
     });
     const n = lines().reduce((t, i) => t + i.qty, 0);
     $("#listBar").hidden = !n;
-    $("#listBar").innerHTML = `<span>${plural(n, "item")} · ${money(total())}</span><b>View list</b>`;
+    const sum = total() || !REQUESTS ? ` · ${money(total())}` : "";
+    $("#listBar").innerHTML = `<span>${plural(n, "item")}${sum}${lines().some((i) => onRequest(byId.get(i.id))) ? " · price to confirm" : ""}</span><b>View list</b>`;
     if ($("#list").open) drawList();
   }
 
@@ -155,10 +159,10 @@
 
   function drawProduct(p) {
     const shots = p.images.length ? p.images.map((i, n) => `<img src="${esc(url(i.src))}" alt="${esc(p.name)}${n ? `, photo ${n + 1}` : ""}">`).join("") : `<div class="emoji" aria-hidden="true">${esc(p.emoji || "🎁")}</div>`;
-    const ask = waAsk(p, `I have a question about "${p.name}" (${p.sku}).`);
+    const ask = waAsk(p, onRequest(p) ? `what is the price of "${p.name}" (${p.sku})?` : `I have a question about "${p.name}" (${p.sku}).`);
     $("#product").innerHTML = `<button class="x" data-close aria-label="Close">×</button>${PREMIUM ? '<div class="gal">' : ""}<div class="shots" ${p.images.length > 1 ? 'tabindex="0"' : ""}>${shots}</div>${PREMIUM ? thumbs(p) + "</div>" : ""}<div class="in"><h2>${esc(p.name)}</h2>${priceHtml(p)}
       <p class="muted">${esc([p.sku, p.age, p.images.length > 1 && `${p.images.length} photos${PREMIUM ? "" : ", swipe to see"}`].filter(Boolean).join(" · "))}</p><p class="desc">${esc(p.description)}</p>
-      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two">${onRequest(p) ? "" : `<a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn line" data-share>Share</button></div></div></div>${PREMIUM ? related(p) : ""}`;
+      <div class="stack"><div data-act="${esc(p.id)}">${action(p)}</div><div class="two">${onRequest(p) && !REQUESTS ? "" : `<a class="btn wa" href="${ask}" target="_blank" rel="noopener">Ask on WhatsApp</a>`}<button class="btn line" data-share>Share</button></div></div></div>${PREMIUM ? related(p) : ""}`;
   }
   function closeProduct() {
     if (!state().get("p")) return;
@@ -167,6 +171,7 @@
   }
 
   function drawList() {
+    if (REQUESTS) return REQUESTS.draw();
     const rows = lines(), st = $("#list").scrollTop, ship = S.shipping, sum = total();
     if (!rows.length) { $("#list").close(); return; }
     const text = `Hello ${S.general.store_name}! I'd like to order:\n\n` + rows.map((i, n) => { const p = byId.get(i.id); return `${n + 1}. ${p.name} (${p.sku}) × ${i.qty} = ${money(p.price * i.qty)}`; }).join("\n") + `\n\nItems total: ${money(sum)}`;
@@ -214,16 +219,36 @@
   $("#search").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(typing); search(); $("#q").blur(); });
 
   /* ---------- start ---------- */
+  async function loadStore(fresh) {
+    const res = await fetch("/api/store", { credentials: "same-origin", ...(fresh ? { cache: "reload" } : {}) });
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }
+  function useStore(d) {
+    S = d.settings; PRODUCTS = d.products; byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+    buildGroups(d.categories);
+  }
+  /* If requests.js can't be loaded, the list still goes to WhatsApp as before. */
+  const loadRequests = () => new Promise((resolve) => {
+    const el = document.createElement("script");
+    el.src = "/catalogue/requests.js?v=1";
+    el.onload = () => { REQUESTS = window.CatalogueRequests({
+      $, esc, money, picture, action, plural, toast, lines, setQty, settings: () => S, product: (id) => byId.get(id), byPid: (pid) => PRODUCTS.find((p) => p.pid === pid),
+      setNote(id, note) { const rows = lines(), row = rows.find((i) => i.id === id); if (row) { row.note = note; save(rows); } },
+      clear() { save([]); refreshList(); },
+      async reload() { const d = await loadStore(true); if (d.maintenance) throw new Error("maintenance"); useStore(d); drawn = null; render(); refreshList(); },
+    }); resolve(); };
+    el.onerror = resolve;
+    document.head.append(el);
+  });
   async function start() {
     const view = $("#view");
     try {
-      const res = await fetch("/api/store", { credentials: "same-origin" });
-      if (!res.ok) throw new Error(res.status);
-      const d = await res.json();
+      const d = await loadStore();
       if (d.maintenance) { view.innerHTML = `<p class="status">${esc(d.message)}</p>`; return; }
-      S = d.settings; PRODUCTS = d.products; byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+      useStore(d);
+      if (d.order_requests) await loadRequests();
       if (!S.seo.robots_index) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
-      buildGroups(d.categories);
       const c = S.contact;
       $("#foot").innerHTML = PREMIUM ? `<div class="foot"><div><h2>Visit the shop</h2><p>${esc(c.address)}</p><p>${esc(c.hours)}</p></div>
         <div><h2>Talk to us</h2><a href="${tel()}">${esc(c.phone)}</a><a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div>

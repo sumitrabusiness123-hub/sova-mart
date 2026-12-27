@@ -14,6 +14,7 @@ Sign in at **https://www.sovamart.in/admin/**. Everything you save is live on th
 | Record damaged stock | **Inventory → 💥 Damaged stock** |
 | Count stock | **Inventory → Stock audit**: enter the counted quantities, preview, then apply |
 | Process an order | **Orders** → open the order → *Mark as Confirmed* (this deducts stock) → Processing → Packed → Shipped (add the courier and tracking number in the note) → Delivered |
+| Answer an order request | **Order requests** → open it → enter the missing prices → *Save prices* → *WhatsApp customer* → *Confirm* or *Cancel request*. Requests don't change stock or sales reports. To use this the first time, a Super Admin presses *Back up and turn on* |
 | Record a UPI payment | Order → *Record payment*, then enter the 12-digit UTR from the customer's screenshot |
 | Refund | Order → *Refund* (needs your password; recorded in the audit log) |
 | Print an invoice | Order → *Print invoice* or *Invoice PDF* |
