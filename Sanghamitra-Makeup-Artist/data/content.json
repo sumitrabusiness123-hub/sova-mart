@@ -1,0 +1,128 @@
+{
+  "site": {
+    "name": "Sanghamitra Makeup Artist",
+    "artistName": "Sanghamitra Mandal",
+    "tagline": "Your Beauty, Our Art. Your Special Day, Our Passion.",
+    "logo": "assets/images/logo/logo.svg",
+    "phone": "+91 76790 19032",
+    "whatsapp": "917679019032",
+    "email": "",
+    "address": "",
+    "mapUrl": "",
+    "followers": "1.8K"
+  },
+  "social": {
+    "facebook": "https://www.facebook.com/share/18gfGq6B4Q/",
+    "instagram": "",
+    "youtube": ""
+  },
+  "seo": {
+    "title": "Sanghamitra Makeup Artist | Bridal, HD & Airbrush Makeup",
+    "description": "Sanghamitra Makeup Artist: Bengali bridal makeup, HD and airbrush makeup, engagement, reception and party looks, hairstyling and saree draping. Book on WhatsApp: +91 76790 19032."
+  },
+  "hero": [
+    { "src": "assets/images/hero/bengali-bride-red.webp", "alt": "Bengali bride in a red Banarasi saree with a white shola mukut and chandan art" },
+    { "src": "assets/images/hero/bride-yellow-curls.webp", "alt": "Bride in a yellow and gold saree with voluminous curls and gold temple jewellery" },
+    { "src": "assets/images/hero/bride-with-sanghamitra.webp", "alt": "Sanghamitra with a Bengali bride she styled in red and gold" },
+    { "src": "assets/images/hero/haldi-bride-with-sanghamitra.webp", "alt": "Sanghamitra with a bride in yellow after her bridal makeup" },
+    { "src": "assets/images/hero/sanghamitra-award.webp", "alt": "Sanghamitra Mandal holding an award trophy" }
+  ],
+  "intro": {
+    "quote": "Creating timeless bridal beauty with elegance, perfection and personalized artistry.",
+    "highlights": ["Bridal Makeup Specialist", "HD Makeup", "Airbrush Makeup", "Professional Hairstyling", "Customized Bridal Looks"]
+  },
+  "about": {
+    "photo": "assets/images/about/sanghamitra-mandal.webp",
+    "heading": "Meet Sanghamitra Mandal",
+    "paragraphs": [
+      "Sanghamitra Mandal is a bridal makeup artist and the founder of Sanghamitra's Makeup Studio & Academy. She creates bridal, engagement, reception and party looks that suit each bride's features, outfit and jewellery.",
+      "Her work spans traditional Bengali bridal styling, from the shola mukut and chandan art to soft modern looks for the reception, along with hairstyling and saree draping so the whole look comes together."
+    ],
+    "philosophy": "Every bride is different. The look starts with your skin, your features and how you want to feel, and is built to stay fresh through every ritual and photograph.",
+    "products": "Professional, skin-safe makeup products, applied with clean, sanitised tools at every booking.",
+    "academy": "Through Sanghamitra's Makeup Studio & Academy she also trains new artists, including a 15-day Basic to Advance Bridal Master Class course.",
+    "academyPhoto": "assets/images/about/academy-certificate.webp",
+    "features": [
+      {
+        "image": "assets/images/about/masterclass-siliguri-2026.webp",
+        "title": "VVIP Guest, International Makeup Masterclass",
+        "text": "Featured as a VVIP guest at the one-day International Makeup Masterclass at The Grand Casa, Siliguri, on 13 September 2026."
+      }
+    ]
+  },
+  "services": [
+    { "name": "Bridal Makeup", "price": "", "image": "assets/images/bridal/bengali-bride-red.webp", "desc": "A complete wedding-day look planned around your skin, outfit, jewellery and rituals." },
+    { "name": "HD Bridal Makeup", "price": "", "image": "", "desc": "Light, high-definition base that looks natural in person and flawless in close-up photographs." },
+    { "name": "Airbrush Makeup", "price": "", "image": "", "desc": "Weightless, even coverage that resists heat and humidity for long ceremonies." },
+    { "name": "Engagement Makeup", "price": "", "image": "", "desc": "A polished, camera-ready look for your ring ceremony or ashirbad." },
+    { "name": "Reception Makeup", "price": "", "image": "", "desc": "A glamorous evening look that holds up under stage lights and flash." },
+    { "name": "Party Makeup", "price": "", "image": "", "desc": "Soft glam or bold looks for parties, pujas and family celebrations." },
+    { "name": "Haldi Makeup", "price": "", "image": "assets/images/bridal/bride-yellow.webp", "desc": "Fresh, glowing, water-resistant makeup for the gaye holud and haldi." },
+    { "name": "Mehendi Makeup", "price": "", "image": "", "desc": "A bright, comfortable look for a long, colourful mehendi day." },
+    { "name": "Pre-Wedding Photoshoot Makeup", "price": "", "image": "", "desc": "Looks planned with your photographer for outdoor and studio shoots." },
+    { "name": "Groom Makeup", "price": "", "image": "", "desc": "Subtle grooming and skin prep so the groom looks fresh in every photo." },
+    { "name": "Hairstyling", "price": "", "image": "assets/images/hairstyle/bridal-curls-closeup.webp", "desc": "Bridal buns, curls, braids and traditional styles with flowers and accessories." },
+    { "name": "Saree Draping", "price": "", "image": "", "desc": "Neat Bengali and modern drapes, pinned securely for long ceremonies." },
+    { "name": "Nail Art", "price": "", "image": "", "desc": "Bridal nail art and extensions to match your outfit and jewellery." }
+  ],
+  "packages": [
+    {
+      "name": "Classic Bridal",
+      "price": "15,000",
+      "featured": false,
+      "features": ["HD bridal makeup", "Bridal hairstyle", "Saree draping", "Eye lashes and lenses (if needed)", "Jewellery and dupatta setting"]
+    },
+    {
+      "name": "Premium Bridal",
+      "price": "30,000",
+      "featured": true,
+      "features": ["Premium HD or airbrush makeup", "Skin consultation before the wedding", "Bridal hairstyle with fresh flowers", "Saree draping and jewellery setting", "Touch-up kit for the day"]
+    },
+    {
+      "name": "Luxury Bridal",
+      "price": "50,000",
+      "featured": false,
+      "features": ["Airbrush bridal makeup", "Trial makeup session", "Two looks: wedding and reception", "Advanced hairstyling", "On-call touch-ups during the ceremony"]
+    }
+  ],
+  "packagesNote": "Starting prices. Final quotes depend on the date, location and looks you choose.",
+  "why": [
+    "Personalized bridal styling",
+    "Premium makeup products",
+    "Hygienic application",
+    "Long-lasting makeup",
+    "Customized looks",
+    "Professional hairstyling",
+    "On-time service",
+    "Home service subject to availability"
+  ],
+  "gallery": {
+    "categories": ["Bengali Bridal", "Traditional Bridal", "Reception", "Engagement", "Party Makeup", "HD Makeup", "Hairstyle", "Academy"],
+    "items": [
+      { "src": "assets/images/bridal/bengali-bride-red.webp", "alt": "Bengali bride in red with shola mukut and chandan art", "caption": "Bengali bridal look with shola mukut", "category": "Bengali Bridal" },
+      { "src": "assets/images/bridal/bride-yellow.webp", "alt": "Bride in a yellow and gold saree with gold temple jewellery", "caption": "Yellow and gold bridal look", "category": "Traditional Bridal" },
+      { "src": "assets/images/hairstyle/bridal-curls-closeup.webp", "alt": "Close-up of voluminous bridal curls and eye makeup", "caption": "Voluminous bridal curls", "category": "Hairstyle" },
+      { "src": "assets/images/bridal/bengali-bride-red-with-artist.webp", "alt": "Sanghamitra standing beside a Bengali bride she styled", "caption": "With a Bengali bride on her big day", "category": "Bengali Bridal" },
+      { "src": "assets/images/bridal/bride-yellow-with-artist.webp", "alt": "Sanghamitra with a smiling bride in yellow", "caption": "Backstage with the bride", "category": "Traditional Bridal" },
+      { "src": "assets/images/about/academy-certificate.webp", "alt": "Sanghamitra presenting a bridal master class certificate to a student", "caption": "Bridal Master Class certificate", "category": "Academy" }
+    ]
+  },
+  "beforeAfter": [],
+  "testimonials": [],
+  "process": [
+    { "title": "Contact", "text": "Message on WhatsApp or send the booking form with your date and event." },
+    { "title": "Consultation", "text": "Discuss your outfit, jewellery, skin and the look you have in mind." },
+    { "title": "Trial Makeup", "text": "Try the look before the wedding, where your package includes a trial." },
+    { "title": "Confirm Booking", "text": "Pay the advance to block your date and timings." },
+    { "title": "Wedding Day Service", "text": "Relax while your look is created on time, at the venue or at home." }
+  ],
+  "faq": [
+    { "q": "Do you provide home service?", "a": "Yes, home and venue service is available subject to the date, location and timings. Share your details on WhatsApp to check." },
+    { "q": "What products do you use?", "a": "Professional, skin-safe makeup products chosen for your skin type, with sanitised brushes and tools at every booking." },
+    { "q": "Is trial makeup available?", "a": "Yes. A trial is included in the Luxury package and can be booked separately with other packages." },
+    { "q": "How early should I book?", "a": "Wedding season dates fill quickly, so book 2 to 3 months ahead where possible. Last-minute bookings depend on availability." },
+    { "q": "Do you offer hairstyling?", "a": "Yes. Bridal and party hairstyling is available, with saree draping and jewellery setting." },
+    { "q": "Is airbrush makeup available?", "a": "Yes. Airbrush makeup is available for brides and events, and is included in the Luxury package." },
+    { "q": "How can I book an appointment?", "a": "Tap Book on WhatsApp, call +91 76790 19032, or fill in the booking form on the Contact page." }
+  ]
+}
