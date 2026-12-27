@@ -1,0 +1,211 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sova Mart 3D logo</title>
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const P = new URLSearchParams(location.search);
+const LAYOUT = P.get('layout') || 'stacked';      // stacked | horizontal | icon
+const W = +(P.get('w') || 1200), H = +(P.get('h') || 1000);
+const BG = P.get('bg');                            // e.g. 0f1424 ; omitted = transparent
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+if (BG) scene.background = new THREE.Color('#' + BG);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+/* Lights: warm key, cool rim, soft fill */
+const key = new THREE.DirectionalLight(0xfff1d6, 2.6); key.position.set(-4, 6, 8);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6;
+Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fb8ff, 1.4); rim.position.set(6, 3, -5); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xfff6e5, 0x1a1f3a, 0.6));
+
+/* Materials */
+const gold = new THREE.MeshPhysicalMaterial({ color: 0xf2bf4a, metalness: 1, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.15 });
+const goldSide = new THREE.MeshPhysicalMaterial({ color: 0xb07a1e, metalness: 1, roughness: 0.35 });
+const brown = new THREE.MeshStandardMaterial({ color: 0x6b3d17, roughness: 0.75, envMapIntensity: 0.6 });
+const brownDark = new THREE.MeshStandardMaterial({ color: 0x43240c, roughness: 0.8, envMapIntensity: 0.6 });
+const cream = new THREE.MeshStandardMaterial({ color: 0xf3dcae, roughness: 0.85, envMapIntensity: 0.7 });
+const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.15, clearcoat: 1 });
+const pupil = new THREE.MeshPhysicalMaterial({ color: 0x2a1607, roughness: 0.1, clearcoat: 1 });
+const orange = new THREE.MeshStandardMaterial({ color: 0xf29a1a, roughness: 0.45 });
+const shine = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+const S = (r, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 48) => {
+  const o = new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), m);
+  o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = o.receiveShadow = true; return o;
+};
+
+/* ---------- Owl (sculpted from simple shapes, modelled on the brand mascot) ---------- */
+function owl() {
+  const g = new THREE.Group();
+  g.add(S(1.0, brown, 0, 0, 0, 1.0, 1.05, 0.9));                 // body
+  g.add(S(0.78, cream, 0, -0.12, 0.42, 0.95, 1.0, 0.6));          // fluffy belly
+  // belly feather scallops
+  for (let r = 0; r < 3; r++) for (let i = -1; i <= 1; i++) {
+    if (r === 2 && i !== 0) continue;
+    g.add(S(0.12, new THREE.MeshStandardMaterial({ color: 0xc99a5e, roughness: 0.85 }), i * 0.26 + (r % 2) * 0.13 - (r === 2 ? 0.13 : 0), -0.05 - r * 0.24, 0.88 - r * 0.03, 1, 0.32, 0.3, 24));
+  }
+  const head = new THREE.Group(); head.position.set(0, 1.12, 0.05); g.add(head);
+  head.add(S(0.92, brown, 0, 0, 0, 1.12, 0.9, 0.88));              // head
+  head.add(S(0.36, cream, -0.36, -0.05, 0.62, 1.05, 1.0, 0.45));   // face discs
+  head.add(S(0.36, cream, 0.36, -0.05, 0.62, 1.05, 1.0, 0.45));
+  head.add(S(0.5, new THREE.MeshStandardMaterial({ color: 0xfaf0dc, roughness: 0.8 }), 0, 0.32, 0.5, 1.5, 0.28, 0.5)); // brow band
+  // ear tufts
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 32), brown);
+    ear.position.set(s * 0.68, 0.72, -0.05); ear.rotation.z = -s * 0.45; ear.castShadow = true; head.add(ear);
+  }
+  // eyes + pupils + catchlights
+  for (const s of [-1, 1]) {
+    head.add(S(0.27, white, s * 0.36, -0.04, 0.72, 1, 1, 0.55));
+    head.add(S(0.16, pupil, s * 0.33, -0.06, 0.86, 1, 1, 0.5));
+    head.add(S(0.045, shine, s * 0.29, 0.02, 0.94, 1, 1, 1, 16));
+  }
+  // golden glasses
+  for (const s of [-1, 1]) {
+    const rimG = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.065, 24, 64), gold);
+    rimG.position.set(s * 0.37, -0.04, 0.86); rimG.scale.set(1.12, 0.95, 1); rimG.castShadow = true; head.add(rimG);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 16), gold);
+    arm.rotation.x = Math.PI / 2; arm.position.set(s * 0.74, -0.0, 0.6); arm.rotation.z = s * 0.25; head.add(arm);
+  }
+  const bridge = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.045, 16, 32, Math.PI), gold);
+  bridge.position.set(0, 0.0, 0.92); head.add(bridge);
+  // beak
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 32), orange);
+  beak.rotation.x = Math.PI; beak.position.set(0, -0.36, 0.86); beak.rotation.x = Math.PI + 0.35; head.add(beak);
+  // smile tongue hint
+  head.add(S(0.06, new THREE.MeshStandardMaterial({ color: 0xe0565b, roughness: 0.5 }), 0, -0.5, 0.8, 1.2, 0.6, 0.6, 16));
+  // wings
+  for (const s of [-1, 1]) {
+    const w = S(0.62, brownDark, s * 0.88, -0.05, 0.05, 0.42, 0.95, 0.75);
+    w.rotation.z = s * 0.28; g.add(w);
+  }
+  // tail
+  const tail = S(0.4, brownDark, 0, -0.85, -0.55, 0.9, 0.35, 0.8); tail.rotation.x = 0.5; g.add(tail);
+  // feet (three toes each)
+  for (const s of [-1, 1]) for (let t = -1; t <= 1; t++) g.add(S(0.085, orange, s * 0.32 + t * 0.1, -1.03, 0.6, 0.8, 0.7, 1.6, 20));
+  return g;
+}
+
+/* ---------- Sparkle (4-point star) ---------- */
+function sparkle(size, emissive = 0xffd56a) {
+  const s = new THREE.Shape(), n = 4, R = 1, r = 0.22;
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2 + Math.PI / 2, rad = i % 2 ? r : R;
+    i ? s.lineTo(Math.cos(a) * rad, Math.sin(a) * rad) : s.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 4 });
+  geo.center();
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: 0xffe08a, metalness: 0.6, roughness: 0.2, emissive, emissiveIntensity: 0.55 }));
+  m.scale.setScalar(size); return m;
+}
+function glow(size) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,226,140,0.85)'); gr.addColorStop(0.25, 'rgba(255,190,60,0.22)'); gr.addColorStop(1, 'rgba(255,190,60,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.scale.setScalar(size); return sp;
+}
+
+/* ---------- Text ---------- */
+const font = await new FontLoader().loadAsync('./node_modules/three/examples/fonts/droid/droid_serif_bold.typeface.json');
+const sansFont = await new FontLoader().loadAsync('./node_modules/three/examples/fonts/helvetiker_bold.typeface.json');
+function text3d(str, f, size, depth, spacing = 0) {
+  const g = new THREE.Group(); let x = 0;
+  for (const ch of str) {
+    const geo = new TextGeometry(ch, { font: f, size, height: depth, curveSegments: 14, bevelEnabled: true, bevelThickness: depth * 0.28, bevelSize: size * 0.035, bevelSegments: 6 });
+    geo.computeBoundingBox();
+    const m = new THREE.Mesh(geo, [gold, goldSide]); m.castShadow = m.receiveShadow = true;
+    m.position.x = x - geo.boundingBox.min.x; g.add(m);
+    x += geo.boundingBox.max.x - geo.boundingBox.min.x + spacing;
+  }
+  const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3());
+  g.children.forEach((m) => m.position.sub(new THREE.Vector3(c.x, c.y, 0)));
+  return g;
+}
+function swoosh(points, radius) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const geo = new THREE.TubeGeometry(curve, 200, radius, 20, false);
+  // taper both ends
+  const pos = geo.attributes.position, n = 200 + 1, ring = 21, cp = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), k = Math.pow(Math.sin(Math.PI * t), 0.6) * 0.92 + 0.08;
+    curve.getPointAt(t, cp);
+    for (let j = 0; j < ring; j++) { const idx = i * ring + j; v.fromBufferAttribute(pos, idx).sub(cp).multiplyScalar(k).add(cp); pos.setXYZ(idx, v.x, v.y, v.z); }
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, gold); m.castShadow = true; return m;
+}
+function perch(width) {
+  const geo = new THREE.CapsuleGeometry(0.06, width, 8, 24); geo.rotateZ(Math.PI / 2);
+  const m = new THREE.Mesh(geo, gold); m.castShadow = m.receiveShadow = true; return m;
+}
+
+/* ---------- Compose ---------- */
+const root = new THREE.Group(); scene.add(root);
+let camZ = 14, fov = 30;
+
+if (LAYOUT === 'stacked') {
+  const o = owl(); o.scale.setScalar(1.05); o.position.set(0, 2.55, 0); o.rotation.y = -0.12; root.add(o);
+  const bar = perch(3.0); bar.position.set(0, 1.38, 0.2); root.add(bar);
+  const sova = text3d('SOVA', font, 2.0, 0.55, 0.12); sova.position.set(0, -0.35, 0); root.add(sova);
+  const mart = text3d('MART', sansFont, 0.62, 0.22, 0.55); mart.position.set(0, -2.05, 0.15); root.add(mart);
+  root.add(swoosh([[-4.6, -1.3, 0.3], [-3.2, -2.75, 0.4], [0, -3.25, 0.5], [3.0, -2.75, 0.4], [4.55, -1.85, 0.3]], 0.11));
+  root.add(swoosh([[-3.6, -2.55, 0.25], [-1.5, -3.45, 0.35], [1.5, -3.4, 0.35], [4.2, -2.15, 0.25]], 0.05));
+  const big = sparkle(0.38); big.position.set(4.7, -1.75, 0.6); root.add(big);
+  const gl = glow(1.5); gl.position.copy(big.position).add(new THREE.Vector3(0, 0, 0.3)); root.add(gl);
+  for (const [x, y, s] of [[-1.9, 3.6, 0.2], [-2.4, 2.6, 0.26], [2.1, 3.2, 0.18], [2.2, 2.25, 0.24], [-1.55, 1.9, 0.1], [1.75, 3.95, 0.1]]) {
+    const sp = sparkle(s); sp.position.set(x, y, 0.2); root.add(sp);
+  }
+  root.rotation.set(0.1, 0.22, 0);
+  root.position.y = -0.15; camZ = 21.5; fov = 30;
+} else if (LAYOUT === 'horizontal') {
+  const o = owl(); o.scale.setScalar(1.15); o.position.set(-5.35, 0.18, 0); o.rotation.y = 0.15; root.add(o);
+  const sova = text3d('SOVA', font, 1.7, 0.5, 0.1); sova.position.set(0.65, 0.42, 0); root.add(sova);
+  const mart = text3d('MART', sansFont, 0.78, 0.24, 0.42); mart.position.set(0.65, -1.15, 0.1); root.add(mart);
+  root.add(swoosh([[-3.2, -1.75, 0.3], [-0.5, -2.2, 0.4], [2.6, -2.05, 0.4], [4.6, -1.2, 0.3]], 0.085));
+  const big = sparkle(0.3); big.position.set(4.75, -1.15, 0.5); root.add(big);
+  const gl = glow(1.2); gl.position.copy(big.position).add(new THREE.Vector3(0, 0, 0.3)); root.add(gl);
+  for (const [x, y, s] of [[-3.7, 1.75, 0.2]]) { const sp = sparkle(s); sp.position.set(x, y, 0.2); root.add(sp); }
+  root.rotation.set(0.06, 0.18, 0);
+  root.position.set(0.55, 0, 0); camZ = 25; fov = 25;
+} else { // icon
+  const o = owl(); o.position.set(0, -0.6, 0); o.rotation.y = -0.18; root.add(o);
+  const bar = perch(2.2); bar.position.set(0, -1.68, 0.25); root.add(bar);
+  for (const [x, y, s] of [[-1.35, 1.25, 0.16], [1.4, 1.05, 0.2]]) { const sp = sparkle(s); sp.position.set(x, y, 0.2); root.add(sp); }
+  root.rotation.set(0.12, 0.2, 0);
+  camZ = 11.2; fov = 30;
+}
+
+const camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 100);
+camera.position.set(0, 0.4, camZ); camera.lookAt(0, 0, 0);
+
+if (P.get('spin') === '1') {
+  const base = root.rotation.y, clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => { root.rotation.y = base + Math.sin(clock.getElapsedTime() * 0.8) * 0.35; renderer.render(scene, camera); });
+} else {
+  renderer.render(scene, camera);
+}
+window.__ready = true;
+</script>
+</body></html>
