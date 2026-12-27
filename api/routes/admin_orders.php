@@ -2,6 +2,13 @@
 /** Admin: orders, invoices, payments, refunds and customers. */
 declare(strict_types=1);
 
+/** Search condition. Contact details are searched only for admins who may see them, or searching would reveal them. */
+function search_where(string $term, array $columns, array $contact): array
+{
+    if (can('customers.pii')) $columns = array_merge($columns, $contact);
+    return ['(' . implode(' OR ', array_map(fn($c) => "$c LIKE ?", $columns)) . ')', array_fill(0, count($columns), "%$term%")];
+}
+
 function mask_pii(array $row): array
 {
     if (can('customers.pii')) return $row;
@@ -17,7 +24,7 @@ function mask_pii(array $row): array
 route('GET', '/admin/orders', function () {
     require_perm('orders.view');
     $where = ['1=1']; $args = [];
-    if ($s = qp('q')) { $where[] = '(o.order_no LIKE ? OR o.customer_name LIKE ? OR o.phone LIKE ?)'; array_push($args, "%$s%", "%$s%", "%$s%"); }
+    if ($s = qp('q')) { [$where[], $found] = search_where($s, ['o.order_no', 'o.customer_name'], ['o.phone']); array_push($args, ...$found); }
     if ($st = qp('status')) { $where[] = 'o.status = ?'; $args[] = $st; }
     if ($ps = qp('payment_status')) { $where[] = 'o.payment_status = ?'; $args[] = $ps; }
     if ($pm = qp('payment_method')) { $where[] = 'o.payment_method = ?'; $args[] = $pm; }
@@ -110,8 +117,7 @@ route('POST', '/admin/orders/{id}/refund', function ($p) {
     $a = require_perm('orders.refund');
     $in = validate(body(), ['amount' => 'num|required|min:0.01', 'method' => 'str|required|in:UPI,CASH,BANK,ONLINE', 'reference' => 'str|max:120',
         'reason' => 'str|required|max:500', 'password' => 'text|required|max:200']);
-    $u = one('SELECT password_hash FROM admin_users WHERE id = ?', [$a['id']]);
-    if (!password_verify($in['password'], $u['password_hash'])) throw new HttpError(422, 'Password is incorrect. Refund not authorised.', ['errors' => ['password' => 'Incorrect']]);
+    confirm_password($a, $in['password'], 'Password is incorrect. Refund not authorised.');
     $o = one('SELECT * FROM orders WHERE id = ?', [(int) $p['id']]);
     if (!$o) throw new HttpError(404, 'Order not found.');
     $paid = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "payment" AND status = "success"', [$o['id']]);
@@ -150,7 +156,7 @@ route('GET', '/admin/payments', function () {
 route('GET', '/admin/customers', function () {
     require_perm('customers.view');
     $where = ['1=1']; $args = [];
-    if ($s = qp('q')) { $where[] = '(c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ? OR c.city LIKE ?)'; array_push($args, "%$s%", "%$s%", "%$s%", "%$s%"); }
+    if ($s = qp('q')) { [$where[], $found] = search_where($s, ['c.name', 'c.city'], ['c.phone', 'c.email']); array_push($args, ...$found); }
     if ($st = qp('status')) { $where[] = 'c.status = ?'; $args[] = $st; }
     $per = min(500, max(1, (int) qp('per_page', 25))); $page = max(1, (int) qp('page', 1));
     $w = implode(' AND ', $where);

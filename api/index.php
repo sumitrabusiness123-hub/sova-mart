@@ -52,7 +52,7 @@ try {
     json_out(['error' => $e->getMessage()] + $e->extra, $e->getCode() ?: 400);
 } catch (Throwable $e) {
     $msg = $e instanceof PDOException ? 'Database error: ' . $e->getMessage() : $e->getMessage();
-    log_error('error', $msg, $e->getFile(), $e->getLine(), $e->getTraceAsString());
+    log_error('error', $msg, $e->getFile(), $e->getLine(), implode("\n", array_map(fn($t) => ($t['file'] ?? '') . ':' . ($t['line'] ?? '') . ' ' . $t['function'], $e->getTrace())));
     $debug = config('debug', false);
     json_out(['error' => 'Something went wrong. The error was recorded for the administrator.'] + ($debug ? ['detail' => $msg] : []), 500);
 }

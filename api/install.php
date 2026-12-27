@@ -39,7 +39,8 @@ try {
     header('Cache-Control: no-store');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new HttpError(405, 'POST only.');
     $token = (string) config('install_token', '');
-    if ($token === '' || !hash_equals($token, (string) ($_POST['token'] ?? ''))) throw new HttpError(403, 'Invalid install token.');
+    if (strlen($token) < 32 || str_starts_with($token, 'CHANGE-ME')) throw new HttpError(403, 'Set install_token in the config to at least 32 random characters.');
+    if (!hash_equals($token, (string) ($_POST['token'] ?? ''))) throw new HttpError(403, 'Invalid install token.');
     if (!empty($_POST['copy'])) {
         require __DIR__ . '/lib/copy_shop.php';
         echo json_encode(copy_shop());

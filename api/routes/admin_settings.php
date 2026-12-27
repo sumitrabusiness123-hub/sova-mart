@@ -43,8 +43,12 @@ route('GET', '/admin/settings', function () {
     require_admin();
     $rows = array_column(all('SELECT skey, draft_json IS NOT NULL AS has_draft, updated_at FROM settings'), null, 'skey');
     $editable = array_keys(array_filter(settings_permissions(), fn($p) => can($p)));
-    return ['published' => settings_all(false), 'draft' => settings_all(true), 'editable' => $editable,
-        'drafts' => array_values(array_keys(array_filter($rows, fn($r) => (int) $r['has_draft'] === 1)))];
+    // Drafts only for the sections this admin may edit.
+    $mine = array_flip($editable);
+    $published = settings_all(false);
+    if (!isset($mine['payment'])) unset($published['payment']['online_note']);
+    return ['published' => $published, 'draft' => array_replace($published, array_intersect_key(settings_all(true), $mine)), 'editable' => $editable,
+        'drafts' => array_keys(array_filter(array_intersect_key($rows, $mine), fn($r) => (int) $r['has_draft'] === 1))];
 });
 
 /* Save a section as draft (publish=false) or publish immediately. */

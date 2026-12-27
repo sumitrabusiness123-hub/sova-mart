@@ -224,32 +224,34 @@ route('GET', '/admin/backups', function () { require_perm('system.manage'); retu
 route('POST', '/admin/backups', function () {
     require_perm('system.manage');
     $name = create_backup('manual');
-    audit('backup.create', 'backup', $name, "Created backup $name");
+    audit('backup.create', 'backup', backup_id($name), "Created backup $name");
     return ['name' => $name];
 });
 
-route('GET', '/admin/backups/download', function () {
-    require_perm('system.manage');
-    $path = backup_path((string) qp('name'));
-    audit('backup.download', 'backup', basename($path), 'Downloaded backup ' . basename($path));
+/* The whole database, customers included: Super Admin and password only. */
+route('POST', '/admin/backups/download', function () {
+    $a = require_super();
+    $in = validate(body(), ['name' => 'str|required|max:120', 'password' => 'text|required|max:200']);
+    $path = backup_path($in['name']);
+    confirm_password($a, $in['password']);
+    $gz = export_backup($path);
+    audit('backup.download', 'backup', backup_id($path), 'Downloaded backup ' . basename($path));
     header('Content-Type: application/gzip');
-    header('Content-Disposition: attachment; filename="' . basename($path) . '"');
-    header('Content-Length: ' . filesize($path));
-    readfile($path);
+    header('Content-Disposition: attachment; filename="' . basename($path, '.enc') . '"');
+    header('Cache-Control: no-store');
+    echo $gz;
     return null;
 });
 
 route('POST', '/admin/backups/restore', function () {
-    $a = require_perm('system.manage');
-    $pw = (string) ($_POST['password'] ?? body()['password'] ?? '');
-    $u = one('SELECT password_hash FROM admin_users WHERE id = ?', [$a['id']]);
-    if (!password_verify($pw, $u['password_hash'])) throw new HttpError(422, 'Password is incorrect. Restore cancelled.');
+    $a = require_super();
+    confirm_password($a, (string) ($_POST['password'] ?? body()['password'] ?? ''), 'Password is incorrect. Restore cancelled.');
     $file = uploaded_files('file')[0] ?? null;
     if ($file) {
         if ($file['error'] !== UPLOAD_ERR_OK) throw new HttpError(422, 'Upload failed.');
         $tmp = backup_dir() . '/upload-' . bin2hex(random_bytes(4)) . '.sql.gz';
         move_uploaded_file($file['tmp_name'], $tmp) || rename($file['tmp_name'], $tmp);
-        try { restore_backup($tmp); } finally { @unlink($tmp); }
+        try { restore_backup($tmp, true); } finally { @unlink($tmp); }
         $label = 'uploaded file ' . $file['name'];
     } else {
         $name = (string) ($_POST['name'] ?? body()['name'] ?? '');
@@ -262,9 +264,9 @@ route('POST', '/admin/backups/restore', function () {
 });
 
 route('DELETE', '/admin/backups', function () {
-    require_perm('system.manage');
+    require_super();
     $path = backup_path((string) qp('name'));
     unlink($path);
-    audit('backup.delete', 'backup', basename($path), 'Deleted backup ' . basename($path));
+    audit('backup.delete', 'backup', backup_id($path), 'Deleted backup ' . basename($path));
     return ['ok' => true];
 });
