@@ -1,0 +1,2 @@
+# Rendered ad videos and footage stay out of git (large, and the site deploys from git)
+*.mp4
