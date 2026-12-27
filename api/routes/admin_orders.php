@@ -52,8 +52,7 @@ route('GET', '/admin/orders/{id}', function ($p) {
     $o['notes'] = all('SELECT n.*, a.name AS admin_name FROM order_notes n LEFT JOIN admin_users a ON a.id = n.admin_id WHERE order_id = ? ORDER BY n.id DESC', [$o['id']]);
     $o['payments'] = can('payments.view') || can('orders.manage')
         ? all('SELECT pm.*, a.name AS recorded_by_name, b.name AS authorized_by_name FROM payments pm LEFT JOIN admin_users a ON a.id = pm.recorded_by LEFT JOIN admin_users b ON b.id = pm.authorized_by WHERE order_id = ? ORDER BY pm.id', [$o['id']]) : [];
-    $o['paid'] = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "payment" AND status = "success"', [$o['id']]);
-    $o['refunded'] = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "refund" AND status = "success"', [$o['id']]);
+    [$o['paid'], $o['refunded']] = order_money((int) $o['id']);
     $o['store'] = ['name' => setting('general.store_name'), 'legal_name' => setting('general.legal_name'), 'address' => setting('contact.address'),
         'phone' => setting('contact.phone'), 'email' => setting('contact.email'), 'upi' => setting('payment.upi_id')];
     return $o;
@@ -85,20 +84,26 @@ route('POST', '/admin/orders/{id}/notes', function ($p) {
     return ['ok' => true];
 });
 
+/** Lock an order inside a transaction, so its payments and refunds are handled one at a time. */
+function lock_order(int $id): array
+{
+    $o = one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$id]);
+    if (!$o) throw new HttpError(404, 'Order not found.');
+    return $o;
+}
+
 /* Record a payment (e.g. UPI received with transaction reference). */
 route('POST', '/admin/orders/{id}/payments', function ($p) {
     $a = require_perm('payments.manage');
     $in = validate(body(), ['method' => 'str|required|in:COD,UPI,ONLINE,CASH,BANK', 'amount' => 'num|required|min:0.01', 'reference' => 'str|max:120',
         'status' => 'str|in:pending,success,failed', 'note' => 'str|max:500']);
-    $o = one('SELECT * FROM orders WHERE id = ?', [(int) $p['id']]);
-    if (!$o) throw new HttpError(404, 'Order not found.');
     if ($in['method'] === 'UPI' && empty($in['reference'])) throw new HttpError(422, 'Enter the UPI transaction reference (UTR) to record a UPI payment.', ['errors' => ['reference' => 'Required for UPI']]);
-    tx(function () use ($in, $o, $a) {
+    $o = tx(function () use ($in, $p, $a) {
+        $o = lock_order((int) $p['id']);
         insert('payments', ['order_id' => $o['id'], 'type' => 'payment', 'method' => $in['method'], 'amount' => $in['amount'], 'status' => $in['status'] ?? 'success',
             'reference' => $in['reference'] ?? null, 'note' => $in['note'] ?? null, 'recorded_by' => $a['id']]);
-        $paid = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "payment" AND status = "success"', [$o['id']]);
-        $status = $paid + 0.001 >= (float) $o['total'] ? 'paid' : (($in['status'] ?? 'success') === 'failed' ? 'failed' : 'pending');
-        update('orders', ['payment_status' => $status], 'id = ?', [$o['id']]);
+        refresh_payment_status($o);
+        return $o;
     });
     audit('payment.record', 'order', $o['id'], "Recorded ₹{$in['amount']} {$in['method']} payment for {$o['order_no']}" . (!empty($in['reference']) ? " (ref {$in['reference']})" : ''));
     return ['ok' => true];
@@ -118,16 +123,14 @@ route('POST', '/admin/orders/{id}/refund', function ($p) {
     $in = validate(body(), ['amount' => 'num|required|min:0.01', 'method' => 'str|required|in:UPI,CASH,BANK,ONLINE', 'reference' => 'str|max:120',
         'reason' => 'str|required|max:500', 'password' => 'text|required|max:200']);
     confirm_password($a, $in['password'], 'Password is incorrect. Refund not authorised.');
-    $o = one('SELECT * FROM orders WHERE id = ?', [(int) $p['id']]);
-    if (!$o) throw new HttpError(404, 'Order not found.');
-    $paid = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "payment" AND status = "success"', [$o['id']]);
-    $refunded = (float) val('SELECT COALESCE(SUM(amount),0) FROM payments WHERE order_id = ? AND type = "refund" AND status = "success"', [$o['id']]);
-    if ($in['amount'] > $paid - $refunded + 0.001) throw new HttpError(422, 'Refund cannot exceed the amount paid (₹' . number_format($paid - $refunded, 2) . ' refundable).');
-    tx(function () use ($in, $o, $a, $paid, $refunded) {
+    $o = tx(function () use ($in, $p, $a) {
+        $o = lock_order((int) $p['id']);
+        [$paid, $refunded] = order_money((int) $o['id']);
+        if ($in['amount'] > $paid - $refunded + 0.001) throw new HttpError(422, 'Refund cannot exceed the amount paid (₹' . number_format($paid - $refunded, 2) . ' refundable).');
         insert('payments', ['order_id' => $o['id'], 'type' => 'refund', 'method' => $in['method'], 'amount' => $in['amount'], 'status' => 'success',
             'reference' => $in['reference'] ?? null, 'note' => $in['reason'], 'recorded_by' => $a['id'], 'authorized_by' => $a['id']]);
-        $total = $refunded + $in['amount'];
-        update('orders', ['payment_status' => $total + 0.001 >= $paid ? 'refunded' : 'partially_refunded'], 'id = ?', [$o['id']]);
+        refresh_payment_status($o);
+        return $o;
     });
     audit('payment.refund', 'order', $o['id'], "Refunded ₹{$in['amount']} for {$o['order_no']} via {$in['method']}: {$in['reason']}");
     notify('refund', "Refund issued: {$o['order_no']}", "₹{$in['amount']} by {$a['name']}", "#/orders/{$o['id']}", 'payments.view');

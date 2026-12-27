@@ -160,6 +160,27 @@ function save_customer_details(array $o): void
     update('customers', array_filter($new, fn($v) => $v !== null), 'id = ?', [$o['customer_id']]);
 }
 
+/** Money received and given back for an order: [paid, refunded]. */
+function order_money(int $orderId): array
+{
+    $r = one("SELECT COALESCE(SUM(CASE WHEN type = 'payment' THEN amount END), 0) AS paid, COALESCE(SUM(CASE WHEN type = 'refund' THEN amount END), 0) AS refunded
+              FROM payments WHERE order_id = ? AND status = 'success'", [$orderId]);
+    return [(float) $r['paid'], (float) $r['refunded']];
+}
+
+/** Work out an order's payment status from its payments and refunds. Call with the order row locked. */
+function refresh_payment_status(array $o): string
+{
+    [$paid, $refunded] = order_money((int) $o['id']);
+    $kept = $paid - $refunded;
+    if ($refunded > 0 && $kept < 0.005) $status = 'refunded';
+    elseif ($kept + 0.005 > (float) $o['total']) $status = 'paid';
+    elseif ($refunded > 0) $status = 'partially_refunded';
+    else $status = val("SELECT status FROM payments WHERE order_id = ? AND type = 'payment' ORDER BY id DESC LIMIT 1", [$o['id']]) === 'failed' ? 'failed' : 'pending';
+    update('orders', ['payment_status' => $status], 'id = ?', [$o['id']]);
+    return $status;
+}
+
 /** Move an order to a new status, deducting or restoring stock as needed. */
 function change_order_status(int $orderId, string $to, ?string $note = null): array
 {
@@ -187,9 +208,12 @@ function change_order_status(int $orderId, string $to, ?string $note = null): ar
         if ($to === 'delivered') {
             $upd['delivered_at'] = now();
             if ($o['payment_method'] === 'COD' && $o['payment_status'] === 'pending') {
-                insert('payments', ['order_id' => $orderId, 'type' => 'payment', 'method' => 'COD', 'amount' => $o['total'], 'status' => 'success',
-                    'note' => 'Cash collected on delivery (recorded automatically)', 'recorded_by' => current_admin()['id'] ?? null]);
-                $upd['payment_status'] = 'paid';
+                // Only someone who may record payments confirms the cash. Otherwise the order waits in the payments list.
+                if (can('payments.manage')) {
+                    insert('payments', ['order_id' => $orderId, 'type' => 'payment', 'method' => 'COD', 'amount' => money_round((float) $o['total'] - order_money($orderId)[0]), 'status' => 'success',
+                        'note' => 'Cash collected on delivery (recorded automatically)', 'recorded_by' => current_admin()['id'] ?? null]);
+                    $upd['payment_status'] = 'paid';
+                } else notify('payment', "Cash to record: {$o['order_no']}", 'Delivered with Cash on Delivery', "#/orders/$orderId", 'payments.manage');
             }
         }
         update('orders', $upd, 'id = ?', [$orderId]);

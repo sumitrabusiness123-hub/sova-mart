@@ -455,6 +455,36 @@ s, d = A2.req("POST", "/admin/backups/download", {"name": "../../api/config.php"
 check("backup download blocks path traversal", s == 422)
 
 
+print("== Repeated orders, coupon limit & payment status")
+KEY = "test-" + "k" * 27
+again = {**order_body, "coupon": None, "payment": "COD", "items": [{"id": pid, "qty": 1}]}
+s, k1 = Client().req("POST", "/orders", {**again, "key": KEY}, csrf=False)
+s2, k2 = Client().req("POST", "/orders", {**again, "key": KEY}, csrf=False)
+check("the same order sent twice is saved once", s == 200 and s2 == 200 and k1 == k2, (k1, k2))
+check("a badly formed key is refused", Client().req("POST", "/orders", {**again, "key": "short"}, csrf=False)[0] == 422)
+kid = A2.req("GET", "/admin/orders?q=" + k1["order_no"])[1]["items"][0]["id"]
+role = A2.req("POST", "/admin/roles", {"name": "Delivery", "permissions": ["orders.view", "orders.manage"]})[1]["id"]
+A2.req("POST", "/admin/users", {"name": "del", "email": "del@test.local", "role_id": role, "password": "TempPass1234"})
+OM = as_role("del@test.local")
+for stt in ["confirmed", "shipped", "delivered"]:
+    s, d = OM.req("POST", f"/admin/orders/{kid}/status", {"status": stt})
+s, od = A2.req("GET", f"/admin/orders/{kid}")
+check("delivered by staff without the payments right: cash stays pending", od["status"] == "delivered" and od["payment_status"] == "pending" and od["paid"] == 0, od.get("payment_status"))
+total = float(od["total"])
+
+
+def pay_status(path, amount):
+    s, d = A2.req("POST", f"/admin/orders/{kid}/{path}", {"method": "CASH", "amount": amount, "reason": "test", "password": NEWPASS})
+    return s, A2.req("GET", f"/admin/orders/{kid}")[1]["payment_status"]
+
+
+check("part payment, then the rest", pay_status("payments", 100) == (200, "pending") and pay_status("payments", total - 100) == (200, "paid"))
+check("part refund", pay_status("refund", 200) == (200, "partially_refunded"))
+check("a small payment does not turn a refunded order to paid", pay_status("payments", 50) == (200, "partially_refunded"))
+check("refund above what is left is refused", pay_status("refund", total - 149)[0] == 422)
+check("full refund", pay_status("refund", total - 150) == (200, "refunded"))
+check("payment after a full refund does not make it paid", pay_status("payments", 10) == (200, "partially_refunded"))
+
 print("== Recovery code & password checks")
 R = Client()
 check("recovery code signs in", login(R, EMAIL, NEWPASS, RECOVERY.lower()).get("user", {}).get("two_factor_setup") is True)

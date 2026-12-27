@@ -36,6 +36,15 @@ route('POST', '/cart/price', function () {
         'lines' => array_map(fn($l) => ['id' => $l['product']['slug'], 'qty' => $l['qty'], 'unit_price' => $l['unit_price'], 'line_total' => $l['line_total']], $cart['lines'])];
 });
 
+/** What the customer sees after ordering. */
+function order_receipt(array $o): array
+{
+    return ['order_no' => $o['order_no'], 'subtotal' => (float) $o['subtotal'], 'discount' => (float) $o['discount'], 'coupon' => $o['coupon_code'],
+        'shipping' => (float) $o['shipping'], 'total' => (float) $o['total'], 'payment' => $o['payment_method'],
+        'lines' => array_map(fn($l) => ['name' => $l['name'], 'qty' => (int) $l['qty'], 'unit_price' => (float) $l['unit_price'], 'line_total' => (float) $l['line_total']],
+            all('SELECT name, qty, unit_price, line_total FROM order_items WHERE order_id = ? ORDER BY id', [$o['id']]))];
+}
+
 /* Place an order. Prices, stock and coupon are verified on the server inside a transaction. */
 route('POST', '/orders', function () {
     rate_limit('order:' . client_ip(), 10, 600);
@@ -44,14 +53,24 @@ route('POST', '/orders', function () {
         'name' => 'str|required|max:120', 'phone' => 'phone|required', 'email' => 'email|max:190',
         'address' => 'str|required|max:500', 'landmark' => 'str|max:200', 'city' => 'str|required|max:100',
         'state' => 'str|required|max:100', 'pincode' => 'str|required|max:10', 'payment' => 'str|required|in:COD,UPI,ONLINE',
-        'gift_wrap' => 'bool', 'notes' => 'str|max:1000', 'coupon' => 'str|max:40', 'items' => 'json|required',
+        'gift_wrap' => 'bool', 'notes' => 'str|max:1000', 'coupon' => 'str|max:40', 'items' => 'json|required', 'key' => 'str|max:64',
     ]);
     if (!preg_match('/^[1-9]\d{5}$/', $in['pincode'])) throw new HttpError(422, 'Enter a valid 6-digit pincode.', ['errors' => ['pincode' => 'Invalid']]);
+    // The browser makes one random key per order, so a double tap or a retry finds the order already saved.
+    // Keys are kept for a week in rate_limits, with the order's id in "hits".
+    $key = $in['key'] ?? '';
+    if ($key !== '' && !preg_match('/^[A-Za-z0-9-]{20,64}$/', $key)) throw new HttpError(422, 'Please reload the page and try again.');
+    $bucket = $key === '' ? null : 'orderkey:' . hash('sha256', $key);
+    $saved = fn() => $bucket ? one('SELECT o.* FROM rate_limits r JOIN orders o ON o.id = r.hits WHERE r.bucket = ?', [$bucket]) : null;
+    if ($o = $saved()) return order_receipt($o);
+    q("DELETE FROM rate_limits WHERE bucket LIKE 'orderkey:%' AND window_start < NOW() - INTERVAL 7 DAY");
+
     $pay = setting('payment');
     $enabled = ['COD' => $pay['cod_enabled'], 'UPI' => $pay['upi_enabled'], 'ONLINE' => $pay['online_enabled']];
     if (empty($enabled[$in['payment']])) throw new HttpError(422, 'This payment method is not available.');
 
-    $order = tx(function () use ($in) {
+    $place = function () use ($in, $bucket) {
+        if ($bucket) q('INSERT INTO rate_limits (bucket, hits, window_start) VALUES (?, 0, NOW())', [$bucket]);
         $cart = price_cart($in['items'], $in['coupon'] ?? null);
         $cust = one('SELECT * FROM customers WHERE phone = ? FOR UPDATE', [$in['phone']]);
         if ($cust && $cust['status'] === 'blocked') throw new HttpError(403, 'We could not place this order. Please contact us on WhatsApp.');
@@ -74,17 +93,22 @@ route('POST', '/orders', function () {
                 'unit_price' => $l['unit_price'], 'mrp' => $p['mrp'], 'unit_cost' => (float) $p['purchase_price'] + (float) $p['additional_expenses'],
                 'qty' => $l['qty'], 'line_total' => $l['line_total']]);
         }
-        if ($cart['coupon']) q('UPDATE coupons SET used_count = used_count + 1 WHERE id = ?', [$cart['coupon']['id']]);
+        // Checked again while counting, so simultaneous orders cannot go over the limit.
+        if ($cart['coupon'] && !q('UPDATE coupons SET used_count = used_count + 1 WHERE id = ? AND (usage_limit IS NULL OR used_count < usage_limit)', [$cart['coupon']['id']])->rowCount()) {
+            throw new HttpError(422, 'This coupon has been fully used.');
+        }
         insert('order_status_history', ['order_id' => $oid, 'from_status' => null, 'to_status' => 'new', 'note' => 'Placed on website']);
-        return ['id' => $oid, 'order_no' => $no, 'cart' => $cart];
-    });
-    notify('order', "New order {$order['order_no']}", "₹" . number_format($order['cart']['total']) . " · {$in['payment']} · {$in['name']}", "#/orders/{$order['id']}", 'orders.view');
-    $c = $order['cart'];
-    return [
-        'order_no' => $order['order_no'], 'subtotal' => $c['subtotal'], 'discount' => $c['discount'], 'coupon' => $c['coupon']['code'] ?? null,
-        'shipping' => $c['shipping'], 'total' => $c['total'], 'payment' => $in['payment'],
-        'lines' => array_map(fn($l) => ['name' => $l['product']['name'], 'qty' => $l['qty'], 'unit_price' => $l['unit_price'], 'line_total' => $l['line_total']], $c['lines']),
-    ];
+        if ($bucket) q('UPDATE rate_limits SET hits = ? WHERE bucket = ?', [$oid, $bucket]);
+        return one('SELECT * FROM orders WHERE id = ?', [$oid]);
+    };
+    try {
+        $order = tx($place, 5);
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000' && ($o = $saved())) return order_receipt($o); // the same order arrived twice at once
+        throw $e;
+    }
+    notify('order', "New order {$order['order_no']}", "₹" . number_format((float) $order['total']) . " · {$in['payment']} · {$in['name']}", "#/orders/{$order['id']}", 'orders.view');
+    return order_receipt($order);
 });
 
 /* Anonymous visitor counter (no personal data: a random browser id, hashed). */

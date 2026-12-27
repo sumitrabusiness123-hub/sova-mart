@@ -58,6 +58,21 @@
     return data;
   };
 
+  /* One random key per order, so a double tap, a retry or a reload cannot place it twice. A changed order gets a new key.
+     Only a fingerprint of the order is kept, for this tab. null: the order was placed. */
+  let placing = {};
+  async function orderKey(body) {
+    const K = "sovamart_order_key";
+    try { placing = JSON.parse(sessionStorage.getItem(K)) || placing; } catch (e) { /* storage unavailable */ }
+    if (!body) { placing = {}; try { sessionStorage.removeItem(K); } catch (e) { /* storage unavailable */ } return ""; }
+    const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    const text = JSON.stringify(body);
+    const print = crypto.subtle ? hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))) : "";
+    if (!placing.key || !print || placing.print !== print) placing = { print, key: hex(crypto.getRandomValues(new Uint8Array(16))) };
+    try { sessionStorage.setItem(K, JSON.stringify(placing)); } catch (e) { /* storage unavailable */ }
+    return placing.key;
+  }
+
   function load(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; } }
   function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage unavailable */ } }
 
@@ -616,9 +631,10 @@
         const btn = $("button[type=submit]", form);
         btn.disabled = true; btn.textContent = "Placing order…";
         try {
-          const o = await api("/orders", { method: "POST", body: JSON.stringify({
+          const body = {
             name: d.name, phone: d.phone, email: d.email || undefined, address: d.address, landmark: d.landmark || undefined, city: d.city, state: d.state,
-            pincode: d.pincode, payment: d.payment, gift_wrap: !!d.giftwrap, notes: d.notes || undefined, coupon: coupon || undefined, items: Cart.payload() }) });
+            pincode: d.pincode, payment: d.payment, gift_wrap: !!d.giftwrap, notes: d.notes || undefined, coupon: coupon || undefined, items: Cart.payload() };
+          const o = await api("/orders", { method: "POST", body: JSON.stringify({ ...body, key: await orderKey(body) }) });
           const msg = [
             `🛍️ *New order ${o.order_no}* — ${S.general.store_name}`, "",
             ...o.lines.map((l) => `• ${l.name} × ${l.qty} = ${money(l.line_total)}`), "",
@@ -634,12 +650,12 @@
           const url = `https://wa.me/${S.contact.whatsapp}?text=${encodeURIComponent(msg)}`;
           try { sessionStorage.setItem("sovamart_last_order", JSON.stringify({ orderId: o.order_no, total: o.total, payment: o.payment, url })); } catch (err) { /* ignore */ }
           track("purchase", { transaction_id: o.order_no, value: o.total, currency: "INR" });
-          Cart.clear(); saveCoupon("");
+          Cart.clear(); saveCoupon(""); orderKey(null);
           window.open(url, "_blank", "noopener");
           location.href = "order-success.html";
         } catch (err) {
           toast(err.message);
-          if (err.data && err.data.unavailable) { await refreshStore(); drawSummary(); }
+          if (err.data && (err.data.unavailable || (coupon && err.status === 422))) { await refreshStore(); drawSummary(); }
           if (err.data && err.data.errors) Object.keys(err.data.errors).forEach((k) => { const f = form.elements[k]; if (f) f.setCustomValidity(err.data.errors[k]), f.reportValidity(), f.addEventListener("input", () => f.setCustomValidity(""), { once: true }); });
           btn.disabled = false; btn.textContent = "Place order";
         }
