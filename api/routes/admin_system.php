@@ -15,11 +15,26 @@ function super_admin_count(): int
     return (int) val("SELECT COUNT(*) FROM admin_users a JOIN roles r ON r.id = a.role_id WHERE r.permissions LIKE '%\"*\"%' AND a.status = 'active'");
 }
 
+/**
+ * Only a Super Admin may give or manage every right. Other admins with users.manage can handle only roles and
+ * people whose rights they have themselves.
+ */
+function assert_within_rights(array $me, array $permissions): void
+{
+    if (!$me['is_super'] && array_diff($permissions, $me['permissions'])) throw new HttpError(403, 'Only a Super Admin can do this: it involves rights you do not have.');
+}
+
+function role_permissions(int $roleId): array
+{
+    return json_decode((string) val('SELECT permissions FROM roles WHERE id = ?', [$roleId]), true) ?: [];
+}
+
 route('POST', '/admin/users', function () {
-    require_perm('users.manage');
+    $me = require_perm('users.manage');
     $in = validate(body(), ['name' => 'str|required|max:120', 'email' => 'email|required', 'role_id' => 'int|required', 'password' => 'text|required|max:200']);
     if (val('SELECT id FROM admin_users WHERE email = ?', [$in['email']])) throw new HttpError(422, 'An admin with this email already exists.', ['errors' => ['email' => 'Already exists']]);
     if (!val('SELECT id FROM roles WHERE id = ?', [$in['role_id']])) throw new HttpError(422, 'Choose a role.');
+    assert_within_rights($me, role_permissions((int) $in['role_id']));
     check_password_strength($in['password']);
     $id = insert('admin_users', ['name' => $in['name'], 'email' => $in['email'], 'role_id' => $in['role_id'], 'password_hash' => hash_password($in['password']), 'must_change_password' => 1]);
     audit('user.create', 'admin', $id, "Created admin {$in['name']} ({$in['email']})");
@@ -32,6 +47,8 @@ route('PUT', '/admin/users/{id}', function ($p) {
     $in = validate(body(), ['name' => 'str|max:120', 'email' => 'email', 'role_id' => 'int', 'status' => 'str|in:active,disabled', 'password' => 'text|max:200', 'reset_2fa' => 'bool'], true);
     $before = one('SELECT a.*, r.permissions FROM admin_users a JOIN roles r ON r.id = a.role_id WHERE a.id = ?', [$id]);
     if (!$before) throw new HttpError(404, 'Admin not found.');
+    assert_within_rights($me, json_decode($before['permissions'], true) ?: []);
+    if (isset($in['role_id'])) assert_within_rights($me, role_permissions((int) $in['role_id']));
     $isSuper = str_contains($before['permissions'], '"*"');
     $demoting = (isset($in['role_id']) && (int) $in['role_id'] !== (int) $before['role_id'] && !str_contains((string) val('SELECT permissions FROM roles WHERE id = ?', [$in['role_id']]), '"*"'))
         || (($in['status'] ?? 'active') === 'disabled');
@@ -54,6 +71,7 @@ route('DELETE', '/admin/users/{id}', function ($p) {
     if ($id === (int) $me['id']) throw new HttpError(409, 'You cannot delete your own account.');
     $u = one('SELECT a.*, r.permissions FROM admin_users a JOIN roles r ON r.id = a.role_id WHERE a.id = ?', [$id]);
     if (!$u) throw new HttpError(404, 'Admin not found.');
+    assert_within_rights($me, json_decode($u['permissions'], true) ?: []);
     if (str_contains($u['permissions'], '"*"') && super_admin_count() <= 1) throw new HttpError(409, 'You cannot delete the last Super Admin.');
     q('DELETE FROM admin_users WHERE id = ?', [$id]);
     audit('user.delete', 'admin', $id, "Deleted admin {$u['name']} ({$u['email']})");
@@ -70,9 +88,10 @@ route('GET', '/admin/roles', function () {
 });
 
 route('POST', '/admin/roles', function () {
-    require_perm('users.manage');
+    $me = require_perm('users.manage');
     $in = validate(body(), ['name' => 'str|required|max:100', 'description' => 'str|max:255', 'permissions' => 'json|required']);
     $perms = array_values(array_intersect($in['permissions'], all_permissions()));
+    assert_within_rights($me, $perms);
     $id = insert('roles', ['slug' => unique_role_slug($in['name']), 'name' => $in['name'], 'description' => $in['description'] ?? null, 'permissions' => json_encode($perms)]);
     audit('role.create', 'role', $id, "Created role {$in['name']}", null, $perms);
     return ['id' => $id];
@@ -86,22 +105,28 @@ function unique_role_slug(string $name): string
 }
 
 route('PUT', '/admin/roles/{id}', function ($p) {
-    require_perm('users.manage');
+    $me = require_perm('users.manage');
     $r = one('SELECT * FROM roles WHERE id = ?', [(int) $p['id']]);
     if (!$r) throw new HttpError(404, 'Role not found.');
+    assert_within_rights($me, json_decode($r['permissions'], true) ?: []);
     $in = validate(body(), ['name' => 'str|max:100', 'description' => 'str|max:255', 'permissions' => 'json'], true);
     if (str_contains($r['permissions'], '"*"') && isset($in['permissions'])) throw new HttpError(409, 'The Super Admin role always has full access and cannot be changed.');
     $upd = array_intersect_key($in, array_flip(['name', 'description']));
-    if (isset($in['permissions'])) $upd['permissions'] = json_encode(array_values(array_intersect($in['permissions'], all_permissions())));
+    if (isset($in['permissions'])) {
+        $perms = array_values(array_intersect($in['permissions'], all_permissions()));
+        assert_within_rights($me, $perms);
+        $upd['permissions'] = json_encode($perms);
+    }
     update('roles', $upd, 'id = ?', [$r['id']]);
     audit('role.update', 'role', $r['id'], "Updated role {$r['name']}", json_decode($r['permissions'], true), isset($upd['permissions']) ? json_decode($upd['permissions'], true) : null);
     return ['ok' => true];
 });
 
 route('DELETE', '/admin/roles/{id}', function ($p) {
-    require_perm('users.manage');
+    $me = require_perm('users.manage');
     $r = one('SELECT * FROM roles WHERE id = ?', [(int) $p['id']]);
     if (!$r) throw new HttpError(404, 'Role not found.');
+    assert_within_rights($me, json_decode($r['permissions'], true) ?: []);
     if ($r['is_system']) throw new HttpError(409, 'Built-in roles cannot be deleted. You can change their permissions instead.');
     if (val('SELECT COUNT(*) FROM admin_users WHERE role_id = ?', [$r['id']])) throw new HttpError(409, 'Move the admins using this role to another role first.');
     q('DELETE FROM roles WHERE id = ?', [$r['id']]);

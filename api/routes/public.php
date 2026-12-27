@@ -57,7 +57,8 @@ route('POST', '/orders', function () {
         if ($cust && $cust['status'] === 'blocked') throw new HttpError(403, 'We could not place this order. Please contact us on WhatsApp.');
         $custData = ['name' => $in['name'], 'email' => $in['email'] ?? null, 'address' => $in['address'], 'landmark' => $in['landmark'] ?? null,
             'city' => $in['city'], 'state' => $in['state'], 'pincode' => $in['pincode']];
-        if ($cust) { update('customers', array_filter($custData, fn($v) => $v !== null), 'id = ?', [$cust['id']]); $cid = (int) $cust['id']; }
+        // Anyone can type a phone number, so an order never changes a saved customer here. Its details are saved when staff confirm it (change_order_status).
+        if ($cust) $cid = (int) $cust['id'];
         else $cid = insert('customers', $custData + ['phone' => $in['phone']]);
         $no = next_order_no();
         $oid = insert('orders', [

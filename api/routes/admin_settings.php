@@ -32,6 +32,7 @@ function sanitize_section(string $section, array $in): array
             if ($k === 'theme' && !in_array($s, ['playful', 'cinematic', 'classic'], true)) throw new HttpError(422, 'Choose a theme from the list.');
             if ($k === 'font' &&!in_array($s, ['Poppins', 'Inter', 'Nunito', 'Montserrat', 'Lato', 'Roboto', 'Baloo 2', 'Quicksand'], true)) throw new HttpError(422, 'Choose a font from the list.');
             if (($section === 'social' || str_ends_with($k, '_link')) && !is_safe_link($s)) throw new HttpError(422, 'Links must be a page of this website or start with https://.');
+            if (in_array($k, ['logo', 'favicon', 'og_image', 'upi_qr'], true) && $s !== '' && !is_image_path($s)) throw new HttpError(422, 'Choose the picture from the media library.');
             $out[$k] = $s;
         }
     }
