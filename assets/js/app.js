@@ -397,7 +397,9 @@
       const c = cat && catById(cat);
       const title = wishOnly ? "My Wishlist" : offersOnly ? "Offers & deals" : q ? `Results for “${params.get("q")}”` : c ? c.name : "All Products";
       $("#shopTitle").textContent = title;
-      document.title = `${(c && c.seo.title) || title} — ${S.general.store_name}`;
+      // The server already wrote the search title of a plain category page (api/render.php): keep it.
+      const canon = $('link[rel="canonical"]');
+      if (!(c && !q && !wishOnly && !offersOnly && canon && canon.href.includes("cat="))) document.title = `${(c && c.seo.title) || title} — ${S.general.store_name}`;
       if (c && (c.seo.description || c.description)) setMeta("name", "description", c.seo.description || c.description);
       const catBanner = BANNERS.find((b) => b.placement === "category");
       if (catBanner && !wishOnly && !q) $("#shopBanner").innerHTML = `<div class="container"><div class="shop-banner" style="${catBanner.image ? `background:${cssUrl(catBanner.image)} center/cover` : `background:${esc(catBanner.bg_color || "var(--brand)")}`}"><b>${esc(catBanner.title)}</b>${catBanner.subtitle ? `<span>${esc(catBanner.subtitle)}</span>` : ""}${catBanner.button_text ? `<a class="btn btn-small" style="width:auto;background:#fff;color:#111" href="${esc(safeUrl(catBanner.link_url))}">${esc(catBanner.button_text)}</a>` : ""}</div></div>`;
@@ -473,8 +475,11 @@
       }
       const cat = catById(p.category) || { id: "", name: "Shop" };
       const sub = catById(p.subcategory);
-      document.title = p.seo.title || `${p.name} — ${S.general.store_name}`;
-      setSeo(p, cat);
+      // Same for a product page: title, description and Product data are already in the HTML, so do not add them twice.
+      if (!$$('script[type="application/ld+json"]').some((s) => s.textContent.includes('"@type":"Product"'))) {
+        document.title = p.seo.title || `${p.name} — ${S.general.store_name}`;
+        setSeo(p, cat);
+      }
       const imgs = p.images || [];
       const video = p.video ? (/youtu\.?be/.test(p.video) ? `<div class="video-wrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc((p.video.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/) || [])[1] || "")}" title="Product video" allowfullscreen loading="lazy"></iframe></div>` : /^https?:/.test(p.video) ? `<a class="wa-link" href="${esc(safeUrl(p.video))}" target="_blank" rel="noopener">▶ Watch product video</a>` : `<video class="video-wrap" src="${esc(asset(p.video))}" controls preload="metadata"></video>`) : "";
       el.innerHTML = `
