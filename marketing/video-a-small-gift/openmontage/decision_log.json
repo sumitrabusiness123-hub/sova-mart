@@ -1,0 +1,134 @@
+{
+  "version": "1.0",
+  "project_id": "a-small-gift-a-thousand-smiles",
+  "decisions": [
+    {
+      "decision_id": "d1",
+      "stage": "proposal",
+      "category": "pipeline_selection",
+      "subject": "Pipeline",
+      "selected": "cinematic",
+      "reason": "Story-led brand film with emotional arc.",
+      "options_considered": [
+        {
+          "option_id": "cinematic",
+          "label": "Cinematic",
+          "score": 0.9,
+          "reason": "Brand films and dramatic short edits"
+        },
+        {
+          "option_id": "animated-explainer",
+          "label": "Animated explainer",
+          "score": 0.2,
+          "reason": "Wrong genre",
+          "rejected_because": "Not live-action storytelling"
+        }
+      ],
+      "user_approved": false
+    },
+    {
+      "decision_id": "d2",
+      "stage": "proposal",
+      "category": "render_runtime_selection",
+      "subject": "Composition runtime",
+      "selected": "hyperframes",
+      "reason": "Only HyperFrames is available; it suits kinetic brand typography for the end card.",
+      "options_considered": [
+        {
+          "option_id": "hyperframes",
+          "label": "HyperFrames",
+          "score": 0.9,
+          "reason": "HTML/GSAP kinetic type, available"
+        },
+        {
+          "option_id": "remotion",
+          "label": "Remotion",
+          "score": 0.0,
+          "reason": "Not installed",
+          "rejected_because": "runtime not available on this machine"
+        },
+        {
+          "option_id": "ffmpeg",
+          "label": "FFmpeg",
+          "score": 0.3,
+          "reason": "Concat/trim only",
+          "rejected_because": "Cannot author animated typography"
+        }
+      ],
+      "user_approved": false
+    },
+    {
+      "decision_id": "d3",
+      "stage": "proposal",
+      "category": "composition_mode",
+      "subject": "End card authoring mode",
+      "selected": "atelier",
+      "reason": "Hero brand asset; bespoke composition in SOVA MART colours.",
+      "options_considered": [
+        {
+          "option_id": "atelier",
+          "label": "Atelier",
+          "score": 0.9,
+          "reason": "Distinct brand look"
+        },
+        {
+          "option_id": "templated",
+          "label": "Templated",
+          "score": 0.4,
+          "reason": "Stock look",
+          "rejected_because": "Generic for a hero brand moment"
+        }
+      ],
+      "user_approved": false
+    },
+    {
+      "decision_id": "d4",
+      "stage": "proposal",
+      "category": "motion_commitment",
+      "subject": "Story footage (scenes 1-6)",
+      "selected": "blocked_prompts_only",
+      "reason": "0/35 video and 0/31 image providers configured; motion-required brief forbids a still-image fallback. Delivered as production-ready prompts pending provider setup.",
+      "options_considered": [
+        {
+          "option_id": "ai_video",
+          "label": "AI image-to-video",
+          "score": 1.0,
+          "reason": "Matches the brief",
+          "rejected_because": "No provider configured"
+        },
+        {
+          "option_id": "still_animatic",
+          "label": "Still-image animatic",
+          "score": 0.1,
+          "reason": "Downgrade",
+          "rejected_because": "Forbidden without user approval; no image provider either"
+        }
+      ],
+      "user_approved": false
+    },
+    {
+      "decision_id": "d5",
+      "stage": "script",
+      "category": "budget_tradeoff",
+      "subject": "Runtime",
+      "selected": "60s",
+      "reason": "Brief states 60 s, but its scene timings sum to 85 s; the seven beats are compressed to 60 s, with an optional 85 s extended cut.",
+      "options_considered": [
+        {
+          "option_id": "60s",
+          "label": "60 s",
+          "score": 0.9,
+          "reason": "Stated duration, fits Reels/Shorts"
+        },
+        {
+          "option_id": "85s",
+          "label": "85 s",
+          "score": 0.6,
+          "reason": "Brief's scene timings",
+          "rejected_because": "Exceeds stated 60 s"
+        }
+      ],
+      "user_approved": false
+    }
+  ]
+}

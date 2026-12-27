@@ -7,3 +7,6 @@ uploads/*
 !uploads/.htaccess
 !uploads/.gitkeep
 sovamart-update.zip
+
+# Rendered ad films (large; delivered separately, not deployed)
+marketing/video-a-small-gift/renders/
