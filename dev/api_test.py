@@ -310,6 +310,8 @@ s, v = P.req("POST", "/visit", {"vid": "visitor-abc-123456"}, csrf=False)
 P.req("POST", "/visit", {"vid": "visitor-abc-123456"}, csrf=False)
 check("visitor counted once per day", A.req("GET", "/admin/dashboard")[1]["cards"]["visitors_today"] == 1)
 
+check("health does not show the version", "version" not in Client().req("GET", "/health")[1])
+
 print("== Roles & permissions")
 roles = {r["slug"]: r["id"] for r in A.req("GET", "/admin/roles")[1]["roles"]}
 for slug, email in [("product_manager", "pm@test.local"), ("order_manager", "om@test.local"), ("content_manager", "cm@test.local"), ("accountant", "acc@test.local")]:

@@ -136,7 +136,7 @@ route('GET', '/robots.txt', function () {
     return null;
 });
 
-route('GET', '/health', fn() => ['ok' => true, 'time' => now(), 'version' => APP_VERSION]);
+route('GET', '/health', fn() => ['ok' => true, 'time' => now()]);
 
 /* IndexNow key file (served at /<key>.txt). */
 route('GET', '/indexnow-key/{key}', function ($p) {

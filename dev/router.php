@@ -3,7 +3,7 @@
 // Mimics the production .htaccess rules (API routing, sitemap/robots, private folders).
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $root = dirname(__DIR__);
-if (preg_match('#^/(storage|api/(lib|routes|migrations)|api/config\.php|dev)(/|$)#', $path)) { http_response_code(403); exit('Forbidden'); }
+if (preg_match('#^/(storage|docs|tools|video|developer-site|[^/]+\.md$|api/(lib|routes|migrations)|api/config\.php|dev)(/|$)#', $path)) { http_response_code(403); exit('Forbidden'); }
 if (preg_match('#^/uploads/.*\.php#i', $path)) { http_response_code(403); exit('Forbidden'); }
 if (preg_match('#^/uploads/(.+)$#', $path, $m) && !is_file($root . $path)) { $_GET['f'] = rawurldecode($m[1]); require $root . '/api/upload.php'; return true; }
 if (preg_match('#^/catalog/?$#', $path)) { header('Location: /catalogue/', true, 302); return true; }
