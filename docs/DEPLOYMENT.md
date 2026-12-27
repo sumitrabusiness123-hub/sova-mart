@@ -4,7 +4,7 @@ The site runs on any PHP 8.1+ host with MySQL 5.7+/MariaDB 10.3+ and Apache/Lite
 
 ## First installation
 
-1. **Create a database**: hPanel → Websites → sovamart.in → Databases → MySQL Databases. Note the database name, user and password (names are prefixed with your account, e.g. `u579399784_sovamart`).
+1. **Create a database**: hPanel → Websites → sovamart.in → Databases → MySQL Databases. Note the database name, user and password (names are prefixed with your account, e.g. `u000000000_sovamart`).
 2. **Upload the files** into `public_html/` (File Manager, FTP, or Git deployment). Do not upload `dev/`, `.git/` or a local `api/config.php`.
 3. **Create the config file**: copy `api/config.sample.php` to `api/config.php` and fill in:
    - `db.host` = `127.0.0.1` (the database is on the same server; never use the external `srvNNNN.hstgr.io` host)

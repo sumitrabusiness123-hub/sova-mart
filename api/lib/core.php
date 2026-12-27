@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 const APP_VERSION = '1.0.0';
+header_remove('X-Powered-By');
 define('ROOT_DIR', dirname(__DIR__, 2));          // public_html
 
 final class HttpError extends Exception

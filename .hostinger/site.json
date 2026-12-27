@@ -1,7 +1,7 @@
 {
   "domain": "sovamart.in",
-  "username": "u579399784",
+  "username": "",
   "type": "php",
-  "database": "u579399784_sovamart",
-  "note": "PHP + MySQL app. Update files individually; never deploy an archive over public_html (it wipes uploads/, storage/ and api/config.php)."
+  "database": "",
+  "note": "PHP + MySQL app. Update files individually; never deploy an archive over public_html (it wipes uploads/, storage/ and api/config.php). The account and database names are in hPanel."
 }

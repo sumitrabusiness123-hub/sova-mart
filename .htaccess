@@ -6,7 +6,8 @@ RewriteCond %{HTTP_HOST} ^sovamart\.in$ [NC]
 RewriteRule ^(.*)$ https://www.sovamart.in/$1 [R=301,L]
 
 # Private folders and files are never served.
-RewriteRule ^(storage|dev|\.git)(/|$) - [F,L]
+RewriteRule ^(storage|dev|docs|tools|video|developer-site|\.git)(/|$) - [F,L]
+RewriteRule ^[^/]+\.md$ - [F,L,NC]
 RewriteRule ^api/(lib|routes|migrations)(/|$) - [F,L]
 RewriteRule ^api/(config|config\.sample|cron)\.php$ - [F,L]
 RewriteRule (^|/)\.(?!well-known) - [F,L]
@@ -45,6 +46,8 @@ ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
