@@ -1,0 +1,11 @@
+{
+  "name": "sovamart-promo-cinematic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "dev": "npx --yes hyperframes@0.10.58 preview",
+    "check": "npx --yes hyperframes@0.10.58 check",
+    "render": "npx --yes hyperframes@0.10.58 render --sdr -o promo.mp4"
+  }
+}
